@@ -75,7 +75,7 @@ function handleAjaxError(error) {
         errorMessage = error.responseJSON.error;
     }
     
-    alert(errorMessage);
+    showError(errorMessage);
 }
 
 // Setup Wizard Functions
@@ -147,7 +147,7 @@ function validateStep(stepIndex) {
             // Validate collection name
             const collectionName = document.getElementById('collectionName').value;
             if (!collectionName) {
-                alert('Please enter a collection name.');
+                showWarning('Please enter a collection name.');
                 return false;
             }
             
@@ -160,7 +160,7 @@ function validateStep(stepIndex) {
             const rootFolderName = document.getElementById('rootFolderName').value;
             
             if (!rootFolderPath || !rootFolderName) {
-                alert('Please enter both root folder path and name.');
+                showWarning('Please enter both root folder path and name.');
                 return false;
             }
             
@@ -206,14 +206,14 @@ function createCollection() {
             document.getElementById('collectionId').value = data.collection.id;
             return true;
         } else {
-            alert(data.error || 'Failed to create collection');
+            showError(data.error || 'Failed to create collection');
             return false;
         }
     })
     .catch(error => {
         hideSpinner();
         console.error('Error:', error);
-        alert('An error occurred while creating the collection');
+        showError('An error occurred while creating the collection');
         return false;
     });
 }
@@ -261,7 +261,7 @@ function createRootFolder() {
             });
         } else {
             hideSpinner();
-            alert(data.error || 'Failed to create root folder');
+            showError(data.error || 'Failed to create root folder');
             return false;
         }
     })
@@ -276,14 +276,14 @@ function createRootFolder() {
         if (data.success) {
             return true;
         } else {
-            alert(data.error || 'Failed to add root folder to collection');
+            showError(data.error || 'Failed to add root folder to collection');
             return false;
         }
     })
     .catch(error => {
         hideSpinner();
         console.error('Error:', error);
-        alert('An error occurred while setting up the root folder');
+        showError('An error occurred while setting up the root folder');
         return false;
     });
 }

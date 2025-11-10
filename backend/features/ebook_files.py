@@ -130,30 +130,65 @@ def add_ebook_file(series_id: int, volume_id: int, file_path: str, file_type: Op
     while retries <= max_retries:
         try:
             # Add file to the database
-            result = execute_query("""
-            INSERT INTO ebook_files (
-                series_id, volume_id, file_path, file_name, file_size,
-                file_type, original_name
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            RETURNING id
-            """, (
-                series_id,
-                volume_id,
-                str(target_path),
-                unique_file_name,
-                file_size,
-                file_type,
-                file_name
-            ), commit=True)
-            
-            # Get the inserted ID
-            if result and len(result) > 0:
-                file_id = result[0]['id']
-                # Get the created file
-                file_info = get_ebook_file(file_id)
-            else:
-                LOGGER.error(f"Failed to get ID for inserted file: {target_path}")
-                file_info = None
+            try:
+                # First try with RETURNING id
+                result = execute_query("""
+                INSERT INTO ebook_files (
+                    series_id, volume_id, file_path, file_name, file_size,
+                    file_type, original_name
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                RETURNING id
+                """, (
+                    series_id,
+                    volume_id,
+                    str(target_path),
+                    unique_file_name,
+                    file_size,
+                    file_type,
+                    file_name
+                ), commit=True)
+                
+                # Get the inserted ID
+                if result and len(result) > 0:
+                    file_id = result[0]['id']
+                    # Get the created file
+                    file_info = get_ebook_file(file_id)
+                else:
+                    # If RETURNING id didn't work, get the last inserted ID
+                    LOGGER.info(f"RETURNING id didn't work, trying to get last_insert_rowid() for: {target_path}")
+                    last_id_result = execute_query("SELECT last_insert_rowid() as id")
+                    if last_id_result and len(last_id_result) > 0:
+                        file_id = last_id_result[0]['id']
+                        file_info = get_ebook_file(file_id)
+                    else:
+                        LOGGER.error(f"Failed to get ID for inserted file: {target_path}")
+                        file_info = None
+            except Exception as e:
+                LOGGER.error(f"Error during file insertion: {e}")
+                # Try a simpler insert without RETURNING
+                execute_query("""
+                INSERT INTO ebook_files (
+                    series_id, volume_id, file_path, file_name, file_size,
+                    file_type, original_name
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    series_id,
+                    volume_id,
+                    str(target_path),
+                    unique_file_name,
+                    file_size,
+                    file_type,
+                    file_name
+                ), commit=True)
+                
+                # Get the last inserted ID
+                last_id_result = execute_query("SELECT last_insert_rowid() as id")
+                if last_id_result and len(last_id_result) > 0:
+                    file_id = last_id_result[0]['id']
+                    file_info = get_ebook_file(file_id)
+                else:
+                    LOGGER.error(f"Failed to get ID for inserted file after fallback: {target_path}")
+                    file_info = None
             
             if file_info:
                 # Update the collection item to link to this file
@@ -307,6 +342,46 @@ def delete_ebook_file(file_id: int) -> bool:
     
     except Exception as e:
         LOGGER.error(f"Error deleting e-book file {file_id}: {e}")
+        return False
+
+
+def fix_file_permissions(file_path: Path) -> bool:
+    """Attempt to fix file permissions to make them readable.
+    
+    Args:
+        file_path (Path): The file path.
+        
+    Returns:
+        bool: True if permissions were fixed or file is already readable, False otherwise.
+    """
+    try:
+        # Check if file is already readable
+        if os.access(str(file_path), os.R_OK):
+            return True
+        
+        # Try to make the file readable
+        try:
+            # Try chmod 644 (rw-r--r--)
+            os.chmod(str(file_path), 0o644)
+            LOGGER.info(f"Fixed permissions for file: {file_path}")
+            return True
+        except PermissionError:
+            # If we don't have permission to change the file, try the parent directory
+            try:
+                parent_dir = file_path.parent
+                if not os.access(str(parent_dir), os.R_OK | os.X_OK):
+                    os.chmod(str(parent_dir), 0o755)
+                    LOGGER.info(f"Fixed permissions for directory: {parent_dir}")
+                    # Try again with the file
+                    if os.access(str(file_path), os.R_OK):
+                        return True
+            except PermissionError:
+                LOGGER.warning(f"Cannot fix permissions for {file_path}: Permission denied")
+                return False
+        
+        return False
+    except Exception as e:
+        LOGGER.warning(f"Error attempting to fix file permissions for {file_path}: {e}")
         return False
 
 
@@ -557,6 +632,16 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                     continue
                     
                 processed_files.add(file_key)
+                
+                # Try to fix file permissions if not readable
+                if not os.access(str(file_path), os.R_OK):
+                    LOGGER.info(f"File not readable, attempting to fix permissions: {file_path}")
+                    if fix_file_permissions(file_path):
+                        LOGGER.info(f"Successfully fixed permissions for: {file_path}")
+                    else:
+                        LOGGER.warning(f"Could not fix permissions for: {file_path}, skipping")
+                        stats['skipped'] = stats.get('skipped', 0) + 1
+                        continue
                 
                 # Get file extension and check if supported
                 file_ext = file_path.suffix.lower()

@@ -373,12 +373,14 @@ function addRootFolderToCollection(rootFolderId, collectionId) {
 }
 
 // Remove root folder from collection
-function removeRootFolderFromCollection(rootFolderId, collectionId) {
+async function removeRootFolderFromCollection(rootFolderId, collectionId) {
     // Convert IDs to integers to ensure proper comparison
     rootFolderId = parseInt(rootFolderId, 10);
     collectionId = parseInt(collectionId, 10);
     
-    if (confirm('Are you sure you want to remove this root folder from the collection?')) {
+    const confirmed = await showConfirm('Remove Root Folder', 'Are you sure you want to remove this root folder from the collection?', 'Remove', 'Cancel');
+    
+    if (confirmed) {
         console.log(`Attempting to remove root folder ${rootFolderId} from collection ${collectionId}`);
         
         fetch(`/api/collections/${collectionId}/root-folders/${rootFolderId}`, {
@@ -395,6 +397,7 @@ function removeRootFolderFromCollection(rootFolderId, collectionId) {
             console.log('Remove root folder response data:', data);
             if (data.success) {
                 console.log(`Successfully removed root folder ${rootFolderId} from collection ${collectionId}`);
+                showSuccess('Root folder removed from collection');
                 // Refresh collection details
                 loadCollectionDetails(collectionId);
                 // Refresh collections list to update counts
@@ -411,12 +414,14 @@ function removeRootFolderFromCollection(rootFolderId, collectionId) {
 }
 
 // Remove series from collection
-function removeSeriesFromCollection(seriesId, collectionId) {
+async function removeSeriesFromCollection(seriesId, collectionId) {
     // Convert IDs to integers to ensure proper comparison
     seriesId = parseInt(seriesId, 10);
     collectionId = parseInt(collectionId, 10);
     
-    if (confirm('Are you sure you want to remove this series from the collection?')) {
+    const confirmed = await showConfirm('Remove Series', 'Are you sure you want to remove this series from the collection?', 'Remove', 'Cancel');
+    
+    if (confirmed) {
         console.log(`Attempting to remove series ${seriesId} from collection ${collectionId}`);
         
         fetch(`/api/collections/${collectionId}/series/${seriesId}`, {
@@ -433,6 +438,7 @@ function removeSeriesFromCollection(seriesId, collectionId) {
             console.log('Remove series response data:', data);
             if (data.success) {
                 console.log(`Successfully removed series ${seriesId} from collection ${collectionId}`);
+                showSuccess('Series removed from collection');
                 // Refresh collection details
                 loadCollectionDetails(collectionId);
                 // Refresh collections list to update counts
@@ -576,11 +582,13 @@ function updateCollection() {
 }
 
 // Delete collection
-function deleteCollection(collectionId, collectionName) {
+async function deleteCollection(collectionId, collectionName) {
     // Convert collectionId to integer to ensure proper comparison
     collectionId = parseInt(collectionId, 10);
     
-    if (confirm(`Are you sure you want to delete the collection "${collectionName}"?`)) {
+    const confirmed = await showConfirm('Delete Collection', `Are you sure you want to delete the collection "${collectionName}"?`, 'Delete', 'Cancel');
+    
+    if (confirmed) {
         console.log(`Attempting to delete collection ${collectionId}: ${collectionName}`);
         
         fetch(`/api/collections/${collectionId}`, {
@@ -597,6 +605,7 @@ function deleteCollection(collectionId, collectionName) {
             console.log('Delete collection response data:', data);
             if (data.success) {
                 console.log(`Successfully deleted collection ${collectionId}`);
+                showSuccess('Collection deleted successfully');
                 // Refresh collections
                 loadCollections();
                 
@@ -629,7 +638,7 @@ function openAddRootFolderModal() {
 }
 
 // Save new root folder
-function saveRootFolder() {
+async function saveRootFolder() {
     const path = document.getElementById('rootFolderPath').value;
     const name = document.getElementById('rootFolderName').value;
     const contentType = document.getElementById('rootFolderContentType').value;
@@ -663,8 +672,11 @@ function saveRootFolder() {
             loadRootFolders();
             
             // If a collection is selected, ask if user wants to add this root folder to the collection
-            if (selectedCollectionId && confirm('Do you want to add this root folder to the selected collection?')) {
-                addRootFolderToCollection(data.root_folder.id, selectedCollectionId);
+            if (selectedCollectionId) {
+                const shouldAdd = await showConfirm('Add to Collection', 'Do you want to add this root folder to the selected collection?', 'Add', 'No');
+                if (shouldAdd) {
+                    addRootFolderToCollection(data.root_folder.id, selectedCollectionId);
+                }
             }
         } else {
             showError('Failed to create root folder: ' + data.error);
@@ -739,8 +751,10 @@ function updateRootFolder() {
 }
 
 // Delete root folder
-function deleteRootFolder(rootFolderId, rootFolderName) {
-    if (confirm(`Are you sure you want to delete the root folder "${rootFolderName}"?`)) {
+async function deleteRootFolder(rootFolderId, rootFolderName) {
+    const confirmed = await showConfirm('Delete Root Folder', `Are you sure you want to delete the root folder "${rootFolderName}"?`, 'Delete', 'Cancel');
+    
+    if (confirmed) {
         console.log(`Attempting to delete root folder ${rootFolderId}: ${rootFolderName}`);
         
         fetch(`/api/root-folders/${rootFolderId}`, {
@@ -757,6 +771,7 @@ function deleteRootFolder(rootFolderId, rootFolderName) {
             console.log('Delete root folder response data:', data);
             if (data.success) {
                 console.log(`Successfully deleted root folder ${rootFolderId}`);
+                showSuccess('Root folder deleted successfully');
                 // Refresh root folders
                 loadRootFolders();
                 
@@ -778,12 +793,12 @@ function deleteRootFolder(rootFolderId, rootFolderName) {
     }
 }
 
-// Show error message
-function showError(message) {
-    // You can implement this function to show error messages
-    console.error(message);
-    alert(message);
-}
+// Note: showError is now defined in notifications.js
+// This function is kept here for backward compatibility if needed
+// function showError(message) {
+//     console.error(message);
+//     showToast(message, 'error');
+// }
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', function() {

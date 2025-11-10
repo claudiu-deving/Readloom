@@ -385,6 +385,25 @@ def import_manga_to_collection(
                     "success": False,
                     "message": "Failed to insert series into database"
                 }
+            
+            # Automatically sync author if provided
+            author_id = None
+            try:
+                author_name = manga_details.get("author", "").strip()
+                if author_name and author_name != "Unknown":
+                    from backend.features.authors_sync import sync_author_for_series
+                    sync_author_for_series(series_id, author_name)
+                    
+                    # Get the author ID for returning in response
+                    author_result = execute_query(
+                        "SELECT id FROM authors WHERE name = ?",
+                        (author_name,)
+                    )
+                    if author_result:
+                        author_id = author_result[0]['id']
+            except Exception as e:
+                LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
+        
         except Exception as e:
             LOGGER.error(f"Error inserting series: {e}")
             return {
@@ -628,10 +647,24 @@ def import_manga_to_collection(
             LOGGER.error(traceback.format_exc())
             # Continue even if folder creation fails
         
+        # Get author details if available
+        author_data = None
+        if author_id:
+            try:
+                author_result = execute_query(
+                    "SELECT id, name, biography, birth_date, photo_url FROM authors WHERE id = ?",
+                    (author_id,)
+                )
+                if author_result:
+                    author_data = author_result[0]
+            except Exception as e:
+                LOGGER.debug(f"Could not fetch author details: {e}")
+        
         return {
             "success": True,
             "message": f"Series added to collection with {chapters_added} chapters",
-            "series_id": series_id
+            "series_id": series_id,
+            "author": author_data
         }
     except Exception as e:
         LOGGER.error(f"Error importing manga to collection: {e}")

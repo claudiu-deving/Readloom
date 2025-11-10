@@ -202,6 +202,16 @@ def provider_config():
     return render_template('provider_config.html')
 
 
+@ui_bp.route('/integrations/ai-providers')
+def ai_providers_config():
+    """Render the AI providers configuration page.
+
+    Returns:
+        Response: The rendered AI providers configuration page.
+    """
+    return render_template('ai_providers_config.html')
+
+
 @ui_bp.route('/notifications')
 def notifications():
     """Render the notifications page.

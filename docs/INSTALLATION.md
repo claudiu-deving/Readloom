@@ -12,6 +12,8 @@ This guide will help you install and configure Readloom on your system.
 - [Updating Readloom](#updating-readloom)
 - [Troubleshooting](#troubleshooting)
 
+**For detailed dependency information, see [Installation Requirements](INSTALLATION_REQUIREMENTS.md)**
+
 ## Prerequisites
 
 Before installing Readloom, make sure you have:

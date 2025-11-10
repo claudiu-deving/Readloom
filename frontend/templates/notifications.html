@@ -735,7 +735,7 @@
                 })
                 .catch(error => {
                     console.error('Error marking notification as read:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -756,7 +756,7 @@
                 })
                 .catch(error => {
                     console.error('Error marking all notifications as read:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -785,13 +785,14 @@
                 })
                 .catch(error => {
                     console.error('Error deleting notification:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
         // Delete all notifications
-        function deleteAllNotifications() {
-            if (!confirm('Are you sure you want to delete all notifications?')) {
+        async function deleteAllNotifications() {
+            const confirmed = await showConfirm('Delete All Notifications', 'Are you sure you want to delete all notifications?', 'Delete', 'Cancel');
+            if (!confirmed) {
                 return;
             }
             
@@ -810,7 +811,7 @@
                 })
                 .catch(error => {
                     console.error('Error deleting all notifications:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -821,7 +822,7 @@
             const notifyChapters = document.getElementById('sub-notify-chapters').checked;
             
             if (!seriesId) {
-                alert('Please select a series');
+                showWarning('Please select a series');
                 return;
             }
             
@@ -854,13 +855,14 @@
                 })
                 .catch(error => {
                     console.error('Error subscribing to series:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
         // Unsubscribe from series
-        function unsubscribe(seriesId) {
-            if (!confirm('Are you sure you want to unsubscribe from this series?')) {
+        async function unsubscribe(seriesId) {
+            const confirmed = await showConfirm('Unsubscribe', 'Are you sure you want to unsubscribe from this series?', 'Unsubscribe', 'Cancel');
+            if (!confirmed) {
                 return;
             }
             
@@ -882,7 +884,7 @@
                 })
                 .catch(error => {
                     console.error('Error unsubscribing from series:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -908,7 +910,7 @@
                     
                     // Show success message
                     const releaseCount = data.releases ? data.releases.length : 0;
-                    alert(`Check completed. Found ${releaseCount} upcoming releases.`);
+                    showSuccess(`Check completed. Found ${releaseCount} upcoming releases.`);
                     
                     // Reload notifications and upcoming releases
                     loadNotifications();
@@ -918,7 +920,7 @@
                     console.error('Error checking releases:', error);
                     checkBtn.disabled = false;
                     checkBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Check Now';
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -929,7 +931,7 @@
             const type = document.getElementById('test-type').value;
             
             if (!title || !message) {
-                alert('Please enter a title and message');
+                showWarning('Please enter a title and message');
                 return;
             }
             
@@ -958,11 +960,11 @@
                     loadNotifications();
                     
                     // Show success message
-                    alert('Test notification sent successfully!');
+                    showSuccess('Test notification sent successfully!');
                 })
                 .catch(error => {
                     console.error('Error sending test notification:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         
@@ -1008,11 +1010,11 @@
                     return response.json();
                 })
                 .then(() => {
-                    alert('Notification settings saved successfully!');
+                    showSuccess('Notification settings saved successfully!');
                 })
                 .catch(error => {
                     console.error('Error saving notification settings:', error);
-                    alert(error.message);
+                    showError(error.message);
                 });
         }
         

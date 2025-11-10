@@ -243,6 +243,25 @@
                                 </a>
                             </div>
                         </div>
+
+                        <!-- AI Providers Integration -->
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">AI Providers</h6>
+                                <span class="badge bg-info">New</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <i class="fas fa-brain fa-2x text-info" style="width: 40px; height: 40px; margin-right: 15px; display: flex; align-items: center; justify-content: center;"></i>
+                                    <div>
+                                        <p class="mb-0">Configure AI providers for accurate manga metadata extraction</p>
+                                    </div>
+                                </div>
+                                <a href="{{ url_for('ui.ai_providers_config') }}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-cog me-1"></i> Configure
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -299,7 +318,7 @@
             },
             error: function(error) {
                 console.error('Error loading settings:', error);
-                alert('Failed to load settings');
+                showError('Failed to load settings');
             }
         });
         
@@ -365,7 +384,7 @@
             // Validate settings
             for (const key in settings) {
                 if (settings[key] === '' || (typeof settings[key] === 'number' && isNaN(settings[key]))) {
-                    alert(`Invalid value for ${key}`);
+                    showWarning(`Invalid value for ${key}`);
                     return;
                 }
             }
@@ -384,7 +403,7 @@
                     button.prop('disabled', false).text(originalText);
                     
                     // Show success message
-                    alert('Settings saved successfully');
+                    showSuccess('Settings saved successfully');
                     
                     // Check if restart is needed
                     if (settings.host !== undefined || settings.port !== undefined || settings.url_base !== undefined) {
@@ -394,7 +413,7 @@
                 },
                 error: function(error) {
                     console.error('Error saving settings:', error);
-                    alert('Failed to save settings');
+                    showError('Failed to save settings');
                     button.prop('disabled', false).text(originalText);
                 }
             });
@@ -403,7 +422,7 @@
         // Restart button
         $('#restart-now-btn').click(function() {
             // In a real implementation, this would trigger a server restart
-            alert('Restart functionality will be implemented here');
+            showInfo('Restart functionality will be implemented here');
             
             // Close modal
             const modal = bootstrap.Modal.getInstance(document.getElementById('restartModal'));

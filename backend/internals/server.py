@@ -35,22 +35,59 @@ class Server:
         self.app.config["SECRET_KEY"] = os.urandom(24)
         self.app.config["JSON_SORT_KEYS"] = False
         
+        # Ensure photo_url column exists in authors table
+        try:
+            from backend.internals.db import execute_query
+            # Check if column exists
+            columns = execute_query("PRAGMA table_info(authors)")
+            column_names = [col['name'] for col in columns] if columns else []
+            
+            if 'photo_url' not in column_names:
+                # Add photo_url column
+                execute_query("""
+                    ALTER TABLE authors 
+                    ADD COLUMN photo_url TEXT
+                """, commit=True)
+                import logging
+                logging.info("Added photo_url column to authors table")
+        except Exception as e:
+            import logging
+            logging.warning(f"Could not add photo_url column: {e}")
+        
+        # Run migrations
+        try:
+            from backend.internals.migrations import run_migrations
+            run_migrations()
+        except Exception as e:
+            import logging
+            logging.warning(f"Error running migrations (non-critical): {e}")
+        
         # Register blueprints
         from frontend.api import api_bp
         from frontend.api_metadata_fixed import metadata_api_bp
+        from frontend.api_author_metadata import author_metadata_api_bp
+        from frontend.api_author_search import author_search_api_bp
+        from frontend.api_authors_complete import authors_api_bp
         from frontend.api_ebooks import ebooks_api_bp
         from frontend.api_collections import collections_api
         from frontend.api_folders import folders_api
         from frontend.api_rootfolders import rootfolders_api_bp
-        from frontend.ui import ui_bp
+        from frontend.api_ai_providers import ai_providers_api_bp
+        from frontend.api_author_enrichment import author_enrichment_api_bp
+        from frontend.ui_complete import ui_bp
         from frontend.image_proxy import image_proxy_bp
         
         self.app.register_blueprint(api_bp)
         self.app.register_blueprint(metadata_api_bp, url_prefix='/api/metadata')
+        self.app.register_blueprint(author_metadata_api_bp)
+        self.app.register_blueprint(author_search_api_bp)  # Use the blueprint's own URL prefix
+        self.app.register_blueprint(authors_api_bp)
         self.app.register_blueprint(ebooks_api_bp)
         self.app.register_blueprint(collections_api)
         self.app.register_blueprint(folders_api)
         self.app.register_blueprint(rootfolders_api_bp)
+        self.app.register_blueprint(ai_providers_api_bp, url_prefix='/api')
+        self.app.register_blueprint(author_enrichment_api_bp)
         self.app.register_blueprint(ui_bp)
         self.app.register_blueprint(image_proxy_bp)
         

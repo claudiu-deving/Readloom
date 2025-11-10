@@ -1,7 +1,12 @@
 FROM python:3.11-slim
 
 LABEL maintainer="Readloom Team"
-LABEL description="Manga, Manwa, and Comics Collection Manager"
+LABEL description="Books, Manga, Manwa, and Comics Collection Manager"
+LABEL maintainer="Darius662"
+LABEL description="Readloom - E-book Collection Manager"
+LABEL version="0.1.8"
+LABEL org.opencontainers.image.source="https://hub.docker.com/repository/docker/darius662/readloom/"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1

@@ -183,28 +183,31 @@ function displayCollectionItems(items) {
 function editCollectionItem(itemId) {
     console.log('Edit collection item:', itemId);
     // Implement edit functionality
-    alert('Edit functionality not implemented yet');
+    showInfo('Edit functionality not implemented yet');
 }
 
 // Remove collection item
-function removeCollectionItem(itemId) {
-    if (confirm('Are you sure you want to remove this item from your collection?')) {
+async function removeCollectionItem(itemId) {
+    const confirmed = await showConfirm('Remove Item', 'Are you sure you want to remove this item from your collection?', 'Remove', 'Cancel');
+    
+    if (confirmed) {
         fetch(`/api/collection/items/${itemId}`, {
             method: 'DELETE'
         })
         .then(response => response.json())
         .then(data => {
             if (data.success) {
+                showSuccess('Item removed from collection');
                 loadCollectionItems();
                 loadCollectionStats();
             } else {
                 console.error('Failed to remove collection item:', data.error);
-                alert('Failed to remove item from collection');
+                showError('Failed to remove item from collection');
             }
         })
         .catch(error => {
             console.error('Error removing collection item:', error);
-            alert('Error removing item from collection');
+            showError('Error removing item from collection');
         });
     }
 }

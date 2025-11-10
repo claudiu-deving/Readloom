@@ -5,6 +5,564 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **In-App Notification System** (UX Improvement):
+    - Replaced all browser popups (alert, confirm) with elegant toast notifications
+    - Centralized notification utility in `static/js/notifications.js`
+    - Support for success, error, warning, and info notifications
+    - Modal-based confirmation dialogs with Promise support
+    - XSS protection with HTML escaping
+    - Full accessibility support with ARIA attributes
+    - Auto-dismiss configurable per notification type
+    - 152+ popup calls converted to in-app notifications
+
+- **Books Library Enhancements**:
+  - Redesigned Books tab with improved layout and functionality
+  - Added "View Book" button (renamed from "View Series")
+  - Added file location display in book details
+  - Added download ebook functionality to book details
+  - Added search for books button functionality
+  - Set OpenLibrary as default metadata provider (instead of GoogleBooks)
+  - Auto-add books to library with prices from Amazon
+  - Split Book and Manga library into collection view when multiple collections present
+
+- **Authors Tab Enhancements**:
+  - Added edit author button in author details
+  - Added author photos to author details modal (same as in search)
+  - Added book details section showing unreleased books by author
+  - Added manga author search functionality
+
+- **Calendar & Releases**:
+  - Added upcoming releases section for books
+  - Rechecked and fixed calendar functionality
+
+- **Dashboard Improvements**:
+  - Fixed infinite loading issue with recent series
+  - Added button functionality to Manga Series stat card
+  - Added button functionality to Books stat card
+  - Added button functionality to Authors stat card
+
+- **Series Management**:
+  - Rethink series detection: use AI to identify book series vs manga series
+  - Keep manga series detection as-is
+  - Improved series categorization logic
+
+- **Logging & Debugging**:
+  - Added download logs button to settings
+  - Fixed log level configuration
+  - Better log level management
+
+- **Content Management**:
+  - Added manga downloader functionality
+  - Added book downloader functionality
+  - Added file converter utility
+  - Added CBZ creator for creating comic book archives
+
+- **Settings Tab Reorganization**:
+  - Moved Collection Manager to Settings tab
+  - Improved settings organization and accessibility
+
+### Changed
+- Updated 8 JavaScript files to use new notification system
+- Updated 4 HTML templates to use new notification system
+- Improved user experience with non-blocking notifications
+- **Dashboard UI Redesign**:
+  - Renamed "Series" to "Manga Series" with separate manga count
+  - Added "Books" stat card showing total books in library
+  - Added "Authors" stat card showing total authors in library
+  - Hidden Volumes and Chapters stat cards (code commented, not removed)
+  - Updated backend API to provide separate manga_series_count, books_count, and authors_count
+  - All stat cards now display more relevant library statistics
+- **Authors Tab Improvements**:
+  - Enhanced error handling and logging in API endpoints
+  - Improved error messages for better debugging
+  - Better frontend error handling with detailed messages
+  - Changed "Books" to "Works" to include both books and manga
+  - Added fallback handling for missing data
+  - Improved image URL handling with processImageUrl()
+- **Author Sync Fix**:
+  - Fixed author auto-creation when importing books/manga
+  - Removed reference to non-existent `photo_url` column in author queries
+  - Authors are now properly created and linked to series during import
+  - Author enrichment (photo, biography) now works correctly
+- **Author Biography Fetching**:
+  - Enhanced logging for biography fetching process
+  - Added detailed error messages when Groq API key is not configured
+  - Biography fetching is automatic when authors are created
+  - Uses Groq AI (Llama 3.3 70B) to generate author biographies
+  - Requires GROQ_API_KEY environment variable or database setting
+- **AI Provider Configuration - No Restart Required**:
+  - Test endpoint now reinitializes AI providers without server restart
+  - API keys can be configured and tested without downtime
+  - Automatic configuration reload from database and environment variables
+  - Enhanced logging for AI provider initialization and testing
+  - Better error messages for API key configuration issues
+
+### Fixed
+- Minor bugs in various UI components
+- Calendar functionality issues
+- Dashboard infinite loading with recent series
+
+## [0.2.0] - 2025-11-11
+
+### Added
+- **Enhanced Authors Tab** (Major Feature):
+  - Added "Released Books" count from OpenLibrary for each author
+  - Added "Owned" count showing books from that author in your library
+  - Display both counts on author cards and in author details modal
+  - New "Books on OpenLibrary" section showing all published works by author
+  - Book covers, titles, and publication years displayed for provider books
+  - Metadata provider tracking (OpenLibrary, GoogleBooks, etc.)
+  - Automatic detection of which provider was used to add books
+  - Seamless integration with OpenLibrary search API
+
+- **Author Enrichment Improvements**:
+  - Hybrid enrichment strategy: OpenLibrary first, then Groq AI fallback
+  - Automatic enrichment when books are added (if AI is configured)
+  - Graceful handling of missing `photo_url` column in older databases
+  - Migration script to add `photo_url` column to existing databases
+  - Robust error handling for database schema variations
+
+- **UI/UX Improvements**:
+  - Removed birth date from author cards and details (not relevant)
+  - Changed statistics display from "Total Volumes" to "Owned"
+  - Added two-column statistics layout (Released vs Owned)
+  - Improved book thumbnail grid layout in author details
+  - Better visual distinction between library books and provider books
+  - Faded appearance for provider books to distinguish from owned books
+
+- **Logging & Debugging**:
+  - Fixed Unicode encoding errors in logging (Windows compatibility)
+  - Replaced Unicode checkmarks (✓✗) with ASCII alternatives ([OK], [FAIL])
+  - Enhanced logging for author enrichment process
+  - Detailed logging for OpenLibrary API calls
+  - Console logging for debugging API responses
+
+### Fixed
+- **Unicode Encoding Issues**:
+  - Fixed `UnicodeEncodeError` in logging on Windows systems
+  - Replaced Unicode characters with ASCII-safe alternatives
+  - Proper encoding handling for log file output
+
+- **Author Enrichment Logic**:
+  - Fixed enrichment skipping Groq fallback when OpenLibrary found author but no biography
+  - Fixed wrong priority order (was Groq first, now OpenLibrary first)
+  - Properly checks if biography was actually added before skipping fallback
+  - Gracefully handles missing `photo_url` column in older databases
+
+- **OpenLibrary API Integration**:
+  - Fixed URL construction for OpenLibrary works endpoint
+  - Fixed API endpoint from `/works.json` to `/search.json` with author parameter
+  - Proper extraction of author ID from various key formats
+  - Correct cover URL generation using `cover_i` field from search results
+  - Fallback handling for books without cover images
+
+### Changed
+- **Author Details Display**:
+  - Removed birth date field from author cards and modal
+  - Changed "Total Works" to "Released" (from OpenLibrary)
+  - Changed "Total Volumes" to "Owned" (from library)
+  - Updated statistics layout to show both counts side-by-side
+
+- **API Endpoints**:
+  - Enhanced `/api/authors/` endpoint to fetch OpenLibrary stats for all authors
+  - Enhanced `/api/authors/<id>` endpoint to return provider books and metadata
+  - Added `released_books_count` and `provider_books` to response
+
+- **Database**:
+  - Added migration support for `photo_url` column
+  - Robust handling of schema variations across database versions
+
+### Technical Details
+- **Files Modified**:
+  - `frontend/api_authors.py` - Enhanced with OpenLibrary integration and metadata provider detection
+  - `frontend/templates/authors/authors.html` - Updated UI with new statistics and provider books section
+  - `backend/features/author_openlibrary_fetcher.py` - Added work_count extraction
+  - `backend/features/author_photo_fetcher.py` - Graceful handling of missing photo_url column
+  - `backend/features/authors_sync.py` - Fixed enrichment priority and fallback logic
+  - `backend/features/ai_providers/manager.py` - Fixed Unicode encoding in logging
+  - `backend/features/ai_providers/config.py` - Fixed Unicode encoding in logging
+  - `frontend/api.py` - Fixed Unicode encoding in logging
+
+### Backward Compatibility
+- ✅ Fully backward compatible
+- ✅ Gracefully handles databases without `photo_url` column
+- ✅ No breaking changes to existing APIs
+- ✅ Optional migration for adding `photo_url` column
+
+## [0.1.9] - 2025-11-08
+
+### Added
+- **Authors Feature** (Major Feature):
+    - Complete Authors management system with automatic synchronization
+    - Beautiful card-based UI with author information display
+    - AI-powered author biographies using Groq
+    - Automatic author cleanup when books are deleted
+    - Rich author detail modal with book gallery
+- **AI Providers System** (Major Feature):
+  - Implemented comprehensive AI provider system for accurate manga metadata extraction
+  - Added support for 4 AI providers:
+    - **Groq**: Fastest, free, recommended (1 minute setup)
+    - **Google Gemini**: Powerful, free tier (2 minutes setup)
+    - **DeepSeek**: Good reasoning, free tier (2 minutes setup)
+    - **Ollama**: Self-hosted, private, free (5 minutes setup)
+  - Intelligent fallback chain: Groq → Gemini → DeepSeek → Ollama → Web Scraping
+  - Parallel extraction capability for best result selection
+  - Confidence scoring for result quality assessment
+  - Seamless integration with existing MangaInfoProvider
+  - Automatic caching of AI results in `manga_volume_cache`
+
+### Features
+- **AIProvider Base Class**: Abstract interface for all providers
+- **AIProviderManager**: Manages providers with fallback and parallel logic
+- **MangaMetadata**: Structured output with volumes, chapters, status, dates, confidence
+- **Configuration System**: Environment variable-based configuration
+- **Integration Layer**: Easy integration with existing metadata system
+- **Comprehensive Logging**: Debug and info logging for troubleshooting
+- **Automatic Author Sync**: Authors created/linked automatically when books are added
+- **Author Biography Fetcher**: Groq AI generates 2-3 sentence author summaries
+- **Author Cleanup**: Orphaned authors removed automatically when all books deleted
+- **Enhanced Authors API**: Accurate book count per author with search and pagination
+- **Beautiful UI**:
+    - Centered, enlarged author names
+    - Expanded biography preview (180 characters)
+    - Accurate book count display
+    - Responsive card layout (1-3 cards per row)
+    - Smooth hover effects and transitions
+
+### Database
+- Added `photo_url` column to authors table
+- Added `biography` column to authors table
+- Automatic migration on startup
+
+### Documentation
+- **AI_PROVIDERS_QUICKSTART.md**: 5-minute quick start guide
+- **AI_PROVIDERS.md**: Complete reference documentation (400+ lines)
+- **AI_PROVIDERS_IMPLEMENTATION.md**: Architecture and design details
+- **MIGRATING_TO_AI_PROVIDERS.md**: Upgrade guide for existing users
+- **backend/features/ai_providers/README.md**: Package documentation
+- `docs/AUTOMATIC_AUTHOR_CLEANUP.md` - Cleanup feature documentation
+- `docs/SETUP_GROQ_FOR_AUTHOR_BIOGRAPHIES.md` - Groq setup guide
+- `docs/SESSION_COMPLETE_AUTHORS_FEATURE.md` - Complete session summary
+
+### Testing
+- **test_ai_providers.py**: Comprehensive test script
+  - Configuration testing
+  - Provider availability checking
+  - Metadata extraction testing
+  - Parallel extraction testing
+  - Integration testing
+
+### Configuration
+- Updated requirements.txt with AI provider dependency notes
+- Environment variable support for all providers
+- Docker Compose examples
+- Kubernetes examples
+
+### Files Created
+- `backend/features/authors_sync.py` - Author synchronization module
+- `backend/features/author_cleanup.py` - Orphaned author removal
+- `backend/features/author_biography_fetcher.py` - Groq AI biography generation
+- `backend/features/author_photo_fetcher.py` - OpenLibrary photo fetching
+- `tests/fetch_author_biographies.py` - Manual biography fetch script
+- `tests/fetch_author_photos.py` - Manual photo fetch script
+- `backend/migrations/0016_add_author_photo_url.py` - Database migration
+
+### Files Modified
+- `backend/internals/server.py` - Added database column check on startup
+- `frontend/api_authors_complete.py` - Enhanced with accurate book count
+- `frontend/api.py` - Added author cleanup to delete_series
+- `frontend/templates/authors/authors.html` - Redesigned UI with better layout
+- `backend/features/metadata_service/facade.py` - Added auto-sync integration
+
+### Benefits
+- ✅ Accurate metadata extraction for any manga title
+- ✅ Free - all providers have free tiers, no credit card required
+- ✅ Reliable - automatic fallback ensures extraction always works
+- ✅ Flexible - multiple providers to choose from
+- ✅ Private - Ollama option for self-hosted, offline capability
+- ✅ Easy setup - 1-5 minutes to get started
+- ✅ Well integrated - seamless integration with existing system
+- ✅ Extensible - easy to add new providers
+
+### Backward Compatibility
+- ✅ Completely backward compatible
+- ✅ No breaking changes
+- ✅ Existing code continues to work without modifications
+- ✅ Optional feature - can be enabled or disabled
+
+### Setup Required
+```bash
+export GROQ_API_KEY=your_groq_api_key_here
+python tests/fetch_author_biographies.py
+```
+
+## [0.1.8] - 2025-10-26
+
+### Changed
+- **Authors Tab Temporarily Disabled**:
+  - Replaced Authors tab with a "Coming Soon" placeholder page
+  - Reason: Complex JavaScript event loop blocking issue discovered during debugging
+  - The Authors feature will be reimplemented in a future version with a more robust architecture
+  - Users can still browse authors through the Books Search page
+
+### Fixed
+- **Development Mode Performance**:
+  - Disabled periodic task manager during development to prevent Flask server blocking
+  - Delayed notifications loading in base template to prevent JavaScript event loop blocking
+
+### Known Issues
+- Authors tab is temporarily unavailable (placeholder page shown instead)
+- See KNOWN_ISSUES.md for detailed analysis of the root cause
+
+## [0.1.7] - 2025-10-25
+
+### Known Issues
+- None at this time. Authors tab has been fixed and re-enabled.
+
+### Added
+- **Navigation Reorganization**:
+  - Moved Books, Manga, and Authors from dashboard tabs to sidebar navigation
+  - Books and Manga now appear as separate menu items under Series
+  - Dashboard now displays only series statistics and recent activity
+  - Cleaner, more intuitive navigation structure
+
+- **Books and Manga Pages Redesign**:
+  - Removed content type selector tabs from both Books and Manga pages
+  - Removed "Search Books" menu from Books page
+  - Removed "Manga Collections" and "Series" sidebars from Manga page
+  - Books library now spans full width of the page
+  - Manga library now spans full width of the page
+  - Cleaner, more spacious layout for browsing content
+
+- **Authors Tab Fixed and Re-enabled**:
+  - Re-enabled Authors tab in sidebar navigation
+  - Updated author detail page to use existing backend routes
+  - Added card header with Edit, View Books, and Delete buttons (round icon-only style)
+  - Added Books by Author collapsible section (collapsed by default)
+  - Added Quick Actions footer with View All button
+  - Improved author information display with biography and metadata
+  - Fixed the previous hanging issue by using server-rendered data instead of API calls
+  - Books section displays all author's books with cover images and links
+
+- **Book Details Page Redesign**:
+  - Changed layout from `books_layout.html` to `base.html` (full-width like manga)
+  - Added "Edit Book" and "Move Book" buttons in card header
+  - Added "Delete" button in card header
+  - Redesigned buttons as round icon-only style matching manga tabs
+  - Added E-book Management collapsible section (collapsed by default)
+  - Added Quick Actions footer with Move and Scan buttons
+  - Added file management with download and delete buttons
+  - Added Scan for E-books functionality
+  - Added Edit Book modal for editing series details
+  - Added Move Book modal for moving books to different collections
+  - Updated terminology: "Edit Series" → "Edit Book", "Move Series" → "Move Book"
+
+- **Manga Series Page Consistency Updates**:
+  - Moved buttons from series details area to card header
+  - Updated button styling to match book details page
+  - Added Delete button to header (Edit, Move, Delete)
+  - Updated E-book Management section to collapse by default
+  - Added Quick Actions footer with Move and Scan buttons
+  - Improved button spacing with `gap-3` for better visual hierarchy
+
+### Changed
+- **Button Design**: All action buttons now use round icon-only style (`rounded-circle`) with proper spacing
+- **Header Layout**: Both book and manga detail pages now have consistent card headers with buttons
+- **E-book Management**: Now collapsed by default on both pages for cleaner interface
+- **Button Terminology**: Books page uses "Book" terminology, manga page uses "Series" terminology
+- **Button Positioning**: Buttons moved from floating/absolute positioning to card header for consistency
+
+### Fixed
+- Fixed database schema inconsistencies in BookService methods
+- Fixed migration execution order
+- Fixed file permission issues in ebook scanning
+- Fixed Authors page blank display (BookService methods updated)
+- Fixed Authors tab hanging issue (tab hidden from navigation)
+- Fixed button styling inconsistencies between book and manga pages
+- Fixed E-book Management section visibility (now collapsed by default)
+
+## Previous Changes
+
+### Manga Volume Detection Fix
+- Fixed automatic volume identification with three-tier detection system
+- Added `manga_volume_cache` table for caching volume data
+- Implemented proper migration execution on app startup
+- Added volume detection from static database, web scraping, and estimation
+
+### Enhanced Ebook File Recognition
+- Added `fix_file_permissions()` function for automatic permission fixing
+- Integrated permission fixing into ebook scanner
+- Support for files with restrictive permissions (700 mode)
+- Graceful error handling for permission-denied scenarios
+
+### Redesigned Volumes UI
+- Completely redesigned volumes table matching v0.1.2-2 design
+- Added Format selector (Physical, Digital, Both, None)
+- Added Digital Format selector (PDF, EPUB, CBZ, CBR, MOBI, AZW)
+- Added file management with download and delete buttons
+- Integrated upload button for adding ebook files
+- **Automatic Format Detection**:
+  - Formats automatically detected from uploaded files
+  - File extension mapping to digital formats
+  - Auto-update of collection items in background
+  - No manual format configuration needed
+- **Database Schema Updates**:
+  - Added `has_file` column to collection_items
+  - Added `ebook_file_id` column to collection_items
+  - Added `digital_format` column to collection_items
+  - Created migration 0015 for schema updates
+- **Improved File Scanning**:
+  - Enhanced ebook scanner with permission handling
+  - Better volume number extraction from filenames
+  - Automatic volume creation during scanning
+  - Collection item updates with file information
+- **Migration System Improvements**:
+  - Fixed duplicate migration version numbers
+  - Corrected migration ordering and execution
+  - Added proper error handling for already-applied migrations
+  - Created `__init__.py` for migrations package
+
+### Fixed
+- Fixed 404 errors on format update endpoints (added `/api` prefix)
+- Fixed database schema inconsistencies
+- Fixed migration execution order
+- Fixed file permission issues in ebook scanning
+- Fixed volume detection for various manga titles
+
+### Changed
+- Updated volumes display to match old design with new features
+- Improved API endpoint naming consistency
+- Enhanced error messages and logging
+- Optimized file scanning performance
+
+### Technical Details
+- See [LATEST_UPDATES.md](LATEST_UPDATES_v0.1.6.md) for comprehensive documentation
+
+## [0.1.6] - 2025-10-19
+
+### Added
+- **JavaScript Files for Collections**:
+  - Added missing `collection.js` for collection view functionality
+  - Added missing `collections.js` for collections list functionality
+  - Fixed 404 errors when accessing collection pages
+- **Enhanced Author Search**:
+  - Added author metadata API endpoint for detailed author information
+  - Implemented specialized author cards in search results
+  - Added comprehensive author details modal with biography, birth/death dates, and external links
+  - Added support for OpenLibrary author photos and metadata
+- **Enhanced Author Details**:
+  - Improved author details modal with loading indicators
+  - Added subject categorization for authors
+  - Added notable works listing with direct links
+  - Added external resource links (Goodreads, Wikipedia, etc.)
+  - Implemented proper image display in both search results and author details
+  - Added comprehensive biographical information from OpenLibrary
+  - Added places associated with authors when available
+- **Author Collection Management**:
+  - Added ability to add authors to collections with proper folder structure
+  - Created author folders with subfolders for notable works
+  - Implemented README.md generation with author information
+  - Added support for adding more books to existing author folders
+  - Created database tables for authors, collection_authors, and author_books
+  - Added API endpoints for author import and enhanced book import
+  - Improved author details modal with "Add to Collection" button
+  - Added workflow to search for and add books by an existing author
+
+### Fixed
+- **Root Folders Detection**:
+  - Added API endpoint `/api/rootfolders/check-configured` to check if root folders are configured
+  - Implemented JavaScript-based root folders detection in dashboard and series pages
+  - Fixed issue where root folders warning was showing even when root folders were configured
+  - Added localStorage flag to communicate root folder updates between pages
+- **Search Functionality**:
+  - Fixed provider/indexer dropdown in search forms
+  - Implemented proper filtering of providers based on content type (books vs. manga)
+  - Fixed search type selection to properly handle title and author searches
+  - Corrected content type selector links in search templates
+  - Fixed author image display in search results
+  - Improved author details loading time with visual feedback
+  - Fixed missing subjects and metadata in author details
+- **Database Issues**:
+  - Fixed database error related to missing `has_file` column in ebook_files table
+  - Added fallback method to get inserted file ID when `RETURNING id` clause doesn't work
+  - Fixed error handling in `add_ebook_file` function to prevent database errors
+- **API Endpoints**:
+  - Added missing `/api/series/{series_id}/scan` endpoint for scanning e-books
+  - Improved error handling in scan endpoint with better logging
+  - Fixed content-type handling in API requests
+- **UI Improvements**:
+  - Fixed folder path display in series details page
+  - Removed duplicate folder path display
+  - Fixed "Loading..." text that never updated in folder path elements
+  - Improved error handling in scan for e-books functionality
+- **Folder Creation**:
+  - Fixed issue where series folders were created in the wrong root folder
+  - Added proper association between collections and root folders
+  - Improved logging for folder creation process
+
+
+### Changed
+- **Search Functionality**:
+  - Removed Book Collections and Authors sections from search
+  - Redesigned search page to match original clean layout
+  - Kept content type selector while removing sidebar
+  - Created unified search template for both Books and Manga
+  - Enhanced author search to display proper author information instead of book covers
+  - Improved search results presentation with better visual distinction between books and authors
+- **Books Tab UI**:
+  - Removed Book Collections and Authors sections from the Books tab sidebar
+  - Added Search Box and Quick Actions to the sidebar instead
+  - Streamlined the Books tab interface for better user experience
+
+## [0.1.5] - 2025-10-18
+
+### Added
+- **Content Type System**:
+  - Added comprehensive content type system with service factory pattern
+  - Implemented `ContentType` enum for better type safety
+  - Created `BookService` and `MangaService` classes for content-specific operations
+  - Added helper functions to determine content type from metadata
+
+### Changed
+- **UI Blueprint Structure**:
+  - Reorganized UI routes into content-specific and shared blueprints
+  - Created comprehensive UI blueprint (`ui_complete.py`) that includes all routes
+  - Updated route handlers to pass necessary context variables to templates
+
+## [0.1.4] - 2025-10-15
+
+### Added
+- **Book-specific Features**:
+  - Added author-based organization for books
+  - Implemented book search by author name
+  - Created author detail pages with book listings
+  - Added book-specific templates and routes
+
+### Changed
+- **Database Schema**:
+  - Added `is_book` column to series table
+  - Created authors table and book_authors relationship table
+  - Updated migration system to handle schema changes
+  - Added content type detection from metadata
+
+## [0.1.3] - 2025-10-10
+
+### Added
+- **Hybrid UI Implementation**:
+  - Added content type tabs to dashboard
+  - Implemented dynamic content loading based on selected tab
+  - Created separate book and manga home pages
+  - Added API endpoints for content-specific operations
+
+### Changed
+- **Series API**:
+  - Updated series API to support filtering by content type
+  - Added content type parameter to search endpoints
+  - Modified series list to show appropriate content based on type
+
 ## [0.1.2] - 2025-10-04
 
 ### Added

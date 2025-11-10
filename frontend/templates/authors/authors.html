@@ -1,0 +1,380 @@
+{% extends "base.html" %}
+
+{% block title %}Authors - Readloom{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="mb-0">Authors</h2>
+                    <p class="text-muted mb-0">Discover authors and their works</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button id="enrichAuthorsBtn" class="btn btn-success" onclick="enrichAllAuthors()">
+                        <i class="fas fa-magic me-1"></i> Enrich Authors
+                    </button>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search authors..." style="width: 300px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authors Grid -->
+    <div class="row" id="authorsContainer">
+        <div class="col-12 text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Loading authors...</p>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center" id="paginationContainer">
+                </ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+<!-- Author Detail Modal -->
+<div class="modal fade" id="authorModal" tabindex="-1" aria-labelledby="authorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="authorModalLabel">Author Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="authorModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentPage = 1;
+let currentSearch = '';
+const perPage = 12;
+
+$(document).ready(function() {
+    loadAuthors();
+    
+    // Search functionality
+    $('#searchInput').on('keyup', function() {
+        currentSearch = $(this).val();
+        currentPage = 1;
+        loadAuthors();
+    });
+});
+
+function loadAuthors() {
+    const url = `/api/authors/?page=${currentPage}&per_page=${perPage}` + 
+                (currentSearch ? `&search=${encodeURIComponent(currentSearch)}` : '');
+    
+    $.ajax({
+        url: url,
+        method: 'GET',
+        success: function(data) {
+            if (data.success === false) {
+                console.error('API returned error:', data);
+                $('#authorsContainer').html(
+                    '<div class="col-12"><div class="alert alert-danger">Failed to load authors: ' + (data.message || data.error) + '</div></div>'
+                );
+                return;
+            }
+            displayAuthors(data.authors || []);
+            displayPagination(data.pagination || {page: 1, pages: 0, per_page: perPage, total: 0});
+        },
+        error: function(error) {
+            console.error('Error loading authors:', error);
+            let errorMsg = 'Failed to load authors';
+            if (error.responseJSON && error.responseJSON.message) {
+                errorMsg = error.responseJSON.message;
+            }
+            $('#authorsContainer').html(
+                '<div class="col-12"><div class="alert alert-danger">' + errorMsg + '</div></div>'
+            );
+        }
+    });
+}
+
+function displayAuthors(authors) {
+    const container = $('#authorsContainer');
+    container.empty();
+    
+    if (authors.length === 0) {
+        container.html('<div class="col-12"><div class="alert alert-info">No authors found</div></div>');
+        return;
+    }
+    
+    authors.forEach(author => {
+        const bio = author.biography ? author.biography.substring(0, 180) + '...' : 'No biography available';
+        
+        const html = `
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 author-card" style="cursor: pointer; transition: all 0.3s; display: flex; flex-direction: column; min-height: 320px;" onclick="showAuthorDetail(${author.id})">
+                    <div class="card-body d-flex flex-column">
+                        <!-- Author Name -->
+                        <h4 class="card-title mb-2 text-center" style="font-weight: 600;">${author.name}</h4>
+                        
+                        <!-- Biography -->
+                        <p class="card-text small flex-grow-1" style="line-height: 1.5; font-size: 0.9rem;">${bio}</p>
+                        
+                        <!-- Statistics -->
+                        <div class="text-center small mt-3 pt-3 border-top">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="text-primary fw-bold" style="font-size: 1rem;">${author.released_books_count || 0}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">Released</div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-success fw-bold" style="font-size: 1rem;">${author.book_count || 0}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">Owned</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card-footer bg-transparent border-top">
+                        <button class="btn btn-sm btn-primary w-100" onclick="event.stopPropagation(); showAuthorDetail(${author.id})">
+                            <i class="fas fa-eye me-1"></i> View Details
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        container.append(html);
+    });
+    
+    // Add hover effect
+    $('.author-card').hover(
+        function() {
+            $(this).css('transform', 'translateY(-8px)').css('box-shadow', '0 8px 20px rgba(0,0,0,0.15)');
+        },
+        function() {
+            $(this).css('transform', 'translateY(0)').css('box-shadow', '');
+        }
+    );
+}
+
+function displayPagination(pagination) {
+    const container = $('#paginationContainer');
+    container.empty();
+    
+    // Previous button
+    if (pagination.page > 1) {
+        container.append(`
+            <li class="page-item">
+                <a class="page-link" href="#" onclick="goToPage(${pagination.page - 1}); return false;">
+                    Previous
+                </a>
+            </li>
+        `);
+    }
+    
+    // Page numbers
+    for (let i = 1; i <= pagination.pages; i++) {
+        const active = i === pagination.page ? 'active' : '';
+        container.append(`
+            <li class="page-item ${active}">
+                <a class="page-link" href="#" onclick="goToPage(${i}); return false;">
+                    ${i}
+                </a>
+            </li>
+        `);
+    }
+    
+    // Next button
+    if (pagination.page < pagination.pages) {
+        container.append(`
+            <li class="page-item">
+                <a class="page-link" href="#" onclick="goToPage(${pagination.page + 1}); return false;">
+                    Next
+                </a>
+            </li>
+        `);
+    }
+}
+
+function goToPage(page) {
+    currentPage = page;
+    loadAuthors();
+    window.scrollTo(0, 0);
+}
+
+function showAuthorDetail(authorId) {
+    $.ajax({
+        url: `/api/authors/${authorId}`,
+        method: 'GET',
+        success: function(data) {
+            if (data.success === false) {
+                console.error('API returned error:', data);
+                showToast('Failed to load author details: ' + (data.error || 'Unknown error'), 'error');
+                return;
+            }
+            
+            const author = data.author;
+            const books = data.books || [];
+            const releasedBooksCount = data.released_books_count || 0;
+            const metadataProvider = data.metadata_provider || null;
+            const providerBooks = data.provider_books || [];
+            
+            console.log('Author data:', {author, books, releasedBooksCount, metadataProvider, providerBooks});
+            
+            let booksHtml = '';
+            if (books.length > 0) {
+                booksHtml = '<h6 class="mt-4 mb-3">Books in your library:</h6><div class="row">';
+                books.forEach(book => {
+                    const coverUrl = book.cover_url ? processImageUrl(book.cover_url) : 'https://via.placeholder.com/150x200?text=' + encodeURIComponent(book.title);
+                    booksHtml += `
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <div class="card h-100" style="border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                                <img src="${coverUrl}" class="card-img-top" alt="${book.title}" style="height: 180px; object-fit: cover;">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title small mb-2" style="font-size: 0.85rem; line-height: 1.3;">${book.title}</h6>
+                                    <p class="card-text small text-muted mb-0" style="font-size: 0.75rem;">
+                                        ${book.content_type}<br>
+                                        Vol: ${book.volumes || 0} | Ch: ${book.chapters || 0}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                booksHtml += '</div>';
+            } else {
+                booksHtml = '<div class="alert alert-info mt-4 mb-0">No books by this author in your library</div>';
+            }
+            
+            // Add provider books section if available
+            let providerBooksHtml = '';
+            console.log('Provider books check:', {providerBooks, metadataProvider, length: providerBooks.length});
+            if (providerBooks.length > 0 && metadataProvider) {
+                console.log('Rendering provider books section');
+                const providerName = metadataProvider.charAt(0).toUpperCase() + metadataProvider.slice(1);
+                providerBooksHtml = `<h6 class="mt-4 mb-3">Books on ${providerName}:</h6><div class="row">`;
+                providerBooks.forEach(book => {
+                    const coverUrl = book.cover_url || 'https://via.placeholder.com/150x200?text=' + encodeURIComponent(book.title);
+                    const year = book.first_publish_year ? ` (${book.first_publish_year})` : '';
+                    providerBooksHtml += `
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <div class="card h-100" style="border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1); opacity: 0.85;">
+                                <img src="${coverUrl}" class="card-img-top" alt="${book.title}" style="height: 180px; object-fit: cover;">
+                                <div class="card-body p-2">
+                                    <h6 class="card-title small mb-2" style="font-size: 0.85rem; line-height: 1.3;">${book.title}</h6>
+                                    <p class="card-text small text-muted mb-0" style="font-size: 0.75rem;">
+                                        ${year}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                providerBooksHtml += '</div>';
+            } else {
+                console.log('Provider books section not rendered - missing data');
+            }
+            
+            const modalBody = `
+                <div>
+                    <h4>${author.name}</h4>
+                    
+                    <h6>Biography</h6>
+                    <p>${author.biography || 'No biography available'}</p>
+                    
+                    <div class="row text-center mb-4">
+                        <div class="col-6">
+                            <div class="h5 text-primary fw-bold">${releasedBooksCount}</div>
+                            <div class="text-muted small">Released</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 text-success fw-bold">${books.length}</div>
+                            <div class="text-muted small">Owned</div>
+                        </div>
+                    </div>
+                </div>
+                ${booksHtml}
+                ${providerBooksHtml}
+            `;
+            
+            $('#authorModalBody').html(modalBody);
+            const modal = new bootstrap.Modal(document.getElementById('authorModal'));
+            modal.show();
+        },
+        error: function(error) {
+            console.error('Error loading author details:', error);
+            showError('Failed to load author details');
+        }
+    });
+}
+
+function enrichAllAuthors() {
+    // Disable button and show loading state
+    const btn = $('#enrichAuthorsBtn');
+    const originalText = btn.html();
+    btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Enriching...');
+    
+    $.ajax({
+        url: '/api/authors/enrich-all',
+        method: 'POST',
+        success: function(data) {
+            if (data.success) {
+                const stats = data.stats || {};
+                const message = `✓ Enrichment complete!\n` +
+                    `OpenLibrary updated: ${stats.openlibrary_updated || 0}\n` +
+                    `Biographies added: ${stats.biographies_added || 0}\n` +
+                    `Photos added: ${stats.photos_added || 0}\n` +
+                    `Errors: ${stats.errors || 0}`;
+                
+                showSuccess(message);
+                
+                // Reload authors after a short delay
+                setTimeout(() => {
+                    loadAuthors();
+                }, 1000);
+            } else {
+                showError(data.message || 'Enrichment failed');
+            }
+        },
+        error: function(error) {
+            console.error('Error enriching authors:', error);
+            let errorMsg = 'Failed to enrich authors';
+            if (error.responseJSON && error.responseJSON.error) {
+                errorMsg = error.responseJSON.error;
+            }
+            showError(errorMsg);
+        },
+        complete: function() {
+            // Re-enable button
+            btn.prop('disabled', false).html(originalText);
+        }
+    });
+}
+</script>
+
+<style>
+.author-card {
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.author-card:hover {
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+</style>
+{% endblock %}

@@ -33,6 +33,7 @@ from backend.features.home_assistant import (get_home_assistant_sensor_data,
                                             get_home_assistant_setup_instructions)
 from backend.features.homarr import get_homarr_data, get_homarr_setup_instructions
 from backend.features.metadata_service import init_metadata_service
+from backend.features.ebook_files import scan_for_ebooks
 from backend.features.notifications import (check_upcoming_releases, create_notification,
                                            delete_all_notifications, delete_notification,
                                            get_notification_settings, get_notifications,
@@ -90,8 +91,14 @@ def get_dashboard():
         # Get upcoming releases for today
         today_events = get_calendar_events(today, today)
         
-        # Get series count
-        series_count = execute_query("SELECT COUNT(*) as count FROM series")
+        # Get manga series count (series with content_type = 'manga')
+        manga_series_count = execute_query("SELECT COUNT(*) as count FROM series WHERE content_type = 'manga'")
+        
+        # Get books count (series with content_type = 'book')
+        books_count = execute_query("SELECT COUNT(*) as count FROM series WHERE content_type = 'book'")
+        
+        # Get authors count
+        authors_count = execute_query("SELECT COUNT(*) as count FROM authors")
         
         # Get volume count
         volume_count = execute_query("SELECT COUNT(*) as count FROM volumes")
@@ -123,7 +130,9 @@ def get_dashboard():
         # Format data for dashboard
         data = {
             "stats": {
-                "series_count": series_count[0]["count"],
+                "manga_series_count": manga_series_count[0]["count"] if manga_series_count else 0,
+                "books_count": books_count[0]["count"] if books_count else 0,
+                "authors_count": authors_count[0]["count"] if authors_count else 0,
                 "volume_count": volume_count[0]["count"],
                 "chapter_count": chapter_count[0]["count"],
                 "releases_today": len(today_events),
@@ -319,20 +328,68 @@ def get_series_folder_path():
 @api_bp.route('/series', methods=['GET'])
 def get_series_list():
     """Get all series.
+    
+    Query Parameters:
+        content_type (str): Filter by content type (e.g., 'BOOK', 'MANGA')
+        limit (int): Limit the number of results
+        sort_by (str): Field to sort by
+        sort_order (str): Sort order ('asc' or 'desc')
 
     Returns:
         Response: The series list.
     """
     try:
-        series = execute_query("""
+        # Get query parameters
+        content_type = request.args.get('content_type')
+        limit = request.args.get('limit', type=int)
+        sort_by = request.args.get('sort_by', 'title')
+        sort_order = request.args.get('sort_order', 'asc').lower()
+        
+        # Validate sort order
+        if sort_order not in ['asc', 'desc']:
+            sort_order = 'asc'
+            
+        # Build the query
+        query = """
         SELECT 
             id, title, description, author, publisher, cover_url, status, 
             content_type, metadata_source, metadata_id, created_at, updated_at
         FROM series
-        ORDER BY title
-        """)
+        """
         
-        return jsonify({"series": series})
+        params = []
+        
+        # Add content_type filter if provided
+        if content_type:
+            query += "WHERE content_type = ? "
+            params.append(content_type)
+            
+        # Add sorting
+        query += f"ORDER BY {sort_by} {sort_order.upper()}"
+        
+        # Add limit if provided
+        if limit:
+            query += " LIMIT ?"
+            params.append(limit)
+            
+        # Execute the query
+        series = execute_query(query, tuple(params))
+        
+        # Get total count if limit is provided
+        total = None
+        if limit:
+            count_query = "SELECT COUNT(*) as total FROM series"
+            if content_type:
+                count_query += " WHERE content_type = ?"
+                total = execute_query(count_query, (content_type,))[0]['total']
+            else:
+                total = execute_query(count_query)[0]['total']
+        
+        response = {"series": series, "success": True}
+        if total is not None:
+            response["total"] = total
+            
+        return jsonify(response)
     
     except Exception as e:
         LOGGER.error(f"Error getting series list: {e}")
@@ -447,6 +504,15 @@ def add_series():
             data.get("metadata_source"),
             data.get("metadata_id")
         ), commit=True)
+        
+        # Automatically sync author if provided
+        try:
+            author_name = data.get("author")
+            if author_name:
+                from backend.features.authors_sync import sync_author_for_series
+                sync_author_for_series(series_id, author_name)
+        except Exception as e:
+            LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
         
         # Get the created series
         series = execute_query("""
@@ -733,6 +799,62 @@ def set_series_custom_path(series_id: int):
         return jsonify({"error": str(e)}), 500
 
 
+@api_bp.route('/series/<int:series_id>/scan', methods=['POST'])
+def scan_series_for_ebooks(series_id: int):
+    """Scan for e-books for a specific series.
+
+    Args:
+        series_id (int): The series ID.
+
+    Returns:
+        Response: The scan results.
+    """
+    try:
+        LOGGER.info(f"Received scan request for series ID: {series_id}")
+        
+        # Check if series exists
+        series = execute_query("SELECT id, title, content_type FROM series WHERE id = ?", (series_id,))
+        if not series:
+            LOGGER.error(f"Series with ID {series_id} not found")
+            return jsonify({"error": "Series not found"}), 404
+        
+        LOGGER.info(f"Found series: {series[0]['title']} (ID: {series_id}, Type: {series[0]['content_type']})")
+        
+        # Get custom path from request if provided
+        custom_path = None
+        
+        # Check if request has JSON content
+        if request.is_json:
+            data = request.json or {}
+            custom_path = data.get('custom_path')
+            LOGGER.info(f"Request has JSON content, custom_path: {custom_path}")
+        else:
+            LOGGER.info("Request does not have JSON content")
+        
+        # Scan for e-books
+        LOGGER.info(f"Starting scan for series ID {series_id} with custom_path: {custom_path}")
+        scan_results = scan_for_ebooks(specific_series_id=series_id, custom_path=custom_path)
+        LOGGER.info(f"Scan completed with results: {scan_results}")
+        
+        # Add success flag
+        scan_results['success'] = 'error' not in scan_results
+        
+        return jsonify(scan_results)
+    
+    except Exception as e:
+        import traceback
+        LOGGER.error(f"Error scanning for e-books for series {series_id}: {e}")
+        LOGGER.error(traceback.format_exc())
+        return jsonify({
+            "error": str(e),
+            "success": False,
+            "scanned": 0,
+            "added": 0,
+            "skipped": 0,
+            "errors": 1
+        }), 500
+
+
 @api_bp.route('/series/<int:series_id>', methods=['DELETE'])
 def delete_series(series_id: int):
     """Delete a series.
@@ -749,8 +871,23 @@ def delete_series(series_id: int):
         if not series:
             return jsonify({"error": "Series not found"}), 404
         
+        # Get authors linked to this series before deletion
+        authors = execute_query("""
+            SELECT DISTINCT author_id FROM author_books WHERE series_id = ?
+        """, (series_id,))
+        
+        author_ids = [a['author_id'] for a in authors] if authors else []
+        
         # Delete the series (cascade will delete volumes, chapters, and events)
         execute_query("DELETE FROM series WHERE id = ?", (series_id,), commit=True)
+        
+        # Clean up orphaned authors (authors with no books)
+        try:
+            from backend.features.author_cleanup import cleanup_author_if_orphaned
+            for author_id in author_ids:
+                cleanup_author_if_orphaned(author_id)
+        except Exception as e:
+            LOGGER.warning(f"Failed to cleanup orphaned authors: {e}")
         
         return jsonify({"message": "Series deleted successfully"})
     
@@ -1146,6 +1283,114 @@ def update_settings():
     
     except Exception as e:
         LOGGER.error(f"Error updating settings: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+# Groq API Key endpoints
+@api_bp.route('/settings/groq-api-key', methods=['GET'])
+def get_groq_api_key():
+    """Get Groq API key status (masked for security).
+    
+    Returns:
+        Response: API key status and whether it's configured.
+    """
+    try:
+        result = execute_query("SELECT value FROM settings WHERE key = 'groq_api_key'")
+        
+        if result and result[0]['value']:
+            api_key = json.loads(result[0]['value'])
+            # Return masked key for security
+            masked_key = api_key[:10] + '...' + api_key[-4:] if len(api_key) > 14 else '***'
+            return jsonify({
+                "configured": True,
+                "masked_key": masked_key
+            })
+        else:
+            return jsonify({
+                "configured": False,
+                "masked_key": None
+            })
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting Groq API key status: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@api_bp.route('/settings/groq-api-key', methods=['PUT'])
+def set_groq_api_key():
+    """Set Groq API key in database settings.
+    
+    Request body:
+        {
+            "api_key": "gsk_your_key_here"
+        }
+    
+    Returns:
+        Response: Success message.
+    """
+    try:
+        data = request.json
+        if not data or 'api_key' not in data:
+            return jsonify({"error": "api_key is required"}), 400
+        
+        api_key = data['api_key'].strip()
+        if not api_key:
+            return jsonify({"error": "api_key cannot be empty"}), 400
+        
+        # Check if setting exists
+        result = execute_query("SELECT value FROM settings WHERE key = 'groq_api_key'")
+        
+        if result:
+            # Update existing
+            execute_query(
+                "UPDATE settings SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = 'groq_api_key'",
+                (json.dumps(api_key),),
+                commit=True
+            )
+        else:
+            # Insert new
+            execute_query(
+                "INSERT INTO settings (key, value) VALUES (?, ?)",
+                ('groq_api_key', json.dumps(api_key)),
+                commit=True
+            )
+        
+        LOGGER.info("Groq API key updated in database settings")
+        
+        # Return masked key
+        masked_key = api_key[:10] + '...' + api_key[-4:] if len(api_key) > 14 else '***'
+        return jsonify({
+            "success": True,
+            "message": "Groq API key saved successfully",
+            "masked_key": masked_key
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error setting Groq API key: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@api_bp.route('/settings/groq-api-key', methods=['DELETE'])
+def delete_groq_api_key():
+    """Delete Groq API key from database settings.
+    
+    Returns:
+        Response: Success message.
+    """
+    try:
+        execute_query(
+            "DELETE FROM settings WHERE key = 'groq_api_key'",
+            commit=True
+        )
+        
+        LOGGER.info("Groq API key deleted from database settings")
+        return jsonify({
+            "success": True,
+            "message": "Groq API key deleted successfully"
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error deleting Groq API key: {e}")
         return jsonify({"error": str(e)}), 500
 
 
@@ -1882,3 +2127,166 @@ def send_test_notification_api():
     except Exception as e:
         LOGGER.error(f"Error sending test notification: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+# AI Providers endpoints
+@api_bp.route('/ai-providers/health', methods=['GET'])
+def ai_providers_health():
+    """Health check for AI providers endpoints.
+    
+    Returns:
+        Response: Health status.
+    """
+    return jsonify({"status": "ok", "version": "1.0"})
+
+
+@api_bp.route('/ai-providers/status', methods=['GET'])
+def get_ai_providers_status():
+    """Get status of all AI providers.
+    
+    Returns:
+        Response: Status of all AI providers.
+    """
+    try:
+        from backend.features.ai_providers import get_ai_provider_manager
+        
+        manager = get_ai_provider_manager()
+        providers_info = manager.to_dict()
+        
+        # Build detailed status
+        status = {
+            "providers": {}
+        }
+        
+        for provider in manager.get_all_providers():
+            status["providers"][provider.name.lower()] = {
+                "name": provider.name,
+                "available": provider.is_available(),
+                "enabled": provider.enabled
+            }
+        
+        return jsonify(status)
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting AI providers status: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@api_bp.route('/ai-providers/config', methods=['POST'])
+def save_ai_provider_config():
+    """Save AI provider configuration.
+    
+    Returns:
+        Response: Success message.
+    """
+    try:
+        import os
+        from backend.features.ai_providers.persistence import AIProviderConfigPersistence
+        
+        data = request.json
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        provider = data.get('provider')
+        if not provider:
+            return jsonify({"error": "Missing provider name"}), 400
+        
+        # Store configuration in environment variables and persistent file
+        if provider.lower() == 'groq':
+            api_key = data.get('api_key', '').strip()
+            if api_key:
+                os.environ['GROQ_API_KEY'] = api_key
+                AIProviderConfigPersistence.set_api_key('groq', api_key)
+                LOGGER.info(f"Groq API key configured and saved")
+        elif provider.lower() == 'gemini':
+            api_key = data.get('api_key', '').strip()
+            if api_key:
+                os.environ['GEMINI_API_KEY'] = api_key
+                AIProviderConfigPersistence.set_api_key('gemini', api_key)
+                LOGGER.info(f"Gemini API key configured and saved")
+        elif provider.lower() == 'deepseek':
+            api_key = data.get('api_key', '').strip()
+            if api_key:
+                os.environ['DEEPSEEK_API_KEY'] = api_key
+                AIProviderConfigPersistence.set_api_key('deepseek', api_key)
+                LOGGER.info(f"DeepSeek API key configured and saved")
+        elif provider.lower() == 'ollama':
+            base_url = data.get('base_url', '').strip()
+            model = data.get('model', '').strip()
+            if base_url or model:
+                if base_url:
+                    os.environ['OLLAMA_BASE_URL'] = base_url
+                if model:
+                    os.environ['OLLAMA_MODEL'] = model
+                AIProviderConfigPersistence.set_ollama_config(base_url, model)
+                LOGGER.info(f"Ollama configured and saved: {base_url} with model {model}")
+        
+        # Re-initialize AI providers to pick up new configuration
+        from backend.features.ai_providers import initialize_ai_providers
+        initialize_ai_providers()
+        
+        LOGGER.info(f"AI provider configuration saved for {provider}")
+        return jsonify({"message": f"Configuration saved for {provider}"})
+    
+    except Exception as e:
+        LOGGER.error(f"Error saving AI provider config: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@api_bp.route('/test-ai-providers', methods=['POST'])
+def test_ai_provider_alt():
+    """Test an AI provider.
+    
+    Request body:
+        {
+            "provider": "groq"
+        }
+        
+    Returns:
+        Response: Test result.
+    """
+    try:
+        data = request.json or {}
+        provider = data.get('provider', '').lower()
+        
+        if not provider:
+            return jsonify({"error": "Missing provider name"}), 400
+        
+        # Reinitialize AI providers to pick up any new API keys
+        from backend.features.ai_providers.manager import initialize_ai_providers
+        LOGGER.info(f"Reinitializing AI providers to pick up new configuration...")
+        manager = initialize_ai_providers()
+        
+        provider_obj = manager.get_provider(provider)
+        
+        if not provider_obj:
+            return jsonify({"error": f"Provider {provider} not found"}), 404
+        
+        if not provider_obj.is_available():
+            return jsonify({"error": f"Provider {provider} is not available. Please configure API key or check server status."}), 400
+        
+        # Try to extract metadata for a test manga
+        LOGGER.info(f"Testing {provider} provider with 'Attack on Titan'...")
+        metadata = provider_obj.extract_manga_metadata("Attack on Titan", known_chapters=139)
+        
+        if metadata:
+            LOGGER.info(f"[OK] {provider} provider test successful!")
+            return jsonify({
+                "message": f"[OK] {provider.capitalize()} provider is working!",
+                "metadata": {
+                    "title": metadata.title,
+                    "volumes": metadata.volumes,
+                    "chapters": metadata.chapters,
+                    "status": metadata.status,
+                    "confidence": metadata.confidence
+                }
+            })
+        else:
+            LOGGER.warning(f"{provider} provider returned no metadata")
+            return jsonify({"error": f"Provider {provider} returned no metadata"}), 500
+    
+    except Exception as e:
+        LOGGER.error(f"Error testing AI provider: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return jsonify({"error": f"Test failed: {str(e)}"}), 500

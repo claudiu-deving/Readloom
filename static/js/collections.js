@@ -180,12 +180,12 @@ function displayRootFolders(rootFolders) {
     });
 }
 
-// Show error message
-function showError(message) {
-    // You can implement this function to show error messages
-    console.error(message);
-    alert(message);
-}
+// Note: showError is now defined in notifications.js
+// This function is kept here for backward compatibility if needed
+// function showError(message) {
+//     console.error(message);
+//     showToast(message, 'error');
+// }
 
 // Initialize the page
 document.addEventListener('DOMContentLoaded', function() {
@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // Add root folder button
     document.getElementById('addRootFolderBtn').addEventListener('click', function() {
         // Implement this functionality
-        alert('Add root folder functionality not implemented yet');
+        showInfo('Add root folder functionality not implemented yet');
     });
 });
 
@@ -257,19 +257,20 @@ document.addEventListener('DOMContentLoaded', function() {
 function viewCollectionDetails(collectionId) {
     // Implement this functionality
     console.log('View collection details:', collectionId);
-    alert('View collection details functionality not implemented yet');
+    showInfo('View collection details functionality not implemented yet');
 }
 
 // Open edit collection modal
 function openEditCollectionModal(collection) {
     // Implement this functionality
     console.log('Edit collection:', collection);
-    alert('Edit collection functionality not implemented yet');
+    showInfo('Edit collection functionality not implemented yet');
 }
 
 // Delete collection
-function deleteCollection(collectionId, collectionName) {
-    if (confirm(`Are you sure you want to delete the collection "${collectionName}"?`)) {
+async function deleteCollection(collectionId, collectionName) {
+    const confirmed = await showConfirm('Delete Collection', `Are you sure you want to delete the collection "${collectionName}"?`, 'Delete', 'Cancel');
+    if (confirmed) {
         fetch(`/api/collections/${collectionId}`, {
             method: 'DELETE'
         })
@@ -293,12 +294,13 @@ function deleteCollection(collectionId, collectionName) {
 function openEditRootFolderModal(folder) {
     // Implement this functionality
     console.log('Edit root folder:', folder);
-    alert('Edit root folder functionality not implemented yet');
+    showInfo('Edit root folder functionality not implemented yet');
 }
 
 // Delete root folder
-function deleteRootFolder(folderId, folderName) {
-    if (confirm(`Are you sure you want to delete the root folder "${folderName}"?`)) {
+async function deleteRootFolder(folderId, folderName) {
+    const confirmed = await showConfirm('Delete Root Folder', `Are you sure you want to delete the root folder "${folderName}"?`, 'Delete', 'Cancel');
+    if (confirmed) {
         fetch(`/api/root-folders/${folderId}`, {
             method: 'DELETE'
         })

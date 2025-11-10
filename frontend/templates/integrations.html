@@ -131,6 +131,47 @@
             </div>
         </div>
     </div>
+</div>
+
+<!-- AI Providers Integration -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">AI Providers</h5>
+                <span class="badge bg-info">New</span>
+            </div>
+            <div class="card-body">
+                <div class="d-flex mb-3">
+                    <i class="fas fa-brain fa-2x text-info" style="width: 50px; height: 50px; margin-right: 15px; display: flex; align-items: center; justify-content: center;"></i>
+                    <div>
+                        <h6>AI-Powered Metadata Extraction</h6>
+                        <p class="text-muted">Use AI to extract accurate manga metadata</p>
+                    </div>
+                </div>
+                <p>Readloom now supports multiple AI providers for accurate manga metadata extraction including volumes, chapters, and release dates.</p>
+                <p>Available providers:</p>
+                <ul>
+                    <li><strong>Groq</strong> - Fastest, free, 1 minute setup</li>
+                    <li><strong>Google Gemini</strong> - Powerful, free tier, 2 minutes setup</li>
+                    <li><strong>DeepSeek</strong> - Good reasoning, free tier, 2 minutes setup</li>
+                    <li><strong>Ollama</strong> - Self-hosted, private, free, 5 minutes setup</li>
+                </ul>
+                <p class="text-muted small">All providers are completely free with no credit card required.</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <div>
+                    <a href="{{ url_for('ui.ai_providers_config') }}" class="btn btn-primary">
+                        <i class="fas fa-cog me-1"></i> Configure
+                    </a>
+                </div>
+                <div>
+                    <span class="badge bg-success">Free</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- API Documentation -->
 <div class="row mb-4">

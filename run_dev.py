@@ -7,6 +7,7 @@ import argparse
 import subprocess
 from pathlib import Path
 from flask import Flask
+from flask_cors import CORS
 
 def setup_dev_environment():
     """Set up development environment."""
@@ -86,37 +87,67 @@ def run_app():
         LOGGER.info("Settings initialized")
         
         # Create Flask app
-        app = Flask(__name__, static_folder='frontend/static', static_url_path='/static')
+        app = Flask(__name__, 
+                   static_folder='frontend/static', 
+                   static_url_path='/static',
+                   template_folder='frontend/templates')
         app.config["SECRET_KEY"] = os.urandom(24)
         app.config["JSON_SORT_KEYS"] = False
+        
+        # Enable CORS for all routes
+        CORS(app, resources={r"/*": {"origins": "*"}})
+        app.config['CORS_HEADERS'] = 'Content-Type'
         
         # Initialize metadata service
         from backend.features.metadata_service import init_metadata_service
         init_metadata_service()
         
+        # Initialize AI providers
+        from backend.features.ai_providers import initialize_ai_providers
+        initialize_ai_providers()
+        
         # Start periodic task manager
-        from backend.features.periodic_tasks import periodic_task_manager
-        periodic_task_manager.start()
-        LOGGER.info("Periodic task manager started")
+        # DISABLED: Periodic task manager blocks Flask in development mode
+        # from backend.features.periodic_tasks import periodic_task_manager
+        # periodic_task_manager.start()
+        # LOGGER.info("Periodic task manager started")
         
         # Register blueprints
         from frontend.api import api_bp
         from frontend.api_metadata_fixed import metadata_api_bp
+        from frontend.api_author_metadata import author_metadata_api_bp
+        from frontend.api_author_search import author_search_api_bp
+        from frontend.api_author_import import author_import_api_bp
+        from frontend.api_enhanced_book_import import enhanced_book_import_api_bp
         from frontend.api_ebooks import ebooks_api_bp
         from frontend.api_rootfolders import rootfolders_api_bp
         from frontend.api_collections import collections_api
         from frontend.api_collection import collection_api
         from frontend.api_folders import folders_api
-        from frontend.ui import ui_bp
+        from frontend.api_authors import authors_api_bp
+        from frontend.api_notifications import notifications_api_bp
+        from frontend.api_series import api_series_bp
+        from frontend.api_ai_providers import ai_providers_api_bp
+        from frontend.api_author_enrichment import author_enrichment_api_bp
+        from frontend.ui_complete import ui_bp
         from frontend.image_proxy import image_proxy_bp
         
         app.register_blueprint(api_bp)
         app.register_blueprint(metadata_api_bp, url_prefix='/api/metadata')
+        app.register_blueprint(author_metadata_api_bp)
+        app.register_blueprint(author_search_api_bp)
+        app.register_blueprint(author_import_api_bp)
+        app.register_blueprint(enhanced_book_import_api_bp)
         app.register_blueprint(ebooks_api_bp)
         app.register_blueprint(rootfolders_api_bp)
         app.register_blueprint(collections_api)
         app.register_blueprint(collection_api)
         app.register_blueprint(folders_api)
+        app.register_blueprint(authors_api_bp)
+        app.register_blueprint(notifications_api_bp)
+        app.register_blueprint(api_series_bp)
+        app.register_blueprint(ai_providers_api_bp, url_prefix='/api')
+        app.register_blueprint(author_enrichment_api_bp)
         app.register_blueprint(ui_bp)
         app.register_blueprint(image_proxy_bp)
         

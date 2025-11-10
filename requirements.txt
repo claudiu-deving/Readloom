@@ -6,10 +6,16 @@ flask-socketio==5.3.6
 websocket-client==1.3.3
 python-dateutil==2.8.2
 cryptography==44.0.1
+flask_cors==6.0.1
 
 # Use simpler packages for development
 simple-websocket==1.0.0
 bidict==0.23.1
+
+# AI Provider dependencies
+groq>=0.9.0
+google-generativeai>=0.7.0
+openai>=1.6.0
 
 # Platform-specific dependencies
 # pywin32 is only needed on Windows and should not be installed in Docker containers
