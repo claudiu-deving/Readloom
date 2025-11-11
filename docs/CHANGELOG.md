@@ -107,67 +107,99 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.0-1] - 2025-11-11
 
+### Added
+- **E-book Scan & Import Feature** (Major Feature):
+  - Automatic series discovery and creation from folder structures
+  - Metadata enrichment from AniList for newly imported manga
+  - Support for folder-based volume/chapter organization with individual images
+  - Automatic volume detection from folder names (Volume 1, Vol 1, v1, etc.)
+  - Automatic chapter detection from folder names
+  - Support for both file-based (PDF, EPUB, CBZ, etc.) and folder-based (Individual Images) formats
+  - Statistics tracking: scanned, added, skipped, errors, series_processed
+  - Non-blocking metadata enrichment (scan completes even if AniList lookup fails)
+
+- **Folder-Based Volume Support**:
+  - New `scan_folder_structure()` function for detecting Volume folders
+  - Automatic creation of volumes with "Digital" format and "Individual Images" digital format
+  - Support for hierarchical folder structures: `Series/Volume/Chapter/Images`
+  - Volumes marked as `has_file = 1` for proper UI display
+  - No file download/delete buttons for folder-based volumes (read-only display)
+
+- **Digital Format Dropdown Enhancement**:
+  - Added "Individual Images" option to Digital Format dropdown
+  - Available in both manga and series detail views
+  - Allows manual selection and automatic assignment during scan
+
 ### Fixed
-- **Dashboard Recent Series Loading Loop** (Critical):
-  - Fixed infinite loading spinner in Recent Series section
-  - Root cause #1: API blueprint `api_series_bp` was not registered with Flask app
-  - Root cause #2: Dashboard was looking for non-existent tabs (`#contentTypeTabs`)
-  - Registered `api_series_bp` blueprint in `backend/internals/server.py`
-  - Removed tab-based filtering logic from dashboard
-  - Dashboard Recent Series now always shows all content (books and manga)
-  - Simplified query to use efficient `ORDER BY id DESC` instead of complex COALESCE
-  - Added request deduplication to prevent concurrent requests
-  - Added 10-second timeout protection for API requests
-  - Better error handling and logging for debugging
-  - Proper cleanup of timeout handlers
-  
-- **Recent Series API Endpoint** (`/api/series/recent`):
-  - Simplified query to use `ORDER BY id DESC` for better performance
-  - Removed complex COALESCE logic that could cause query hangs
-  - Added limit validation (0 < limit ≤ 100)
-  - Improved error responses with empty series array
-  - Enhanced debug logging for troubleshooting
-  - Prevents database locks from blocking the UI
-  
-- **Dashboard JavaScript**:
-  - Removed tab event listener that was looking for non-existent tabs
-  - Fixed `loadRecentSeries()` to always use `content_type='all'`
-  - Moved `recentSeriesLoading` variable to global scope (outside DOMContentLoaded)
-  - Fixed "lexical declaration before initialization" error
-  - Added request guard to prevent multiple concurrent requests
-  - Implemented AbortController for request timeout
-  - Better error handling with specific timeout detection
-  - Improved console logging for debugging
-  - Proper state management with `recentSeriesLoading` flag
+- **Series Details Loading Loop** (Critical):
+  - Fixed infinite loading spinner on series detail page
+  - Root cause: API endpoint `/api/series/{id}` was returning incomplete data structure
+  - Fixed `read_series()` function to return complete data with volumes, chapters, and upcoming_events
+  - Added error handling for optional tables (releases table may not exist)
+  - Series details now load correctly with all related data
+
+- **Series Route Redirect Loop** (Critical):
+  - Fixed infinite redirect loop when viewing series details
+  - Root cause: Multiple conflicting route definitions for `/series/<id>` across different files
+  - Fixed endpoint name in redirect: changed `ui.series_view` to `manga_routes.series_view`
+  - Commented out duplicate routes in `ui_complete.py` and `ui_content_specific.py`
+  - Series detail page now loads without infinite redirects
+
+- **Unicode Encoding Errors in Logging**:
+  - Fixed UnicodeEncodeError when logging file paths with special characters
+  - Added UTF-8 encoding with error replacement to both console and file handlers
+  - Changed logging to use only filenames instead of full paths to avoid encoding issues
+  - Updated `backend/base/logging.py` to force UTF-8 encoding on RotatingFileHandler
+  - File paths with Japanese, Chinese, and other Unicode characters now log correctly
+
+- **Collection Items Query Error**:
+  - Fixed "type 'dict' is not supported" error in collection queries
+  - Root cause: Dictionary was being passed directly instead of unpacked into parameters
+  - Fixed `get_items()` function to properly extract filter parameters from dictionary
+  - Collection queries now work correctly with proper parameter binding
+
+- **Volume Format Update Queries**:
+  - Fixed database queries in `frontend/api/volumes/formats.py`
+  - Changed `item_id` to `volume_id` in WHERE clauses
+  - Both `update_volume_format()` and `update_volume_digital_format()` now work correctly
 
 ### Changed
-- Recent series query now uses simple `ORDER BY id DESC` for faster, more reliable results
-- Dashboard Recent Series now always displays all content (books and manga)
-- Dashboard now shows "No series" message instead of infinite loading on errors
-- Enhanced logging in API endpoint for better debugging
-- Simplified query logic reduces database load and prevents hangs
-- Removed unnecessary tab filtering from dashboard
+- Enhanced `scan_for_ebooks()` to support both file-based and folder-based scanning
+- Improved logging verbosity: file-level logs now use DEBUG level, reduced noise
+- Series creation now includes automatic metadata enrichment attempt
+- Collection items now properly support "Individual Images" digital format
+- Updated README file creation to log only directory names (not full paths)
 
 ### Technical Details
 - **Files Modified**:
-  - `backend/internals/server.py` - Registered missing `api_series_bp` blueprint
-  - `frontend/api_series.py` - Simplified query for better performance
-  - `frontend/templates/dashboard.html` - Removed tab logic, fixed content type to 'all'
-  
-- **Root Cause Analysis**:
-  - Primary: `api_series_bp` blueprint was created but never registered with Flask app
-  - This meant `/api/series/recent` endpoint was never accessible
-  - Secondary: Dashboard was trying to read from `#contentTypeTabs` which doesn't exist
-  - This caused `activeTab` to be null, returning early without loading data
-  - The loading spinner would never disappear
-  
-- **Improvements**:
-  - Request timeout: 10 seconds
-  - Prevents database query hangs from blocking UI
-  - Better error visibility for users
-  - Improved debugging with enhanced logging
-  - Faster query execution with simpler SQL
-  - Consistent behavior: Recent Series always shows all content
+  - `backend/features/ebook_files.py` - Added folder structure scanning, metadata enrichment
+  - `backend/base/logging.py` - Fixed Unicode encoding in file handler
+  - `backend/base/helpers.py` - Fixed logging to use directory names only
+  - `frontend/api/series/crud.py` - Fixed read_series() to return complete data structure
+  - `frontend/api/collection/items.py` - Fixed filter parameter unpacking
+  - `frontend/api/volumes/formats.py` - Fixed database query WHERE clauses
+  - `frontend/ui/manga.py` - Fixed series_detail redirect endpoint name
+  - `frontend/ui_complete.py` - Commented out duplicate series_detail route
+  - `frontend/ui_content_specific.py` - Commented out duplicate series_detail route
+  - `frontend/templates/manga/series.html` - Added "Individual Images" to dropdown
+  - `frontend/templates/series_detail.html` - Added "Individual Images" to dropdown
+
+- **New Functions**:
+  - `discover_and_create_series()` - Discovers new series folders and creates them in database
+  - `enrich_series_metadata()` - Fetches metadata from AniList and updates series
+  - `scan_folder_structure()` - Scans for folder-based volume/chapter structures
+
+- **Database Updates**:
+  - Volumes created from folder structures have `format = 'DIGITAL'` and `digital_format = 'Individual Images'`
+  - Collection items properly track `has_file = 1` for folder-based volumes
+  - Series created during scan include metadata from AniList (cover_url, description, author)
+
+### Root Cause Analysis
+- **Series Details Loading**: API was returning only series object instead of complete structure with volumes/chapters
+- **Series Route Redirect**: Wrong endpoint name in url_for() caused redirect to non-existent route
+- **Unicode Errors**: Windows console uses cp1252 encoding by default, incompatible with Unicode file paths
+- **Collection Query**: Function signature mismatch between caller and implementation
+- **Volume Format Queries**: Incorrect column name in WHERE clause (item_id vs volume_id)
 
 ## [0.2.0] - 2025-11-11
 
