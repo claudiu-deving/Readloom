@@ -13,12 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Redesigned Authors tab to match Manga tab layout with card-based grid
   - Added "Popular Books This Week" placeholder section in Books tab
   - Added "Popular Authors" placeholder section in Authors tab
-  - Updated all grids to display 5 items per row on extra-large screens (from 4)
+  - Updated all grids to display 5-6 items per row with responsive zoom:
+    - Recent Series/Books/Authors tabs: 4 → 5 columns (XL) → 6 columns (XXL)
+    - Search results (Books, Manga, Authors): 4 → 5 columns (XL) → 6 columns (XXL)
+    - Dashboard recent series: Dynamic responsive grid with 5-6 columns
+    - Grid adapts when zooming out: items move to previous rows instead of stretching
   - Increased card heights for better cover display:
-    - Manga/Books covers: 200px → 280px
-    - Card minimum height: 400px
-    - Dashboard series covers: 150px → 280px
+    - Manga/Books/Search covers: 200px → 280px → **320px**
+    - Card minimum height: 400px → **450px**
+    - Dashboard series covers: 150px → 280px → **320px**
+    - Author cards: 280px → **350px**
   - Consistent responsive design across all tabs (1, 2, 3, 5 columns)
+  - Improved search result display with better spacing
 
 - **Performance Optimizations** (Critical):
   - Removed blocking OpenLibrary API calls from authors list endpoint
@@ -124,6 +130,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Better error messages for API key configuration issues
 
 ### Fixed
+- **Card Stretching in Responsive Grid** (UX):
+  - Fixed cards stretching when zoomed out or on wider screens
+  - Added CSS to prevent flex-grow on row-cols columns
+  - Cards now maintain fixed width and don't expand to fill row
+  - Items properly move to previous rows instead of stretching
+
+- **Description Text Visibility in Dark Mode** (UX):
+  - Fixed white text on white background in description boxes during dark mode
+  - Added dark mode styling for textarea and description boxes
+  - Description boxes now have dark background (#2c3034) with light text in dark mode
+  - Improved contrast and readability in all modals and detail views
+
 - **Book Folder Creation in Wrong Location** (Critical):
   - Fixed books being added to manga root folder instead of book root folder
   - Fixed duplicate book folder creation (one inside author folder, one in root)

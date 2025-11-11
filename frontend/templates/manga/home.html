@@ -25,7 +25,7 @@
                                 <h6 class="card-title mb-0">Recent Series</h6>
                             </div>
                             <div class="card-body">
-                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="recentSeriesGrid">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="recentSeriesGrid">
                                     {% if recent_series %}
                                         {% for series in recent_series %}
                                             <div class="col">
@@ -70,7 +70,7 @@
                                 <h6 class="card-title mb-0">Trending Now</h6>
                             </div>
                             <div class="card-body">
-                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="trendingMangaGrid">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="trendingMangaGrid">
                                     {% if trending_manga %}
                                         {% for manga in trending_manga %}
                                             <div class="col">
@@ -244,12 +244,12 @@
 
 <style>
     .manga-cover {
-        height: 280px;
+        height: 320px;
         object-fit: cover;
     }
     
     .card {
-        min-height: 400px;
+        min-height: 450px;
     }
 </style>
 {% endblock %}

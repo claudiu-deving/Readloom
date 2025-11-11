@@ -65,14 +65,14 @@
     }
     
     .series-cover {
-        height: 280px;
+        height: 320px;
         object-fit: cover;
         border-top-left-radius: 10px;
         border-top-right-radius: 10px;
     }
     
     .recent-series-card {
-        min-height: 400px;
+        min-height: 450px;
     }
     
     .collection-progress {
@@ -307,7 +307,7 @@
                 </a>
             </div>
             <div class="card-body">
-                <div class="row" id="recent-series">
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="recent-series">
                     <div class="text-center py-5" id="loading-series">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">Loading...</span>
@@ -600,7 +600,7 @@
             series.forEach(item => {
                 // Create card
                 const col = document.createElement('div');
-                col.className = 'col-md-4 col-lg-2 mb-4';
+                col.className = 'col mb-4';
                 
                 const card = document.createElement('div');
                 card.className = 'card h-100 recent-series-card';

@@ -25,7 +25,7 @@
                                     <h6 class="card-title mb-0">Recent Authors</h6>
                                 </div>
                                 <div class="card-body">
-                                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="authorsContainer">
+                                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="authorsContainer">
                                         <div class="col-12 text-center py-4">
                                             <div class="spinner-border" role="status">
                                                 <span class="visually-hidden">Loading...</span>
@@ -46,7 +46,7 @@
                                     <h6 class="card-title mb-0">Popular Authors</h6>
                                 </div>
                                 <div class="card-body">
-                                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="popularAuthorsGrid">
+                                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="popularAuthorsGrid">
                                         <div class="col-12 text-center py-4">
                                             <i class="fas fa-star fa-3x text-muted mb-3"></i>
                                             <p>Popular authors data coming soon</p>
@@ -395,7 +395,7 @@ function enrichAllAuthors() {
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     overflow: hidden;
-    min-height: 280px;
+    min-height: 350px;
 }
 
 .author-card:hover {
@@ -403,7 +403,7 @@ function enrichAllAuthors() {
 }
 
 .card {
-    min-height: 280px;
+    min-height: 350px;
 }
 </style>
 {% endblock %}

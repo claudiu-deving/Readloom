@@ -115,10 +115,50 @@
 }
 
 [data-bs-theme="dark"] .form-control, 
-[data-bs-theme="dark"] .form-select {
+[data-bs-theme="dark"] .form-select,
+[data-bs-theme="dark"] textarea {
     background-color: #2c3034;
     border-color: #373b3e;
     color: #f8f9fa;
+}
+
+/* Description boxes in dark mode */
+[data-bs-theme="dark"] .description-box,
+[data-bs-theme="dark"] [id*="description"],
+[data-bs-theme="dark"] .modal-body textarea {
+    background-color: #2c3034 !important;
+    color: #f8f9fa !important;
+    border-color: #373b3e !important;
+}
+
+/* Extended Cover Image Heights */
+.manga-cover,
+.series-cover,
+.book-cover,
+.author-cover,
+.card-img-top {
+    height: 320px !important;
+    object-fit: cover;
+}
+
+/* Extended Card Heights */
+.recent-series-card,
+.recent-book-card,
+.recent-author-card,
+.search-result-card,
+.card {
+    min-height: 450px !important;
+}
+
+/* Prevent card stretching with row-cols */
+.row[class*="row-cols"] > .col {
+    flex-grow: 0;
+    flex-shrink: 0;
+}
+
+/* Ensure cards don't stretch beyond column width */
+.row[class*="row-cols"] > .col > .card {
+    width: 100%;
 }
 
 /* Responsive Styles */

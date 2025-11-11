@@ -25,7 +25,7 @@
                                 <h6 class="card-title mb-0">Recent Books</h6>
                             </div>
                             <div class="card-body">
-                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="recentBooksGrid">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="recentBooksGrid">
                                     {% if recent_books %}
                                         {% for book in recent_books %}
                                             <div class="col">
@@ -70,7 +70,7 @@
                                 <h6 class="card-title mb-0">Popular Books This Week</h6>
                             </div>
                             <div class="card-body">
-                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="popularBooksGrid">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="popularBooksGrid">
                                     <div class="col-12 text-center py-4">
                                         <i class="fas fa-star fa-3x text-muted mb-3"></i>
                                         <p>Popular books data coming soon</p>
@@ -216,12 +216,12 @@
 
 <style>
     .book-cover {
-        height: 280px;
+        height: 320px;
         object-fit: cover;
     }
     
     .card {
-        min-height: 400px;
+        min-height: 450px;
     }
 </style>
 {% endblock %}
