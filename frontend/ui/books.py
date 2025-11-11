@@ -17,7 +17,7 @@ books_routes = Blueprint('books_routes', __name__)
 
 
 def get_book_collections():
-    """Get book collections."""
+    """Get book collections (excluding default collections)."""
     try:
         collections = execute_query("""
             SELECT c.*, COUNT(sc.series_id) as book_count
@@ -25,6 +25,7 @@ def get_book_collections():
             LEFT JOIN series_collections sc ON c.id = sc.collection_id
             LEFT JOIN series s ON sc.series_id = s.id AND UPPER(s.content_type) IN ('BOOK', 'NOVEL')
             WHERE UPPER(c.content_type) IN ('BOOK', 'NOVEL')
+            AND (c.is_default = 0 OR c.is_default IS NULL)
             GROUP BY c.id
             ORDER BY c.name
         """)

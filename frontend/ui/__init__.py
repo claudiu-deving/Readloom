@@ -31,4 +31,9 @@ ui_bp.register_blueprint(collections_routes)
 ui_bp.register_blueprint(settings_routes)
 ui_bp.register_blueprint(integrations_routes)
 
+# Debug: Add a test route to verify this blueprint is being used
+@ui_bp.route('/test-ui-bp')
+def test_ui_bp():
+    return "UI_BP TEST ROUTE WORKING"
+
 __all__ = ['ui_bp']

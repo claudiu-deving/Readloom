@@ -257,20 +257,21 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
     import os
     
     readme_path = series_dir / "README.txt"
-    LOGGER.info(f"Ensuring README file exists: {readme_path}")
+    # Log only the directory name to avoid Unicode encoding issues
+    LOGGER.info(f"Ensuring README file exists in: {series_dir.name}")
     
     if readme_path.exists():
-        LOGGER.info(f"README file already exists: {readme_path}")
+        LOGGER.info(f"README file already exists in: {series_dir.name}")
         return True
     
     try:
         # Make sure the directory exists
         if not series_dir.exists():
-            LOGGER.warning(f"Series directory does not exist: {series_dir}")
+            LOGGER.warning(f"Series directory does not exist: {series_dir.name}")
             try:
-                LOGGER.info(f"Creating series directory: {series_dir}")
+                LOGGER.info(f"Creating series directory: {series_dir.name}")
                 os.makedirs(str(series_dir), exist_ok=True)
-                LOGGER.info(f"Series directory created: {series_dir}, exists: {series_dir.exists()}")
+                LOGGER.info(f"Series directory created: {series_dir.name}")
             except Exception as e:
                 LOGGER.error(f"Failed to create series directory: {e}")
                 import traceback
@@ -278,7 +279,7 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
                 return False
         
         # Create the README file
-        LOGGER.info(f"Creating README file: {readme_path}")
+        LOGGER.info(f"Creating README file in: {series_dir.name}")
         with open(readme_path, 'w') as f:
             f.write(f"Series: {series_title}\n")
             f.write(f"ID: {series_id}\n")
@@ -288,10 +289,10 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         
         # Verify the file was created
         if readme_path.exists():
-            LOGGER.info(f"README file created successfully: {readme_path}")
+            LOGGER.info(f"README file created successfully in: {series_dir.name}")
             return True
         else:
-            LOGGER.error(f"Failed to create README file: {readme_path}")
+            LOGGER.error(f"Failed to create README file in: {series_dir.name}")
             return False
     except Exception as e:
         LOGGER.error(f"Error creating README file: {e}")

@@ -199,27 +199,29 @@ def series_list():
 
 
 # Series detail route (for backward compatibility)
-@ui_bp.route('/series/<int:series_id>')
-@setup_required
-def series_detail(series_id: int):
-    """Series detail page.
-    
-    This route is for backward compatibility. It will redirect to the appropriate
-    book or manga detail page based on the series type.
-    """
-    # Check if the series is a book or manga
-    from backend.internals.db import execute_query
-    series = execute_query("SELECT content_type FROM series WHERE id = ?", (series_id,))
-    
-    if not series:
-        abort(404)
-    
-    content_type = series[0]['content_type']
-    
-    if content_type == 'BOOK':
-        return redirect(url_for('ui.book_view', book_id=series_id))
-    else:
-        return redirect(url_for('ui.series_view', series_id=series_id))
+# NOTE: This route is now handled by ui/manga.py and ui/books.py
+# Keeping this commented out to avoid route conflicts
+# @ui_bp.route('/series/<int:series_id>')
+# @setup_required
+# def series_detail(series_id: int):
+#     """Series detail page.
+#     
+#     This route is for backward compatibility. It will redirect to the appropriate
+#     book or manga detail page based on the series type.
+#     """
+#     # Check if the series is a book or manga
+#     from backend.internals.db import execute_query
+#     series = execute_query("SELECT content_type FROM series WHERE id = ?", (series_id,))
+#     
+#     if not series:
+#         abort(404)
+#     
+#     content_type = series[0]['content_type']
+#     
+#     if content_type == 'BOOK':
+#         return redirect(url_for('ui.book_view', book_id=series_id))
+#     else:
+#         return redirect(url_for('ui.series_view', series_id=series_id))
 
 
 # Search route (for backward compatibility)

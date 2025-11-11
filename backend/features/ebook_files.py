@@ -385,6 +385,120 @@ def fix_file_permissions(file_path: Path) -> bool:
         return False
 
 
+def enrich_series_metadata(series_id: int, series_title: str) -> bool:
+    """Enrich series metadata from AniList.
+    
+    Args:
+        series_id (int): The series ID.
+        series_title (str): The series title.
+        
+    Returns:
+        bool: True if metadata was found and updated, False otherwise.
+    """
+    try:
+        from backend.features.metadata_providers.anilist import AniListProvider
+        
+        # Create AniList provider instance
+        provider = AniListProvider()
+        
+        # Search for the manga
+        LOGGER.info(f"Searching AniList for: {series_title}")
+        results = provider.search(series_title)
+        
+        if not results:
+            LOGGER.warning(f"No results found on AniList for: {series_title}")
+            return False
+        
+        # Get the first result (best match)
+        manga = results[0]
+        
+        # Extract metadata (using correct key names from AniListProvider.search response)
+        title = manga.get('title', series_title)
+        description = manga.get('description', '')
+        cover_url = manga.get('cover_url', '')
+        author = manga.get('author', 'Unknown')
+        
+        # Update series in database
+        execute_query(
+            """UPDATE series SET description = ?, cover_url = ?, author = ?, updated_at = CURRENT_TIMESTAMP
+               WHERE id = ?""",
+            (description, cover_url, author, series_id),
+            commit=True
+        )
+        
+        LOGGER.info(f"Updated metadata for series {series_id}: {title} with cover and author")
+        return True
+        
+    except Exception as e:
+        LOGGER.warning(f"Error enriching metadata for series {series_id}: {e}")
+        return False
+
+
+def discover_and_create_series(root_path: Path) -> int:
+    """Discover new series folders and create them in the database.
+    
+    Args:
+        root_path (Path): The root path to scan for series folders.
+        
+    Returns:
+        int: Number of new series created.
+    """
+    created_count = 0
+    
+    if not root_path.exists() or not root_path.is_dir():
+        LOGGER.warning(f"Root folder does not exist or is not a directory: {root_path}")
+        return created_count
+    
+    # Get all series directories directly in the root folder
+    for series_dir in root_path.iterdir():
+        if not series_dir.is_dir():
+            continue
+        
+        series_dir_name = series_dir.name
+        
+        # Check if series already exists
+        series_info = execute_query(
+            "SELECT id FROM series WHERE title = ? OR LOWER(title) = LOWER(?)",
+            (series_dir_name, series_dir_name)
+        )
+        
+        if not series_info:
+            # Determine content type based on parent folder
+            parent_name = series_dir.parent.name.upper()
+            if 'BOOK' in parent_name or 'NOVEL' in parent_name:
+                content_type = 'BOOK'
+            else:
+                content_type = 'MANGA'
+            
+            # Create new series
+            try:
+                execute_query(
+                    """INSERT INTO series (title, description, content_type, created_at, updated_at)
+                       VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
+                    (series_dir_name, f"Auto-imported from {series_dir}", content_type),
+                    commit=True
+                )
+                LOGGER.info(f"Created new series: {series_dir_name} ({content_type})")
+                
+                # Get the newly created series ID
+                new_series = execute_query(
+                    "SELECT id FROM series WHERE title = ? ORDER BY id DESC LIMIT 1",
+                    (series_dir_name,)
+                )
+                
+                if new_series:
+                    series_id = new_series[0]['id']
+                    # Enrich metadata from AniList (non-blocking, if it fails we continue)
+                    if content_type == 'MANGA':
+                        enrich_series_metadata(series_id, series_dir_name)
+                
+                created_count += 1
+            except Exception as e:
+                LOGGER.error(f"Error creating new series for {series_dir_name}: {e}")
+    
+    return created_count
+
+
 def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optional[str] = None) -> Dict:
     """Scan the data directory for e-book files and add them to the database.
     
@@ -504,6 +618,13 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
             # Initialize series directories
             series_dirs = []
             
+            # First, discover and create any new series
+            LOGGER.info("Discovering new series folders...")
+            for root_path in root_paths:
+                created = discover_and_create_series(root_path)
+                if created > 0:
+                    LOGGER.info(f"Created {created} new series in {root_path}")
+            
             # Process each root folder
             for root_path in root_paths:
                 if not root_path.exists() or not root_path.is_dir():
@@ -567,8 +688,8 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                             # Ensure README file exists
                             ensure_readme_file(series_dir, series_title, series_id, content_type)
                     else:
-                        # If series not found in database, skip it
-                        LOGGER.warning(f"Series directory found but not in database: {series_dir}")
+                        # If series not found in database, skip it (it should have been created by discover_and_create_series)
+                        LOGGER.debug(f"Series directory not found in database: {series_dir}")
                         continue
         
         # Define supported file extensions
@@ -593,6 +714,10 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
             if not series_id:
                 stats['errors'] += 1
                 continue
+            
+            # Get series title from database
+            series_title_info = execute_query("SELECT title FROM series WHERE id = ?", (series_id,))
+            series_title = series_title_info[0]['title'] if series_title_info else series_dir.name
             
             stats['series_processed'] += 1
             LOGGER.info(f"Processing series: {series_title} (ID: {series_id})")
@@ -623,47 +748,46 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                 if not file_path.is_file():
                     continue
                     
-                LOGGER.debug(f"Checking file: {file_path}")
+                LOGGER.debug(f"Checking file: {file_path.name}")
                     
                 # Skip if already processed (can happen with symlinks)
                 file_key = str(file_path.resolve())
                 if file_key in processed_files:
-                    LOGGER.debug(f"Skipping already processed file: {file_path}")
+                    LOGGER.debug(f"Skipping already processed file: {file_path.name}")
                     continue
                     
                 processed_files.add(file_key)
                 
                 # Try to fix file permissions if not readable
                 if not os.access(str(file_path), os.R_OK):
-                    LOGGER.info(f"File not readable, attempting to fix permissions: {file_path}")
+                    LOGGER.debug(f"File not readable, attempting to fix permissions: {file_path.name}")
                     if fix_file_permissions(file_path):
-                        LOGGER.info(f"Successfully fixed permissions for: {file_path}")
+                        LOGGER.debug(f"Successfully fixed permissions for: {file_path.name}")
                     else:
-                        LOGGER.warning(f"Could not fix permissions for: {file_path}, skipping")
+                        LOGGER.warning(f"Could not fix permissions for: {file_path.name}, skipping")
                         stats['skipped'] = stats.get('skipped', 0) + 1
                         continue
                 
                 # Get file extension and check if supported
                 file_ext = file_path.suffix.lower()
-                LOGGER.info(f"File extension: {file_ext} for file {file_path}")
                 
                 # Special handling for CBZ files
                 if file_ext == '.cbz':
-                    LOGGER.info(f"Found CBZ file: {file_path}")
+                    LOGGER.debug(f"Found CBZ file: {file_path.name}")
                 
                 if file_ext not in supported_extensions:
-                    LOGGER.info(f"Skipping unsupported file type: {file_path}")
+                    LOGGER.debug(f"Skipping unsupported file type: {file_path.name}")
                     stats['skipped'] = stats.get('skipped', 0) + 1
                     continue
                 else:
-                    LOGGER.info(f"Found supported file type: {file_ext} for file {file_path}")
+                    LOGGER.debug(f"Found supported file type: {file_ext} for file {file_path.name}")
                     # Count this file as scanned
                     stats['scanned'] = stats.get('scanned', 0) + 1
                     
-                LOGGER.info(f"Found supported file: {file_path} with extension {file_ext}")
+                LOGGER.info(f"Found supported file: {file_path.name} with extension {file_ext}")
                 
                 # Extract volume number from filename or path
-                LOGGER.info(f"Attempting to extract volume number from {file_path}")
+                LOGGER.debug(f"Attempting to extract volume number from {file_path.name}")
                 volume_number = extract_volume_number(file_path)
                 
                 if not volume_number:

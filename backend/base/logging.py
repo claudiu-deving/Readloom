@@ -31,8 +31,12 @@ def setup_logging(log_folder: Optional[str] = None, log_file: Optional[str] = No
         '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
     )
     
-    # Create console handler
-    console_handler = logging.StreamHandler()
+    # Create console handler with UTF-8 encoding to handle Unicode characters
+    import sys
+    console_handler = logging.StreamHandler(sys.stdout)
+    # Force UTF-8 encoding for console output
+    if hasattr(console_handler.stream, 'reconfigure'):
+        console_handler.stream.reconfigure(encoding='utf-8', errors='replace')
     console_handler.setFormatter(formatter)
     LOGGER.addHandler(console_handler)
     

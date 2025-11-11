@@ -90,7 +90,7 @@ def save_ai_provider_config():
         return jsonify({"error": str(e)}), 500
 
 
-@ai_providers_api_bp.route('/test-ai-providers', methods=['POST'])
+@ai_providers_api_bp.route('/ai-providers/test', methods=['POST'])
 def test_ai_provider():
     """Test an AI provider.
     
@@ -116,7 +116,28 @@ def test_ai_provider():
         LOGGER.info(f"Reinitializing AI providers to pick up new configuration...")
         manager = initialize_ai_providers()
         
-        provider_obj = manager.get_provider(provider)
+        # Get the provider directly from the manager's internal list (including unavailable ones)
+        provider_obj = None
+        for p in manager.providers:
+            if p.name.lower() == provider.lower():
+                provider_obj = p
+                break
+        
+        # Also check for providers that weren't registered due to missing config
+        if not provider_obj:
+            # Try to instantiate the provider directly to test it
+            if provider == 'groq':
+                from backend.features.ai_providers.groq_provider import GroqProvider
+                provider_obj = GroqProvider()
+            elif provider == 'gemini':
+                from backend.features.ai_providers.gemini_provider import GeminiProvider
+                provider_obj = GeminiProvider()
+            elif provider == 'deepseek':
+                from backend.features.ai_providers.deepseek_provider import DeepSeekProvider
+                provider_obj = DeepSeekProvider()
+            elif provider == 'ollama':
+                from backend.features.ai_providers.ollama_provider import OllamaProvider
+                provider_obj = OllamaProvider()
         
         if not provider_obj:
             return jsonify({"error": f"Provider {provider} not found"}), 404

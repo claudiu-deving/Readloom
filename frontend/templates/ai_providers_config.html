@@ -344,7 +344,7 @@
         button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Testing...';
 
         $.ajax({
-            url: '/api/test-ai-providers',
+            url: '/api/ai-providers/test',
             method: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({ provider: provider }),
