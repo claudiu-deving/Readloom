@@ -8,6 +8,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Books Library Enhancements**:
+  - Added download ebook functionality to book details
+  - Added search for books button functionality
+  - Set OpenLibrary as default metadata provider (instead of GoogleBooks)
+  - Auto-add books to library with prices from Amazon
+  - Split Book and Manga library into collection view when multiple collections present
+
+- **Authors Tab Enhancements**:
+  - Added edit author button in author details
+  - Added author photos to author details modal (same as in search)
+  - Added manga author search functionality
+
+- **Calendar & Releases**:
+  - Added upcoming releases section for books
+  - Rechecked and fixed calendar functionality
+
+- **Dashboard Improvements**:
+  - Added button functionality to Manga Series stat card
+  - Added button functionality to Books stat card
+  - Added button functionality to Authors stat card
+
+- **Series Management**:
+  - Rethink series detection: use AI to identify book series vs manga series
+  - Keep manga series detection as-is
+  - Improved series categorization logic
+
+- **Logging & Debugging**:
+  - Added download logs button to settings
+  - Fixed log level configuration
+  - Better log level management
+
+- **Content Management**:
+  - Added manga downloader functionality
+  - Added book downloader functionality
+  - Added file converter utility
+  - Added CBZ creator for creating comic book archives
+
+- **Settings Tab Reorganization**:
+  - Moved Collection Manager to Settings tab
+  - Improved settings organization and accessibility
+
+### Fixed
+
+- **Notification Auto-Dismiss Not Working** (UX):
+  - Fixed notifications staying pinned until manually closed
+  - Standardized all notification durations to 5 seconds
+  - Removed duplicate notifications.js script tag in base template
+  - Ensured timer countdown displays correctly on all notifications
+  - All notifications now auto-dismiss after 5-second countdown
+
+- **Minor bugs in various UI components**
+- **Calendar functionality issues**
+- **Dashboard infinite loading with recent series**
+
+## [0.2.1] - 2025-11-11
+
+### Added
+- **E-book Scan & Import Feature** (Major Feature):
+  - Automatic series discovery and creation from folder structures
+  - Metadata enrichment from AniList for newly imported manga
+  - Support for folder-based volume/chapter organization with individual images
+  - Automatic volume detection from folder names (Volume 1, Vol 1, v1, etc.)
+  - Automatic chapter detection from folder names
+  - Support for both file-based (PDF, EPUB, CBZ, etc.) and folder-based (Individual Images) formats
+  - Statistics tracking: scanned, added, skipped, errors, series_processed
+  - Non-blocking metadata enrichment (scan completes even if AniList lookup fails)
+
+- **Folder-Based Volume Support**:
+  - New `scan_folder_structure()` function for detecting Volume folders
+  - Automatic creation of volumes with "Digital" format and "Individual Images" digital format
+  - Support for hierarchical folder structures: `Series/Volume/Chapter/Images`
+  - Volumes marked as `has_file = 1` for proper UI display
+  - No file download/delete buttons for folder-based volumes (read-only display)
+
+- **Digital Format Dropdown Enhancement**:
+  - Added "Individual Images" option to Digital Format dropdown
+  - Available in both manga and series detail views
+  - Allows manual selection and automatic assignment during scan
+
 - **In-App Notification System** (Major UX Improvement):
   - Replaced all browser alerts, confirms, and popups with elegant in-app toast notifications
   - Created centralized notification manager in `static/js/notifications.js`
@@ -53,174 +132,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Eliminated sequential HTTP requests to external APIs
   - Reduced server load significantly
   - Better scalability with large author/book collections
-
-### Added (Previous)
-- **In-App Notification System** (UX Improvement):
-    - Replaced all browser popups (alert, confirm) with elegant toast notifications
-    - Centralized notification utility in `static/js/notifications.js`
-    - Support for success, error, warning, and info notifications
-    - Modal-based confirmation dialogs with Promise support
-    - XSS protection with HTML escaping
-    - Full accessibility support with ARIA attributes
-    - Auto-dismiss configurable per notification type
-    - 152+ popup calls converted to in-app notifications
-
-- **Books Library Enhancements**:
-  - Redesigned Books tab with improved layout and functionality
-  - Added "View Book" button (renamed from "View Series")
-  - Added file location display in book details
-  - Added download ebook functionality to book details
-  - Added search for books button functionality
-  - Set OpenLibrary as default metadata provider (instead of GoogleBooks)
-  - Auto-add books to library with prices from Amazon
-  - Split Book and Manga library into collection view when multiple collections present
-
-- **Authors Tab Enhancements**:
-  - Added edit author button in author details
-  - Added author photos to author details modal (same as in search)
-  - Added book details section showing unreleased books by author
-  - Added manga author search functionality
-
-- **Calendar & Releases**:
-  - Added upcoming releases section for books
-  - Rechecked and fixed calendar functionality
-
-- **Dashboard Improvements**:
-  - Fixed infinite loading issue with recent series
-  - Added button functionality to Manga Series stat card
-  - Added button functionality to Books stat card
-  - Added button functionality to Authors stat card
-
-- **Series Management**:
-  - Rethink series detection: use AI to identify book series vs manga series
-  - Keep manga series detection as-is
-  - Improved series categorization logic
-
-- **Logging & Debugging**:
-  - Added download logs button to settings
-  - Fixed log level configuration
-  - Better log level management
-
-- **Content Management**:
-  - Added manga downloader functionality
-  - Added book downloader functionality
-  - Added file converter utility
-  - Added CBZ creator for creating comic book archives
-
-- **Settings Tab Reorganization**:
-  - Moved Collection Manager to Settings tab
-  - Improved settings organization and accessibility
-
-### Changed
-- Updated 8 JavaScript files to use new notification system
-- Updated 4 HTML templates to use new notification system
-- Improved user experience with non-blocking notifications
-- **Dashboard UI Redesign**:
-  - Renamed "Series" to "Manga Series" with separate manga count
-  - Added "Books" stat card showing total books in library
-  - Added "Authors" stat card showing total authors in library
-  - Hidden Volumes and Chapters stat cards (code commented, not removed)
-  - Updated backend API to provide separate manga_series_count, books_count, and authors_count
-  - All stat cards now display more relevant library statistics
-- **Authors Tab Improvements**:
-  - Enhanced error handling and logging in API endpoints
-  - Improved error messages for better debugging
-  - Better frontend error handling with detailed messages
-  - Changed "Books" to "Works" to include both books and manga
-  - Added fallback handling for missing data
-  - Improved image URL handling with processImageUrl()
-- **Author Sync Fix**:
-  - Fixed author auto-creation when importing books/manga
-  - Removed reference to non-existent `photo_url` column in author queries
-  - Authors are now properly created and linked to series during import
-  - Author enrichment (photo, biography) now works correctly
-- **Author Biography Fetching**:
-  - Enhanced logging for biography fetching process
-  - Added detailed error messages when Groq API key is not configured
-  - Biography fetching is automatic when authors are created
-  - Uses Groq AI (Llama 3.3 70B) to generate author biographies
-  - Requires GROQ_API_KEY environment variable or database setting
-- **AI Provider Configuration - No Restart Required**:
-  - Test endpoint now reinitializes AI providers without server restart
-  - API keys can be configured and tested without downtime
-  - Automatic configuration reload from database and environment variables
-  - Enhanced logging for AI provider initialization and testing
-  - Better error messages for API key configuration issues
-
-### Fixed
-- **Notification Auto-Dismiss Not Working** (UX):
-  - Fixed notifications staying pinned until manually closed
-  - Standardized all notification durations to 5 seconds
-  - Removed duplicate notifications.js script tag in base template
-  - Ensured timer countdown displays correctly on all notifications
-  - All notifications now auto-dismiss after 5-second countdown
-
-- **Confirmation Dialogs Executing Before User Confirms** (Critical):
-  - Fixed issue where delete/remove actions were executing before user confirmed
-  - Updated all confirmation functions to use async/await with showConfirm()
-  - Confirmation now properly blocks action until user confirms or cancels
-  - Applied fix to: deleteCollection, deleteRootFolder, removeRootFolderFromCollection, removeSeriesFromCollection
-  - Replaced browser alert() calls with showSuccess() and showError() notifications
-
-- **Card Stretching in Responsive Grid** (UX):
-  - Fixed cards stretching when zoomed out or on wider screens
-  - Added CSS to prevent flex-grow on row-cols columns
-  - Cards now maintain fixed width and don't expand to fill row
-  - Items properly move to previous rows instead of stretching
-
-- **Description Text Visibility in Dark Mode** (UX):
-  - Fixed white text on white background in description boxes during dark mode
-  - Added dark mode styling for textarea and description boxes
-  - Description boxes now have dark background (#2c3034) with light text in dark mode
-  - Improved contrast and readability in all modals and detail views
-
-- **Book Folder Creation in Wrong Location** (Critical):
-  - Fixed books being added to manga root folder instead of book root folder
-  - Fixed duplicate book folder creation (one inside author folder, one in root)
-  - Implemented `skip_folder_creation` flag for BOOK content type in `import_manga_to_collection()`
-  - Books now correctly created in: `BookRoot/Author/BookTitle/` structure
-  - No more duplicate book folders in root directory
-
-- **Author Folder Creation in Wrong Location** (Critical):
-  - Fixed authors being added to manga root folder instead of book root folder
-  - Updated author import to use `get_root_folder_path()` helper with BOOK content type
-  - Authors now correctly created in: `BookRoot/AuthorName/` structure
-  - Author subfolders and README.md created in correct location
-
-- **Authors Tab Performance** (Critical):
-  - Fixed slow loading caused by blocking OpenLibrary API calls
-  - Removed sequential HTTP requests to external APIs
-  - Authors list now loads instantly from database
-  - Author details now load instantly (database queries only)
-
-- **Minor bugs in various UI components**
-- **Calendar functionality issues**
-- **Dashboard infinite loading with recent series**
-
-## [0.2.0-1] - 2025-11-11
-
-### Added
-- **E-book Scan & Import Feature** (Major Feature):
-  - Automatic series discovery and creation from folder structures
-  - Metadata enrichment from AniList for newly imported manga
-  - Support for folder-based volume/chapter organization with individual images
-  - Automatic volume detection from folder names (Volume 1, Vol 1, v1, etc.)
-  - Automatic chapter detection from folder names
-  - Support for both file-based (PDF, EPUB, CBZ, etc.) and folder-based (Individual Images) formats
-  - Statistics tracking: scanned, added, skipped, errors, series_processed
-  - Non-blocking metadata enrichment (scan completes even if AniList lookup fails)
-
-- **Folder-Based Volume Support**:
-  - New `scan_folder_structure()` function for detecting Volume folders
-  - Automatic creation of volumes with "Digital" format and "Individual Images" digital format
-  - Support for hierarchical folder structures: `Series/Volume/Chapter/Images`
-  - Volumes marked as `has_file = 1` for proper UI display
-  - No file download/delete buttons for folder-based volumes (read-only display)
-
-- **Digital Format Dropdown Enhancement**:
-  - Added "Individual Images" option to Digital Format dropdown
-  - Available in both manga and series detail views
-  - Allows manual selection and automatic assignment during scan
 
 ### Fixed
 - **Series Details Loading Loop** (Critical):
@@ -271,12 +182,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Authors now correctly created in: `BookRoot/AuthorName/` structure
   - Author subfolders and README.md created in correct location
 
+- **Confirmation Dialogs Executing Before User Confirms** (Critical):
+  - Fixed issue where delete/remove actions were executing before user confirmed
+  - Updated all confirmation functions to use async/await with showConfirm()
+  - Confirmation now properly blocks action until user confirms or cancels
+  - Applied fix to: deleteCollection, deleteRootFolder, removeRootFolderFromCollection, removeSeriesFromCollection
+  - Replaced browser alert() calls with showSuccess() and showError() notifications
+
+- **Card Stretching in Responsive Grid** (UX):
+  - Fixed cards stretching when zoomed out or on wider screens
+  - Added CSS to prevent flex-grow on row-cols columns
+  - Cards now maintain fixed width and don't expand to fill row
+  - Items properly move to previous rows instead of stretching
+
+- **Description Text Visibility in Dark Mode** (UX):
+  - Fixed white text on white background in description boxes during dark mode
+  - Added dark mode styling for textarea and description boxes
+  - Description boxes now have dark background (#2c3034) with light text in dark mode
+  - Improved contrast and readability in all modals and detail views
+
+- **Book Folder Creation in Wrong Location** (Critical):
+  - Fixed books being added to manga root folder instead of book root folder
+  - Fixed duplicate book folder creation (one inside author folder, one in root)
+  - Implemented `skip_folder_creation` flag for BOOK content type in `import_manga_to_collection()`
+  - Books now correctly created in: `BookRoot/Author/BookTitle/` structure
+  - No more duplicate book folders in root directory
+
+- **Author Folder Creation in Wrong Location** (Critical):
+  - Fixed authors being added to manga root folder instead of book root folder
+  - Updated author import to use `get_root_folder_path()` helper with BOOK content type
+  - Authors now correctly created in: `BookRoot/AuthorName/` structure
+  - Author subfolders and README.md created in correct location
+
+- **Authors Tab Performance** (Critical):
+  - Fixed slow loading caused by blocking OpenLibrary API calls
+  - Removed sequential HTTP requests to external APIs
+  - Authors list now loads instantly from database
+  - Author details now load instantly (database queries only)
+
 ### Changed
 - Enhanced `scan_for_ebooks()` to support both file-based and folder-based scanning
 - Improved logging verbosity: file-level logs now use DEBUG level, reduced noise
 - Series creation now includes automatic metadata enrichment attempt
 - Collection items now properly support "Individual Images" digital format
 - Updated README file creation to log only directory names (not full paths)
+- Updated 8 JavaScript files to use new notification system
+- Updated 4 HTML templates to use new notification system
+- Improved user experience with non-blocking notifications
+- **Dashboard UI Redesign**:
+  - Renamed "Series" to "Manga Series" with separate manga count
+  - Added "Books" stat card showing total books in library
+  - Added "Authors" stat card showing total authors in library
+  - Hidden Volumes and Chapters stat cards (code commented, not removed)
+  - Updated backend API to provide separate manga_series_count, books_count, and authors_count
+  - All stat cards now display more relevant library statistics
+- **Authors Tab Improvements**:
+  - Enhanced error handling and logging in API endpoints
+  - Improved error messages for better debugging
+  - Better frontend error handling with detailed messages
+  - Changed "Books" to "Works" to include both books and manga
+  - Added fallback handling for missing data
+  - Improved image URL handling with processImageUrl()
+- **Author Sync Fix**:
+  - Fixed author auto-creation when importing books/manga
+  - Removed reference to non-existent `photo_url` column in author queries
+  - Authors are now properly created and linked to series during import
+  - Author enrichment (photo, biography) now works correctly
+- **Author Biography Fetching**:
+  - Enhanced logging for biography fetching process
+  - Added detailed error messages when Groq API key is not configured
+  - Biography fetching is automatic when authors are created
+  - Uses Groq AI (Llama 3.3 70B) to generate author biographies
+  - Requires GROQ_API_KEY environment variable or database setting
+- **AI Provider Configuration - No Restart Required**:
+  - Test endpoint now reinitializes AI providers without server restart
+  - API keys can be configured and tested without downtime
+  - Automatic configuration reload from database and environment variables
+  - Enhanced logging for AI provider initialization and testing
+  - Better error messages for API key configuration issues
 
 ### Technical Details
 - **Files Modified**:
