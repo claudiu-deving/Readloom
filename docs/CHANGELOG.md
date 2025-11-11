@@ -163,6 +163,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Changed `item_id` to `volume_id` in WHERE clauses
   - Both `update_volume_format()` and `update_volume_digital_format()` now work correctly
 
+- **Book Import to Wrong Root Folder** (Critical):
+  - Fixed books being added to manga root folder instead of book root folder
+  - Root cause #1: `api_enhanced_book_import.py` was selecting first root folder without filtering by content_type
+  - Root cause #2: `import_manga_to_collection()` was creating duplicate book folders in root
+  - Fixed `get_root_folder_path()` to filter by content_type when no collection specified
+  - Added skip flag in `import_manga_to_collection()` to prevent folder creation for BOOK content type
+  - Books now correctly created in: `BookRoot/Author/BookTitle/` structure
+  - No more duplicate book folders in root directory
+
+- **Author Import to Wrong Root Folder** (Critical):
+  - Fixed authors being added to manga root folder instead of book root folder
+  - Root cause: `api_author_import.py` was selecting first root folder without filtering by content_type
+  - Updated author import to use `get_root_folder_path()` helper with BOOK content type
+  - Authors now correctly created in: `BookRoot/AuthorName/` structure
+  - Author subfolders and README.md created in correct location
+
 ### Changed
 - Enhanced `scan_for_ebooks()` to support both file-based and folder-based scanning
 - Improved logging verbosity: file-level logs now use DEBUG level, reduced noise
@@ -175,14 +191,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `backend/features/ebook_files.py` - Added folder structure scanning, metadata enrichment
   - `backend/base/logging.py` - Fixed Unicode encoding in file handler
   - `backend/base/helpers.py` - Fixed logging to use directory names only
+  - `backend/base/helpers_content_service.py` - Fixed root folder selection to filter by content_type
+  - `backend/features/metadata_service/facade.py` - Added skip flag for BOOK folder creation
   - `frontend/api/series/crud.py` - Fixed read_series() to return complete data structure
   - `frontend/api/collection/items.py` - Fixed filter parameter unpacking
   - `frontend/api/volumes/formats.py` - Fixed database query WHERE clauses
+  - `frontend/api_enhanced_book_import.py` - Fixed root folder selection for book import
+  - `frontend/api_author_import.py` - Fixed root folder selection for author import
   - `frontend/ui/manga.py` - Fixed series_detail redirect endpoint name
   - `frontend/ui_complete.py` - Commented out duplicate series_detail route
   - `frontend/ui_content_specific.py` - Commented out duplicate series_detail route
   - `frontend/templates/manga/series.html` - Added "Individual Images" to dropdown
   - `frontend/templates/series_detail.html` - Added "Individual Images" to dropdown
+  - `frontend/templates/books/search.html` - Uses enhanced book import API
 
 - **New Functions**:
   - `discover_and_create_series()` - Discovers new series folders and creates them in database
@@ -200,6 +221,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Unicode Errors**: Windows console uses cp1252 encoding by default, incompatible with Unicode file paths
 - **Collection Query**: Function signature mismatch between caller and implementation
 - **Volume Format Queries**: Incorrect column name in WHERE clause (item_id vs volume_id)
+- **Book Import Wrong Folder**: Two issues combined:
+  1. `api_enhanced_book_import.py` selected first root folder without content_type filtering
+  2. `import_manga_to_collection()` created duplicate folders for all content types
+- **Author Import Wrong Folder**: `api_author_import.py` selected first root folder without content_type filtering
+- **Solution**: Use `get_root_folder_path()` helper that respects content_type, collection_id, and root_folder_id priority
 
 ## [0.2.0] - 2025-11-11
 
