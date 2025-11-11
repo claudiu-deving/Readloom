@@ -56,26 +56,20 @@ def import_book_with_author_folder(provider, book_id):
         safe_author_name = get_safe_folder_name(author_name)
         safe_book_title = get_safe_folder_name(book_title)
         
-        # Get the root folder to use
-        settings = Settings().get_settings()
-        root_folders = settings.root_folders
+        # Get the root folder path using the helper function
+        from backend.base.helpers_content_service import get_root_folder_path
         
-        if not root_folders:
+        root_folder_path = get_root_folder_path(
+            content_type,
+            collection_id=collection_id,
+            root_folder_id=root_folder_id
+        )
+        
+        if not root_folder_path:
             return jsonify({
                 "success": False,
-                "message": "No root folders configured"
+                "message": "No root folder found for the specified collection or content type"
             }), 400
-        
-        # Use the specified root folder or the first one
-        root_folder = None
-        if root_folder_id:
-            for rf in root_folders:
-                if rf['id'] == root_folder_id:
-                    root_folder = rf
-                    break
-        
-        if not root_folder:
-            root_folder = root_folders[0]
         
         # Extract author ID from book data if available
         author_id = book_data.get('author_key', '')
@@ -96,7 +90,7 @@ def import_book_with_author_folder(provider, book_id):
         ) if author_id else None
         
         # Create or get the author folder
-        root_path = Path(root_folder['path'])
+        root_path = Path(root_folder_path)
         author_folder_path = root_path / safe_author_name
         
         # If author exists, use their existing folder path
@@ -152,9 +146,10 @@ def import_book_with_author_folder(provider, book_id):
                 "message": f"Failed to create book folder: {str(e)}"
             }), 500
         
-        # Now import the book using the standard import function
-        from backend.features.metadata_service import import_manga_to_collection
+        # Import the book using the standard import function (creates series only, no folders)
+        from backend.features.metadata_service.facade import import_manga_to_collection
         
+        LOGGER.info(f"About to call import_manga_to_collection with root_folder_id={root_folder_id}")
         result = import_manga_to_collection(
             book_id,
             provider,
@@ -162,6 +157,54 @@ def import_book_with_author_folder(provider, book_id):
             content_type=content_type,
             root_folder_id=root_folder_id,
         )
+        LOGGER.info(f"import_manga_to_collection returned: {result}")
+        
+        # If import was successful, handle author information and create README
+        if result.get("success") and "series_id" in result:
+            series_id = result["series_id"]
+            
+            # Handle author information
+            try:
+                # Check if author exists
+                existing_author = execute_query(
+                    "SELECT id FROM authors WHERE name = ?",
+                    (author_name,)
+                )
+                
+                if existing_author:
+                    author_db_id = existing_author[0]["id"]
+                else:
+                    # Create new author
+                    execute_query(
+                        "INSERT INTO authors (name, description) VALUES (?, ?)",
+                        (author_name, book_data.get("author_description", "")),
+                        commit=True
+                    )
+                    author_db_id = execute_query("SELECT last_insert_rowid() as id")[0]["id"]
+                
+                # Create book-author relationship
+                execute_query(
+                    "INSERT INTO author_books (series_id, author_id) VALUES (?, ?)",
+                    (series_id, author_db_id),
+                    commit=True
+                )
+                LOGGER.info(f"Created author relationship for series {series_id} with author {author_db_id}")
+            except Exception as e:
+                LOGGER.warning(f"Failed to create author relationship: {e}")
+        
+        # Create README file in the book folder
+        try:
+            readme_path = book_folder_path / "README.txt"
+            if not readme_path.exists():
+                book_title = book_data.get('title', 'Unknown Book')
+                with open(readme_path, 'w') as f:
+                    f.write(f"Book: {book_title}\n")
+                    f.write(f"Author: {author_name}\n")
+                    f.write(f"Provider: {provider}\n")
+                    f.write(f"\nThis folder is managed by Readloom.\n")
+                LOGGER.info(f"Created README file in: {readme_path}")
+        except Exception as e:
+            LOGGER.warning(f"Failed to create README file: {e}")
         
         # Add folder paths to the result
         result["author_folder_path"] = str(author_folder_path)

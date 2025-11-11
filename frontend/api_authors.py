@@ -101,23 +101,10 @@ def get_all_authors():
         authors = execute_query(query, params)
         LOGGER.info(f"Query returned {len(authors) if authors else 0} authors")
         
-        # Fetch released books count from OpenLibrary for each author
-        try:
-            from backend.features.author_openlibrary_fetcher import fetch_author_from_openlibrary
-            for author in authors:
-                try:
-                    ol_data = fetch_author_from_openlibrary(author['name'])
-                    if ol_data:
-                        author['released_books_count'] = ol_data.get('work_count', 0)
-                    else:
-                        author['released_books_count'] = 0
-                except Exception as e:
-                    LOGGER.debug(f"Could not fetch OpenLibrary data for {author['name']}: {e}")
-                    author['released_books_count'] = 0
-        except Exception as e:
-            LOGGER.debug(f"Error fetching OpenLibrary data: {e}")
-            for author in authors:
-                author['released_books_count'] = 0
+        # Set default released_books_count to 0 for all authors
+        # OpenLibrary data is fetched asynchronously on the frontend to avoid blocking
+        for author in authors:
+            author['released_books_count'] = 0
         
         # Get total count
         count_result = execute_query(count_query, count_params)
@@ -177,24 +164,12 @@ def get_author_details(author_id):
         # Get books by this author from the library
         books = book_service.get_books_by_author(author_id)
         
-        # Fetch released books count and provider books from OpenLibrary
+        # Set defaults for OpenLibrary data (fetched asynchronously on frontend)
         released_books_count = 0
         provider_books = []
         metadata_provider = None
         
-        try:
-            from backend.features.author_openlibrary_fetcher import fetch_author_from_openlibrary
-            author_name = author.get('name', '')
-            if author_name:
-                ol_data = fetch_author_from_openlibrary(author_name)
-                if ol_data:
-                    # OpenLibrary provides work_count
-                    released_books_count = ol_data.get('work_count', 0)
-                    LOGGER.debug(f"Found {released_books_count} works for {author_name} on OpenLibrary")
-        except Exception as e:
-            LOGGER.debug(f"Could not fetch OpenLibrary stats for author {author_id}: {e}")
-        
-        # Get metadata provider from the author's books in the library
+        # Get metadata provider from the author's books in the library (fast database query only)
         try:
             if books:
                 # Get the metadata source from the first book by this author
@@ -209,69 +184,13 @@ def get_author_details(author_id):
                 if first_book_provider:
                     metadata_provider = first_book_provider[0].get('metadata_source')
                     LOGGER.info(f"Found metadata provider for author {author_id}: {metadata_provider}")
-                    
-                    # If provider is OpenLibrary, fetch all books by this author from OpenLibrary
-                    if metadata_provider and metadata_provider.lower() == 'openlibrary':
-                        try:
-                            from backend.features.author_openlibrary_fetcher import fetch_author_from_openlibrary
-                            author_name = author.get('name', '')
-                            LOGGER.info(f"Fetching OpenLibrary works for author: {author_name}")
-                            if author_name:
-                                ol_data = fetch_author_from_openlibrary(author_name)
-                                if ol_data and ol_data.get('openlibrary_key'):
-                                    # Fetch works by this author from OpenLibrary
-                                    import requests
-                                    author_key = ol_data.get('openlibrary_key')
-                                    # Extract just the ID from the key (e.g., OL11132702A from /authors/OL11132702A)
-                                    if author_key.startswith('/authors/'):
-                                        author_id = author_key.replace('/authors/', '')
-                                    elif author_key.startswith('/'):
-                                        author_id = author_key.lstrip('/')
-                                    else:
-                                        author_id = author_key
-                                    
-                                    # Use the search API to find works by this author
-                                    works_url = "https://openlibrary.org/search.json"
-                                    LOGGER.info(f"Fetching from OpenLibrary URL: {works_url} with author: {author_id}")
-                                    response = requests.get(works_url, params={"author": author_id, "limit": 50}, timeout=5)
-                                    LOGGER.info(f"OpenLibrary response status: {response.status_code}")
-                                    if response.status_code == 200:
-                                        works_data = response.json()
-                                        if 'docs' in works_data:
-                                            LOGGER.info(f"Found {len(works_data['docs'])} works from OpenLibrary")
-                                            for work in works_data['docs'][:20]:  # Limit to 20 works
-                                                work_item = {
-                                                    'title': work.get('title', 'Unknown'),
-                                                    'key': work.get('key', ''),
-                                                    'first_publish_year': work.get('first_publish_year')
-                                                }
-                                                # Get cover URL using the same logic as the OpenLibrary provider
-                                                # Use cover_i field (same as search results)
-                                                if work.get('cover_i'):
-                                                    cover_id = work['cover_i']
-                                                    work_item['cover_url'] = f"https://covers.openlibrary.org/b/id/{cover_id}-M.jpg"
-                                                    LOGGER.debug(f"Using cover_i for {work.get('title')}: {work_item['cover_url']}")
-                                                else:
-                                                    LOGGER.debug(f"No cover_i found for {work.get('title')}")
-                                                
-                                                provider_books.append(work_item)
-                                            LOGGER.info(f"Fetched {len(provider_books)} works from OpenLibrary for {author_name}")
-                                        else:
-                                            LOGGER.warning(f"No docs found in OpenLibrary response")
-                                    else:
-                                        LOGGER.warning(f"OpenLibrary request failed with status {response.status_code}")
-                                else:
-                                    LOGGER.warning(f"No OpenLibrary key found for author {author_name}")
-                        except Exception as e:
-                            LOGGER.error(f"Could not fetch works from OpenLibrary for author {author_id}: {e}")
-                            import traceback
-                            LOGGER.error(traceback.format_exc())
                 else:
                     LOGGER.info(f"No metadata provider found for author {author_id}")
         except Exception as e:
             LOGGER.error(f"Could not determine metadata provider for author {author_id}: {e}")
-            import traceback
-            LOGGER.error(traceback.format_exc())
+        
+        # Note: OpenLibrary data (released_books_count and provider_books) will be fetched 
+        # asynchronously on the frontend to avoid blocking the initial response
         
         return jsonify({
             "success": True,

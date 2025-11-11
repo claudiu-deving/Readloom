@@ -19,64 +19,63 @@
             </div>
             <div class="card-body">
                 <div class="row mb-4">
-                    <div class="col-md-6">
-                        <div class="card h-100">
+                    <div class="col-12">
+                        <div class="card">
                             <div class="card-header">
                                 <h6 class="card-title mb-0">Recent Books</h6>
                             </div>
-                            <div class="list-group list-group-flush" id="recentBooksList">
-                                {% if recent_books %}
-                                    {% for book in recent_books %}
-                                        <a href="{{ url_for('ui.book_view', book_id=book.id) }}" 
-                                           class="list-group-item list-group-item-action d-flex align-items-center">
-                                            {% if book.cover_url %}
-                                                <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="me-3" style="width: 40px; height: 60px; object-fit: cover;">
-                                            {% else %}
-                                                <div class="me-3 bg-light d-flex align-items-center justify-content-center" style="width: 40px; height: 60px;">
-                                                    <i class="fas fa-book text-muted"></i>
+                            <div class="card-body">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="recentBooksGrid">
+                                    {% if recent_books %}
+                                        {% for book in recent_books %}
+                                            <div class="col">
+                                                <div class="card h-100">
+                                                    {% if book.cover_url %}
+                                                        <img src="{{ book.cover_url }}" class="card-img-top book-cover" alt="{{ book.title }}">
+                                                    {% else %}
+                                                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
+                                                            <i class="fas fa-book-open fa-3x text-muted"></i>
+                                                        </div>
+                                                    {% endif %}
+                                                    <div class="card-body">
+                                                        <h5 class="card-title">{{ book.title }}</h5>
+                                                        <p class="card-text text-muted">{{ book.author }}</p>
+                                                    </div>
+                                                    <div class="card-footer">
+                                                        <a href="{{ url_for('ui.book_view', book_id=book.id) }}" class="btn btn-primary btn-sm w-100">
+                                                            <i class="fas fa-book-open me-1"></i> View Book
+                                                        </a>
+                                                    </div>
                                                 </div>
-                                            {% endif %}
-                                            <div>
-                                                <h6 class="mb-0">{{ book.title }}</h6>
-                                                <small class="text-muted">{{ book.author }}</small>
                                             </div>
-                                        </a>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="list-group-item text-center py-4">
-                                        <i class="fas fa-book fa-3x text-muted mb-3"></i>
-                                        <p>No books found in your library</p>
-                                        <a href="{{ url_for('ui.books_search') if 'books_search' in url_for_map else '#' }}" class="btn btn-primary">
-                                            <i class="fas fa-search me-1"></i> Search for Books
-                                        </a>
-                                    </div>
-                                {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="col-12 text-center py-4">
+                                            <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                                            <p>No books found in your library</p>
+                                            <a href="{{ url_for('ui.books_search') if 'books_search' in url_for_map else '#' }}" class="btn btn-primary">
+                                                <i class="fas fa-search me-1"></i> Search for Books
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </div>
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="card h-100">
+                </div>
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <div class="card">
                             <div class="card-header">
-                                <h6 class="card-title mb-0">Popular Authors</h6>
+                                <h6 class="card-title mb-0">Popular Books This Week</h6>
                             </div>
-                            <div class="list-group list-group-flush" id="popularAuthorsList">
-                                {% if popular_authors %}
-                                    {% for author in popular_authors %}
-                                        <a href="{{ url_for('ui.author_view', author_id=author.id) }}" 
-                                           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <h6 class="mb-0">{{ author.name }}</h6>
-                                                <small class="text-muted">{{ author.book_count }} book{% if author.book_count != 1 %}s{% endif %}</small>
-                                            </div>
-                                            <span class="badge bg-primary rounded-pill">{{ author.book_count }}</span>
-                                        </a>
-                                    {% endfor %}
-                                {% else %}
-                                    <div class="list-group-item text-center py-4">
-                                        <i class="fas fa-user-edit fa-3x text-muted mb-3"></i>
-                                        <p>No authors found in your library</p>
+                            <div class="card-body">
+                                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 g-4" id="popularBooksGrid">
+                                    <div class="col-12 text-center py-4">
+                                        <i class="fas fa-star fa-3x text-muted mb-3"></i>
+                                        <p>Popular books data coming soon</p>
                                     </div>
-                                {% endif %}
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -214,4 +213,15 @@
         });
     });
 </script>
+
+<style>
+    .book-cover {
+        height: 280px;
+        object-fit: cover;
+    }
+    
+    .card {
+        min-height: 400px;
+    }
+</style>
 {% endblock %}

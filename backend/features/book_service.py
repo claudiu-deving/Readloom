@@ -104,8 +104,11 @@ class BookService(ContentServiceBase):
             A dictionary containing the result.
         """
         from backend.features.metadata_service.facade import import_manga_to_collection
+        from backend.features.collection import get_default_collection
         
         try:
+            self.logger.info(f"import_to_collection called with: content_id={content_id}, provider={provider}, collection_id={collection_id}, content_type={content_type}, root_folder_id={root_folder_id}")
+            
             # Get book details first to extract author
             book_details = self.get_details(content_id, provider)
             
@@ -115,6 +118,18 @@ class BookService(ContentServiceBase):
             # Force content type to BOOK if not specified
             if not content_type:
                 content_type = "BOOK"
+            
+            # If no collection_id provided, get the default BOOK collection
+            if not collection_id:
+                try:
+                    default_book_collection = get_default_collection("BOOK")
+                    if default_book_collection and default_book_collection.get('id'):
+                        collection_id = default_book_collection['id']
+                        self.logger.info(f"Using default BOOK collection: {collection_id}")
+                except Exception as e:
+                    self.logger.warning(f"Could not get default BOOK collection: {e}")
+            
+            self.logger.info(f"Before import_manga_to_collection: collection_id={collection_id}, root_folder_id={root_folder_id}")
             
             # Use the existing import function
             result = import_manga_to_collection(
@@ -164,6 +179,7 @@ class BookService(ContentServiceBase):
                     """, (series_id, author_id), commit=True)
                     
                     # Update the folder structure to be author-based
+                    self.logger.info(f"Calling create_folder_structure with: series_id={series_id}, content_type={content_type}, collection_id={collection_id}, root_folder_id={root_folder_id}, author={author_name}")
                     self.create_folder_structure(
                         series_id,
                         book_details["title"],

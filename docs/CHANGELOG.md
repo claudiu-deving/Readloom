@@ -8,6 +8,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **UI/UX Redesign** (Major Enhancement):
+  - Redesigned Books tab to match Manga tab layout with card-based grid
+  - Redesigned Authors tab to match Manga tab layout with card-based grid
+  - Added "Popular Books This Week" placeholder section in Books tab
+  - Added "Popular Authors" placeholder section in Authors tab
+  - Updated all grids to display 5 items per row on extra-large screens (from 4)
+  - Increased card heights for better cover display:
+    - Manga/Books covers: 200px → 280px
+    - Card minimum height: 400px
+    - Dashboard series covers: 150px → 280px
+  - Consistent responsive design across all tabs (1, 2, 3, 5 columns)
+
+- **Performance Optimizations** (Critical):
+  - Removed blocking OpenLibrary API calls from authors list endpoint
+  - Removed blocking OpenLibrary API calls from author details endpoint
+  - Authors tab now loads instantly (no external API calls on initial load)
+  - Author details now load instantly (database queries only)
+  - Books and Authors search now as fast as Manga search
+  - Eliminated sequential HTTP requests to external APIs
+  - Reduced server load significantly
+  - Better scalability with large author/book collections
+
+### Added (Previous)
 - **In-App Notification System** (UX Improvement):
     - Replaced all browser popups (alert, confirm) with elegant toast notifications
     - Centralized notification utility in `static/js/notifications.js`
@@ -101,9 +124,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Better error messages for API key configuration issues
 
 ### Fixed
-- Minor bugs in various UI components
-- Calendar functionality issues
-- Dashboard infinite loading with recent series
+- **Book Folder Creation in Wrong Location** (Critical):
+  - Fixed books being added to manga root folder instead of book root folder
+  - Fixed duplicate book folder creation (one inside author folder, one in root)
+  - Implemented `skip_folder_creation` flag for BOOK content type in `import_manga_to_collection()`
+  - Books now correctly created in: `BookRoot/Author/BookTitle/` structure
+  - No more duplicate book folders in root directory
+
+- **Author Folder Creation in Wrong Location** (Critical):
+  - Fixed authors being added to manga root folder instead of book root folder
+  - Updated author import to use `get_root_folder_path()` helper with BOOK content type
+  - Authors now correctly created in: `BookRoot/AuthorName/` structure
+  - Author subfolders and README.md created in correct location
+
+- **Authors Tab Performance** (Critical):
+  - Fixed slow loading caused by blocking OpenLibrary API calls
+  - Removed sequential HTTP requests to external APIs
+  - Authors list now loads instantly from database
+  - Author details now load instantly (database queries only)
+
+- **Minor bugs in various UI components**
+- **Calendar functionality issues**
+- **Dashboard infinite loading with recent series**
 
 ## [0.2.0-1] - 2025-11-11
 

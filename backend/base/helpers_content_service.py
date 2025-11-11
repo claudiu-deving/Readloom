@@ -69,6 +69,8 @@ def get_root_folder_path(content_type: str, collection_id: Optional[int] = None,
     from backend.internals.db import execute_query
     
     try:
+        LOGGER.info(f"get_root_folder_path called with: content_type={content_type}, collection_id={collection_id}, root_folder_id={root_folder_id}")
+        
         # If an explicit root_folder_id is provided, use it directly
         if root_folder_id is not None:
             LOGGER.info(f"Using explicit root_folder_id={root_folder_id}")

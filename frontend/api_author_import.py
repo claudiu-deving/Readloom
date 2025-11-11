@@ -159,29 +159,24 @@ def import_author(provider, author_id):
                 "folder_path": existing_folder_path
             }), 200
         
-        # Get the root folder to use
-        settings = Settings().get_settings()
-        root_folders = settings.root_folders
+        # Get the root folder path using the helper function
+        # For authors, we should use BOOK content type to get the book root folder
+        from backend.base.helpers_content_service import get_root_folder_path
         
-        if not root_folders:
+        root_folder_path = get_root_folder_path(
+            "BOOK",  # Authors are typically associated with books
+            collection_id=collection_id,
+            root_folder_id=root_folder_id
+        )
+        
+        if not root_folder_path:
             return jsonify({
                 "success": False,
-                "message": "No root folders configured"
+                "message": "No root folder found for the specified collection or content type"
             }), 400
         
-        # Use the specified root folder or the first one
-        root_folder = None
-        if root_folder_id:
-            for rf in root_folders:
-                if rf['id'] == root_folder_id:
-                    root_folder = rf
-                    break
-        
-        if not root_folder:
-            root_folder = root_folders[0]
-        
         # Create the author folder
-        root_path = Path(root_folder['path'])
+        root_path = Path(root_folder_path)
         author_folder_path = root_path / safe_author_name
         
         try:
