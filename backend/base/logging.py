@@ -52,12 +52,14 @@ def setup_logging(log_folder: Optional[str] = None, log_file: Optional[str] = No
     log_filename = log_file or Constants.DEFAULT_LOG_NAME
     log_file_path = log_path / log_filename
     
-    # Create file handler
+    # Create file handler with UTF-8 encoding
     try:
         file_handler = RotatingFileHandler(
             log_file_path,
             maxBytes=Constants.DEFAULT_LOG_SIZE * 1024 * 1024,  # Convert MB to bytes
-            backupCount=Constants.DEFAULT_LOG_ROTATION
+            backupCount=Constants.DEFAULT_LOG_ROTATION,
+            encoding='utf-8',  # Force UTF-8 encoding for file handler
+            errors='replace'   # Replace unencodable characters
         )
         file_handler.setFormatter(formatter)
         LOGGER.addHandler(file_handler)

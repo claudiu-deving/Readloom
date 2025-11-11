@@ -107,8 +107,13 @@ def get_root_folder_path(content_type: str, collection_id: Optional[int] = None,
             if root_folders:
                 return root_folders[0]["path"]
         
-        # If still no root folders, use the first root folder from the database
-        root_folders = execute_query("SELECT path FROM root_folders ORDER BY name ASC LIMIT 1")
+        # If still no root folders, use the first root folder matching the content_type
+        query = """
+        SELECT path FROM root_folders 
+        WHERE UPPER(COALESCE(content_type, 'MANGA')) = UPPER(?)
+        ORDER BY name ASC LIMIT 1
+        """
+        root_folders = execute_query(query, (content_type,))
         if root_folders:
             return root_folders[0]["path"]
         

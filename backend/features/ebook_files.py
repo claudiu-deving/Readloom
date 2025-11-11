@@ -155,13 +155,13 @@ def add_ebook_file(series_id: int, volume_id: int, file_path: str, file_type: Op
                     file_info = get_ebook_file(file_id)
                 else:
                     # If RETURNING id didn't work, get the last inserted ID
-                    LOGGER.info(f"RETURNING id didn't work, trying to get last_insert_rowid() for: {target_path}")
+                    LOGGER.info(f"RETURNING id didn't work, trying to get last_insert_rowid() for: {Path(target_path).name}")
                     last_id_result = execute_query("SELECT last_insert_rowid() as id")
                     if last_id_result and len(last_id_result) > 0:
                         file_id = last_id_result[0]['id']
                         file_info = get_ebook_file(file_id)
                     else:
-                        LOGGER.error(f"Failed to get ID for inserted file: {target_path}")
+                        LOGGER.error(f"Failed to get ID for inserted file: {Path(target_path).name}")
                         file_info = None
             except Exception as e:
                 LOGGER.error(f"Error during file insertion: {e}")
@@ -848,12 +848,24 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                     # Update collection item to mark it as having a file
                     update_collection_for_volume(series_id, volume_id, file_type)
                 else:
-                    LOGGER.error(f"Failed to add file to database: {file_path}")
+                    LOGGER.error(f"Failed to add file to database: {file_path.name}")
                     stats['errors'] = stats.get('errors', 0) + 1
+        
+        # Also scan for folder-based structures (Volume folders with Individual Images)
+        LOGGER.info("Scanning for folder-based volume structures...")
+        for series_dir, content_type, series_id in series_dirs:
+            if series_dir.is_dir():
+                folder_stats = scan_folder_structure(series_id, series_dir)
+                # Merge folder stats into main stats
+                if folder_stats.get('volumes_found', 0) > 0:
+                    stats['added'] = stats.get('added', 0) + folder_stats.get('volumes_found', 0)
+                if folder_stats.get('errors', 0) > 0:
+                    stats['errors'] = stats.get('errors', 0) + folder_stats.get('errors', 0)
         
         # Log the final stats
         LOGGER.info(f"Scan completed with stats: {stats}")
         
+# ... (rest of the code remains the same)
         # Convert any None values to 0 to avoid 'undefined' in the UI
         for key in stats:
             if stats[key] is None:
@@ -1011,6 +1023,101 @@ def get_or_create_volume(series_id: int, volume_number: str, max_retries: int = 
     
     LOGGER.error(f"Failed to get/create volume after {max_retries} retries")
     return None
+
+
+def scan_folder_structure(series_id: int, series_dir: Path) -> Dict:
+    """Scan for folder-based volume structure with individual images.
+    
+    Identifies Volume folders and creates them as Digital volumes with Individual Images format.
+    Does NOT scan chapters or individual image files.
+    
+    Supports structures like:
+    MangaTitle/
+        Volume1/
+            (any files/folders inside)
+        Volume2/
+            (any files/folders inside)
+    
+    Args:
+        series_id (int): The series ID.
+        series_dir (Path): The series directory.
+        
+    Returns:
+        Dict: Statistics about the scan.
+    """
+    stats = {
+        'volumes_found': 0,
+        'errors': 0
+    }
+    
+    try:
+        # Look for volume folders (first level subdirectories)
+        volume_folders = [d for d in series_dir.iterdir() if d.is_dir()]
+        
+        if not volume_folders:
+            LOGGER.info(f"No volume folders found in {series_dir.name}")
+            return stats
+        
+        for volume_folder in volume_folders:
+            volume_folder_name = volume_folder.name
+            LOGGER.info(f"Found volume folder: {volume_folder_name}")
+            
+            # Try to extract volume number from folder name
+            volume_number = extract_volume_number(volume_folder)
+            
+            if not volume_number:
+                LOGGER.debug(f"Could not extract volume number from folder: {volume_folder_name}")
+                continue
+            
+            LOGGER.info(f"Extracted volume number: {volume_number} from folder: {volume_folder_name}")
+            
+            # Get or create volume
+            volume_id = get_or_create_volume(series_id, volume_number)
+            
+            if not volume_id:
+                LOGGER.error(f"Failed to create volume {volume_number} for series {series_id}")
+                stats['errors'] += 1
+                continue
+            
+            stats['volumes_found'] += 1
+            LOGGER.info(f"Created/found volume ID: {volume_id} for volume {volume_number}")
+            
+            # Update collection item for this volume with Digital format and Individual Images
+            try:
+                # Check if collection item exists
+                collection_item = execute_query("""
+                    SELECT id FROM collection_items 
+                    WHERE series_id = ? AND volume_id = ? AND item_type = 'VOLUME'
+                """, (series_id, volume_id))
+                
+                if collection_item:
+                    # Update existing collection item
+                    item_id = collection_item[0]['id']
+                    execute_query("""
+                        UPDATE collection_items 
+                        SET format = 'DIGITAL', digital_format = 'Individual Images', has_file = 1
+                        WHERE id = ?
+                    """, (item_id,), commit=True)
+                    LOGGER.info(f"Updated collection item {item_id} with Digital/Individual Images format")
+                else:
+                    # Create new collection item
+                    execute_query("""
+                        INSERT INTO collection_items (series_id, volume_id, item_type, format, digital_format, has_file)
+                        VALUES (?, ?, 'VOLUME', 'DIGITAL', 'Individual Images', 1)
+                    """, (series_id, volume_id), commit=True)
+                    LOGGER.info(f"Created collection item for volume {volume_id} with Digital/Individual Images format")
+            
+            except Exception as e:
+                LOGGER.warning(f"Error updating collection item for volume {volume_id}: {e}")
+                # Continue anyway, volume was created
+        
+        LOGGER.info(f"Folder structure scan completed: {stats}")
+        return stats
+    
+    except Exception as e:
+        LOGGER.error(f"Error scanning folder structure: {e}")
+        stats['errors'] += 1
+        return stats
 
 
 def extract_volume_number(file_path: Path) -> Optional[str]:

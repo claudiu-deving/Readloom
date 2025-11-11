@@ -109,13 +109,13 @@ def create_series(data):
 
 
 def read_series(series_id):
-    """Read a series by ID.
+    """Read a series by ID with related data.
     
     Args:
         series_id (int): Series ID.
         
     Returns:
-        dict: Series data or error.
+        dict: Series data with volumes and chapters or error.
     """
     try:
         series = execute_query("""
@@ -129,7 +129,42 @@ def read_series(series_id):
         if not series:
             return {"error": "Series not found"}, 404
         
-        return series[0], 200
+        series_data = series[0]
+        
+        # Get volumes for this series
+        volumes = execute_query("""
+            SELECT * FROM volumes
+            WHERE series_id = ?
+            ORDER BY CAST(volume_number AS INTEGER)
+        """, (series_id,))
+        
+        # Get chapters for this series
+        chapters = execute_query("""
+            SELECT * FROM chapters
+            WHERE series_id = ?
+            ORDER BY CAST(chapter_number AS REAL)
+        """, (series_id,))
+        
+        # Get upcoming events (if available)
+        upcoming_events = []
+        try:
+            upcoming_events = execute_query("""
+                SELECT * FROM releases
+                WHERE series_id = ?
+                AND release_date >= DATE('now')
+                ORDER BY release_date
+                LIMIT 5
+            """, (series_id,)) or []
+        except Exception as e:
+            LOGGER.debug(f"Could not fetch upcoming events (releases table may not exist): {e}")
+            upcoming_events = []
+        
+        return {
+            "series": series_data,
+            "volumes": volumes or [],
+            "chapters": chapters or [],
+            "upcoming_events": upcoming_events or []
+        }, 200
     except Exception as e:
         LOGGER.error(f"Error reading series: {e}")
         return {"error": str(e)}, 500

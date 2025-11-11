@@ -27,7 +27,7 @@ def update_volume_format(volume_id, data):
         execute_query("""
             UPDATE collection_items
             SET format = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE item_id = ? AND item_type = 'VOLUME'
+            WHERE volume_id = ? AND item_type = 'VOLUME'
         """, (data["format"], volume_id), commit=True)
         
         return {"success": True, "message": "Format updated successfully"}, 200
@@ -53,7 +53,7 @@ def update_volume_digital_format(volume_id, data):
         execute_query("""
             UPDATE collection_items
             SET digital_format = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE item_id = ? AND item_type = 'VOLUME'
+            WHERE volume_id = ? AND item_type = 'VOLUME'
         """, (data["digital_format"], volume_id), commit=True)
         
         return {"success": True, "message": "Digital format updated successfully"}, 200

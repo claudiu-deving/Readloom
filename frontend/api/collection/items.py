@@ -25,7 +25,17 @@ def get_items(filters=None):
         list: Collection items.
     """
     try:
-        items = get_collection_items(filters)
+        if filters is None:
+            filters = {}
+        
+        # Extract individual filter parameters from the dictionary
+        items = get_collection_items(
+            series_id=filters.get('series_id'),
+            item_type=filters.get('item_type'),
+            ownership_status=filters.get('ownership_status'),
+            read_status=filters.get('read_status'),
+            format=filters.get('format')
+        )
         return items if items else [], 200
     except Exception as e:
         LOGGER.error(f"Error getting collection items: {e}")
