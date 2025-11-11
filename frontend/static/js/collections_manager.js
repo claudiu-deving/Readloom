@@ -583,8 +583,9 @@ function updateCollection() {
 /**
  * Confirm delete collection
  */
-function confirmDeleteCollection(collection) {
-    if (confirm(`Are you sure you want to delete the collection "${collection.name}"?`)) {
+async function confirmDeleteCollection(collection) {
+    const confirmed = await showConfirm(`Are you sure you want to delete the collection "${collection.name}"?`);
+    if (confirmed) {
         deleteCollection(collection.id);
     }
 }
@@ -744,8 +745,9 @@ function updateRootFolder() {
 /**
  * Confirm delete root folder
  */
-function confirmDeleteRootFolder(folder) {
-    if (confirm(`Are you sure you want to delete the root folder "${folder.name}"?`)) {
+async function confirmDeleteRootFolder(folder) {
+    const confirmed = await showConfirm(`Are you sure you want to delete the root folder "${folder.name}"?`);
+    if (confirmed) {
         deleteRootFolder(folder.id);
     }
 }
@@ -779,8 +781,9 @@ function deleteRootFolder(id) {
 /**
  * Remove a root folder from a collection
  */
-function removeRootFolderFromCollection(collectionId, rootFolderId) {
-    if (confirm('Are you sure you want to remove this root folder from the collection?')) {
+async function removeRootFolderFromCollection(collectionId, rootFolderId) {
+    const confirmed = await showConfirm('Are you sure you want to remove this root folder from the collection?');
+    if (confirmed) {
         $.ajax({
             url: `/api/collections/${collectionId}/root-folders/${rootFolderId}`,
             method: 'DELETE',
@@ -790,15 +793,15 @@ function removeRootFolderFromCollection(collectionId, rootFolderId) {
                     loadCollectionRootFolders(collectionId);
                     
                     // Show success message
-                    alert('Root folder removed from collection successfully');
+                    showSuccess('Root folder removed from collection successfully');
                 } else {
                     console.error('Error removing root folder from collection:', response);
-                    alert('Failed to remove root folder from collection: ' + (response.error || 'Unknown error'));
+                    showError('Failed to remove root folder from collection: ' + (response.error || 'Unknown error'));
                 }
             },
             error: function(xhr, status, error) {
                 console.error('Error removing root folder from collection:', error);
-                alert('Failed to remove root folder from collection: ' + error);
+                showError('Failed to remove root folder from collection: ' + error);
             }
         });
     }
@@ -807,8 +810,9 @@ function removeRootFolderFromCollection(collectionId, rootFolderId) {
 /**
  * Remove a series from a collection
  */
-function removeSeriesFromCollection(collectionId, seriesId) {
-    if (confirm('Are you sure you want to remove this series from the collection?')) {
+async function removeSeriesFromCollection(collectionId, seriesId) {
+    const confirmed = await showConfirm('Are you sure you want to remove this series from the collection?');
+    if (confirmed) {
         $.ajax({
             url: `/api/collections/${collectionId}/series/${seriesId}`,
             method: 'DELETE',
@@ -818,15 +822,15 @@ function removeSeriesFromCollection(collectionId, seriesId) {
                     loadCollectionSeries(collectionId);
                     
                     // Show success message
-                    alert('Series removed from collection successfully');
+                    showSuccess('Series removed from collection successfully');
                 } else {
                     console.error('Error removing series from collection:', response);
-                    alert('Failed to remove series from collection: ' + (response.error || 'Unknown error'));
+                    showError('Failed to remove series from collection: ' + (response.error || 'Unknown error'));
                 }
             },
             error: function(xhr, status, error) {
                 console.error('Error removing series from collection:', error);
-                alert('Failed to remove series from collection: ' + error);
+                showError('Failed to remove series from collection: ' + error);
             }
         });
     }

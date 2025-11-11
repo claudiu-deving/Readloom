@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **In-App Notification System** (Major UX Improvement):
+  - Replaced all browser alerts, confirms, and popups with elegant in-app toast notifications
+  - Created centralized notification manager in `static/js/notifications.js`
+  - Support for success, error, warning, and info notifications
+  - Modal-based confirmation dialogs with overlay and Promise support
+  - Auto-dismiss with 5-second countdown timer
+  - Countdown timer displayed on each notification
+  - Confirmation dialogs centered on screen with semi-transparent overlay
+  - Click outside confirmation to cancel (auto-cancels)
+  - Prevents interaction with page while confirmation is active
+  - Smooth slide-in animations and scale transitions
+  - XSS protection with HTML escaping
+  - Full dark mode support
+  - Responsive design (works on mobile and desktop)
+  - Easy API: `showSuccess()`, `showError()`, `showWarning()`, `showInfo()`, `showConfirm()`
+  - Global notification container in top-right corner
+  - Close button on each notification for manual dismissal
+
 - **UI/UX Redesign** (Major Enhancement):
   - Redesigned Books tab to match Manga tab layout with card-based grid
   - Redesigned Authors tab to match Manga tab layout with card-based grid
@@ -130,6 +148,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Better error messages for API key configuration issues
 
 ### Fixed
+- **Notification Auto-Dismiss Not Working** (UX):
+  - Fixed notifications staying pinned until manually closed
+  - Standardized all notification durations to 5 seconds
+  - Removed duplicate notifications.js script tag in base template
+  - Ensured timer countdown displays correctly on all notifications
+  - All notifications now auto-dismiss after 5-second countdown
+
+- **Confirmation Dialogs Executing Before User Confirms** (Critical):
+  - Fixed issue where delete/remove actions were executing before user confirmed
+  - Updated all confirmation functions to use async/await with showConfirm()
+  - Confirmation now properly blocks action until user confirms or cancels
+  - Applied fix to: deleteCollection, deleteRootFolder, removeRootFolderFromCollection, removeSeriesFromCollection
+  - Replaced browser alert() calls with showSuccess() and showError() notifications
+
 - **Card Stretching in Responsive Grid** (UX):
   - Fixed cards stretching when zoomed out or on wider screens
   - Added CSS to prevent flex-grow on row-cols columns
