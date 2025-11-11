@@ -327,6 +327,9 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+    // Track if a request is already in progress
+    let recentSeriesLoading = false;
+    
     document.addEventListener('DOMContentLoaded', function() {
         // Initialize tabs
         initializeTabs();
@@ -355,29 +358,8 @@
         // Load manga data
         loadMangaData();
         
-        // Add event listeners for tab changes
-        document.querySelectorAll('#contentTypeTabs .nav-link').forEach(tab => {
-            tab.addEventListener('shown.bs.tab', function(event) {
-                // Clear the series container
-                const seriesContainer = document.getElementById('recent-series');
-                const loadingElement = document.getElementById('loading-series');
-                const noSeriesElement = document.getElementById('no-series');
-                
-                // Remove all child elements except loading and no-series elements
-                Array.from(seriesContainer.children).forEach(child => {
-                    if (child !== loadingElement && child !== noSeriesElement) {
-                        seriesContainer.removeChild(child);
-                    }
-                });
-                
-                // Show loading indicator
-                loadingElement.classList.remove('d-none');
-                noSeriesElement.classList.add('d-none');
-                
-                // Reload series for the selected tab
-                loadRecentSeries();
-            });
-        });
+        // Note: Dashboard doesn't have content type tabs for recent series
+        // Recent series always shows all content (books and manga)
         
         // Dashboard data
         function loadDashboardData() {
@@ -540,21 +522,37 @@
         
         // Recent series
         function loadRecentSeries() {
-            // Get the active tab
-            const activeTab = document.querySelector('#contentTypeTabs .nav-link.active').id;
-            
-            // Determine content type based on active tab
-            let contentType = 'all';
-            if (activeTab === 'books-tab') {
-                contentType = 'book';
-            } else if (activeTab === 'manga-tab') {
-                contentType = 'manga';
+            // Prevent multiple concurrent requests
+            if (recentSeriesLoading) {
+                console.warn('Recent series request already in progress, skipping duplicate request');
+                return;
             }
             
+            recentSeriesLoading = true;
+            
+            // Dashboard Recent Series shows all content (books and manga)
+            const contentType = 'all';
+            
+            console.log(`Loading recent series for content type: ${contentType}`);
+            
+            // Create abort controller for timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
+            
             // Fetch recent series
-            fetch(`/api/series/recent?content_type=${contentType}&limit=6`)
-                .then(response => response.json())
+            fetch(`/api/series/recent?content_type=${contentType}&limit=6`, {
+                signal: controller.signal
+            })
+                .then(response => {
+                    clearTimeout(timeoutId);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    recentSeriesLoading = false;
+                    
                     // Hide loading
                     document.getElementById('loading-series').classList.add('d-none');
                     
@@ -569,9 +567,16 @@
                     }
                 })
                 .catch(error => {
+                    recentSeriesLoading = false;
+                    clearTimeout(timeoutId);
                     console.error('Error loading recent series:', error);
                     document.getElementById('loading-series').classList.add('d-none');
                     document.getElementById('no-series').classList.remove('d-none');
+                    
+                    // Log timeout errors specifically
+                    if (error.name === 'AbortError') {
+                        console.error('Recent series request timed out after 10 seconds');
+                    }
                 });
         }
         

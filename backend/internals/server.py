@@ -63,7 +63,22 @@ class Server:
             logging.warning(f"Error running migrations (non-critical): {e}")
         
         # Register blueprints
-        from frontend.api import api_bp
+        # Try new modular API structure first (Phase 2 refactoring)
+        try:
+            from frontend.api import api_modules_bp
+            LOGGER.info("Loaded new modular API structure")
+            api_bp = None  # Don't use old api_bp
+        except ImportError:
+            LOGGER.debug("Modular API structure not available, trying legacy API")
+            try:
+                from frontend.api import api_bp
+                api_modules_bp = None
+            except ImportError:
+                LOGGER.error("Could not load either modular or legacy API")
+                api_bp = None
+                api_modules_bp = None
+        
+        # Load other API modules
         from frontend.api_metadata_fixed import metadata_api_bp
         from frontend.api_author_metadata import author_metadata_api_bp
         from frontend.api_author_search import author_search_api_bp
@@ -74,10 +89,19 @@ class Server:
         from frontend.api_rootfolders import rootfolders_api_bp
         from frontend.api_ai_providers import ai_providers_api_bp
         from frontend.api_author_enrichment import author_enrichment_api_bp
-        from frontend.ui_complete import ui_bp
+        from frontend.api_series import api_series_bp
+        from frontend.ui import ui_bp
         from frontend.image_proxy import image_proxy_bp
         
-        self.app.register_blueprint(api_bp)
+        # Register API blueprints
+        if api_bp is not None:
+            self.app.register_blueprint(api_bp)
+            LOGGER.info("Registered legacy API blueprint")
+        
+        if api_modules_bp is not None:
+            self.app.register_blueprint(api_modules_bp)
+            LOGGER.info("Registered new modular API structure")
+        
         self.app.register_blueprint(metadata_api_bp, url_prefix='/api/metadata')
         self.app.register_blueprint(author_metadata_api_bp)
         self.app.register_blueprint(author_search_api_bp)  # Use the blueprint's own URL prefix
@@ -88,6 +112,7 @@ class Server:
         self.app.register_blueprint(rootfolders_api_bp)
         self.app.register_blueprint(ai_providers_api_bp, url_prefix='/api')
         self.app.register_blueprint(author_enrichment_api_bp)
+        self.app.register_blueprint(api_series_bp)
         self.app.register_blueprint(ui_bp)
         self.app.register_blueprint(image_proxy_bp)
         

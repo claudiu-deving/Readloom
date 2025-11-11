@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+Series CRUD operations service.
+Handles create, read, update, delete operations for series.
+"""
+
+from backend.internals.db import execute_query
+from backend.features.collection import add_series_to_collection, get_default_collection
+from backend.base.helpers import create_series_folder_structure
+from backend.base.logging import LOGGER
+
+
+def create_series(data):
+    """Create a new series.
+    
+    Args:
+        data (dict): Series data.
+        
+    Returns:
+        dict: Created series data or error.
+    """
+    try:
+        # Validate required fields
+        if not data.get("title"):
+            return {"error": "Title is required"}, 400
+        
+        # Set default content type
+        content_type = (data.get("content_type") or "MANGA").upper()
+        
+        LOGGER.info(f"Creating series with content type: {content_type}")
+        
+        # Insert series
+        series_id = execute_query("""
+            INSERT INTO series (
+                title, description, author, publisher, cover_url, status, 
+                content_type, metadata_source, metadata_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            data.get("title"),
+            data.get("description"),
+            data.get("author"),
+            data.get("publisher"),
+            data.get("cover_url"),
+            data.get("status"),
+            content_type,
+            data.get("metadata_source"),
+            data.get("metadata_id")
+        ), commit=True)
+        
+        # Sync author if provided
+        try:
+            author_name = data.get("author")
+            if author_name:
+                from backend.features.authors_sync import sync_author_for_series
+                sync_author_for_series(series_id, author_name)
+        except Exception as e:
+            LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
+        
+        # Link to collection
+        try:
+            collection_id = data.get("collection_id")
+            if collection_id:
+                try:
+                    collection_id = int(collection_id)
+                except Exception:
+                    collection_id = None
+            
+            if collection_id:
+                add_series_to_collection(collection_id, series_id)
+            else:
+                # Auto-link to default collection
+                try:
+                    default_coll = get_default_collection(content_type)
+                    if default_coll and default_coll.get('id'):
+                        add_series_to_collection(default_coll['id'], series_id)
+                except Exception as e:
+                    LOGGER.warning(f"Could not auto-link series to default collection: {e}")
+        except Exception as e:
+            LOGGER.warning(f"Link to collection failed: {e}")
+        
+        # Create folder structure
+        try:
+            series_path = create_series_folder_structure(
+                series_id,
+                data.get("title"),
+                content_type,
+                collection_id=data.get("collection_id"),
+                root_folder_id=data.get("root_folder_id")
+            )
+            LOGGER.info(f"Folder structure created at: {series_path}")
+        except Exception as e:
+            LOGGER.error(f"Error creating folder structure: {e}")
+        
+        # Get created series
+        series = execute_query("""
+            SELECT 
+                id, title, description, author, publisher, cover_url, status, 
+                content_type, metadata_source, metadata_id, created_at, updated_at
+            FROM series
+            WHERE id = ?
+        """, (series_id,))
+        
+        return series[0] if series else {"error": "Failed to retrieve created series"}, 201
+    except Exception as e:
+        LOGGER.error(f"Error creating series: {e}")
+        return {"error": str(e)}, 500
+
+
+def read_series(series_id):
+    """Read a series by ID.
+    
+    Args:
+        series_id (int): Series ID.
+        
+    Returns:
+        dict: Series data or error.
+    """
+    try:
+        series = execute_query("""
+            SELECT 
+                id, title, description, author, publisher, cover_url, status, 
+                content_type, metadata_source, metadata_id, created_at, updated_at
+            FROM series
+            WHERE id = ?
+        """, (series_id,))
+        
+        if not series:
+            return {"error": "Series not found"}, 404
+        
+        return series[0], 200
+    except Exception as e:
+        LOGGER.error(f"Error reading series: {e}")
+        return {"error": str(e)}, 500
+
+
+def update_series(series_id, data):
+    """Update a series.
+    
+    Args:
+        series_id (int): Series ID.
+        data (dict): Update data.
+        
+    Returns:
+        dict: Updated series data or error.
+    """
+    try:
+        # Check if series exists
+        series = execute_query("SELECT id FROM series WHERE id = ?", (series_id,))
+        if not series:
+            return {"error": "Series not found"}, 404
+        
+        # Build update query
+        update_fields = []
+        params = []
+        
+        for field in ["title", "description", "author", "publisher", "cover_url", "status", "content_type", "metadata_source", "metadata_id", "custom_path"]:
+            if field in data:
+                update_fields.append(f"{field} = ?")
+                params.append(data[field])
+        
+        if not update_fields:
+            return {"error": "No fields to update"}, 400
+        
+        # Add updated_at and series_id
+        update_fields.append("updated_at = CURRENT_TIMESTAMP")
+        params.append(series_id)
+        
+        # Execute update
+        execute_query(f"""
+            UPDATE series
+            SET {", ".join(update_fields)}
+            WHERE id = ?
+        """, tuple(params), commit=True)
+        
+        # Get updated series
+        updated_series = execute_query("""
+            SELECT 
+                id, title, description, author, publisher, cover_url, status, 
+                content_type, metadata_source, metadata_id, created_at, updated_at
+            FROM series
+            WHERE id = ?
+        """, (series_id,))
+        
+        return updated_series[0] if updated_series else {"error": "Failed to retrieve updated series"}, 200
+    except Exception as e:
+        LOGGER.error(f"Error updating series: {e}")
+        return {"error": str(e)}, 500
+
+
+def delete_series(series_id):
+    """Delete a series.
+    
+    Args:
+        series_id (int): Series ID.
+        
+    Returns:
+        dict: Status or error.
+    """
+    try:
+        # Check if series exists
+        series = execute_query("SELECT id FROM series WHERE id = ?", (series_id,))
+        if not series:
+            return {"error": "Series not found"}, 404
+        
+        # Delete series
+        execute_query("DELETE FROM series WHERE id = ?", (series_id,), commit=True)
+        
+        return {"success": True, "message": "Series deleted successfully"}, 200
+    except Exception as e:
+        LOGGER.error(f"Error deleting series: {e}")
+        return {"error": str(e)}, 500

@@ -90,30 +90,35 @@ def get_recent_series():
         content_type = request.args.get('content_type', 'all')
         limit = request.args.get('limit', 10, type=int)
         
-        # Build the query
-        query = "SELECT s.* FROM series s"
-        params = []
+        LOGGER.debug(f"get_recent_series called with content_type={content_type}, limit={limit}")
         
-        # Add content type filter
+        # Ensure limit is reasonable
+        if limit <= 0 or limit > 100:
+            limit = 10
+        
+        # Build the query - simple and efficient
         if content_type == 'book':
-            query += " WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')"
+            query = "SELECT * FROM series WHERE UPPER(content_type) IN ('BOOK', 'NOVEL') ORDER BY id DESC LIMIT ?"
         elif content_type == 'manga':
-            query += " WHERE UPPER(s.content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')"
+            query = "SELECT * FROM series WHERE UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC') ORDER BY id DESC LIMIT ?"
+        else:
+            query = "SELECT * FROM series ORDER BY id DESC LIMIT ?"
         
-        # Add order by and limit
-        query += " ORDER BY s.created_at DESC LIMIT ?"
-        params.append(limit)
+        LOGGER.debug(f"Executing query: {query} with limit={limit}")
         
         # Execute the query
-        series = execute_query(query, params)
+        series = execute_query(query, (limit,))
+        
+        LOGGER.debug(f"Query returned {len(series) if series else 0} series")
         
         return jsonify({
             "success": True,
-            "series": series
+            "series": series if series else []
         })
     except Exception as e:
-        LOGGER.error(f"Error getting recent series: {e}")
+        LOGGER.error(f"Error getting recent series: {e}", exc_info=True)
         return jsonify({
             "success": False,
-            "message": f"Error getting recent series: {str(e)}"
+            "message": f"Error getting recent series: {str(e)}",
+            "series": []
         }), 500

@@ -113,7 +113,20 @@ def run_app():
         # LOGGER.info("Periodic task manager started")
         
         # Register blueprints
-        from frontend.api import api_bp
+        # Try new modular API structure first (Phase 2 refactoring)
+        try:
+            from frontend.api import api_modules_bp
+            LOGGER.info("Loaded new modular API structure")
+            api_bp = None
+        except ImportError:
+            LOGGER.debug("Modular API structure not available, trying legacy API")
+            try:
+                from frontend.api import api_bp
+                api_modules_bp = None
+            except ImportError:
+                LOGGER.error("Could not load either modular or legacy API")
+                api_bp = None
+                api_modules_bp = None
         from frontend.api_metadata_fixed import metadata_api_bp
         from frontend.api_author_metadata import author_metadata_api_bp
         from frontend.api_author_search import author_search_api_bp
@@ -132,7 +145,15 @@ def run_app():
         from frontend.ui_complete import ui_bp
         from frontend.image_proxy import image_proxy_bp
         
-        app.register_blueprint(api_bp)
+        # Register API blueprints
+        if api_bp is not None:
+            app.register_blueprint(api_bp)
+            LOGGER.info("Registered legacy API blueprint")
+        
+        if api_modules_bp is not None:
+            app.register_blueprint(api_modules_bp)
+            LOGGER.info("Registered new modular API structure")
+        
         app.register_blueprint(metadata_api_bp, url_prefix='/api/metadata')
         app.register_blueprint(author_metadata_api_bp)
         app.register_blueprint(author_search_api_bp)

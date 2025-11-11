@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+Books UI routes.
+Handles book-related pages and views.
+"""
+
+from flask import Blueprint, render_template, abort
+from backend.base.logging import LOGGER
+from backend.internals.db import execute_query
+from backend.features.content_service_factory import ContentType, get_content_service
+from frontend.middleware import setup_required
+
+# Create routes blueprint
+books_routes = Blueprint('books_routes', __name__)
+
+
+def get_book_collections():
+    """Get book collections."""
+    try:
+        collections = execute_query("""
+            SELECT c.*, COUNT(sc.series_id) as book_count
+            FROM collections c
+            LEFT JOIN series_collections sc ON c.id = sc.collection_id
+            LEFT JOIN series s ON sc.series_id = s.id AND UPPER(s.content_type) IN ('BOOK', 'NOVEL')
+            WHERE UPPER(c.content_type) IN ('BOOK', 'NOVEL')
+            GROUP BY c.id
+            ORDER BY c.name
+        """)
+        return collections
+    except Exception as e:
+        LOGGER.error(f"Error getting book collections: {e}")
+        return []
+
+
+def get_popular_authors(limit=5):
+    """Get popular authors."""
+    try:
+        authors = execute_query("""
+            SELECT a.*, COUNT(ab.series_id) as book_count
+            FROM authors a
+            LEFT JOIN author_books ab ON a.id = ab.author_id
+            GROUP BY a.id
+            ORDER BY book_count DESC
+            LIMIT ?
+        """, (limit,))
+        return authors
+    except Exception as e:
+        LOGGER.error(f"Error getting popular authors: {e}")
+        return []
+
+
+def get_recent_books(limit=6):
+    """Get recent books."""
+    try:
+        books = execute_query("""
+            SELECT s.*
+            FROM series s
+            WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')
+            ORDER BY s.created_at DESC
+            LIMIT ?
+        """, (limit,))
+        return books
+    except Exception as e:
+        LOGGER.error(f"Error getting recent books: {e}")
+        return []
+
+
+@books_routes.route('/books')
+@setup_required
+def books_home():
+    """Books home page."""
+    book_collections = get_book_collections()
+    popular_authors = get_popular_authors(5)
+    recent_books = get_recent_books(6)
+    
+    return render_template(
+        'books/home.html',
+        book_collections=book_collections,
+        popular_authors=popular_authors,
+        recent_books=recent_books
+    )
+
+
+@books_routes.route('/books/search')
+@setup_required
+def books_search():
+    """Book search page."""
+    return render_template('books/search.html')
+
+
+@books_routes.route('/books/authors')
+def authors_view():
+    """Authors list page."""
+    authors = execute_query("""
+        SELECT a.*, COUNT(ba.book_id) as book_count
+        FROM authors a
+        LEFT JOIN book_authors ba ON a.id = ba.author_id
+        GROUP BY a.id
+        ORDER BY a.name
+    """)
+    
+    return render_template('books/authors.html', authors=authors)
+
+
+@books_routes.route('/books/authors/<int:author_id>')
+def author_view(author_id):
+    """Author detail page."""
+    book_service = get_content_service(ContentType.BOOK)
+    author = book_service.get_author_details(author_id)
+    
+    if "error" in author:
+        abort(404)
+    
+    books = book_service.get_books_by_author(author_id)
+    
+    return render_template('books/author.html', author=author, books=books)
+
+
+@books_routes.route('/books/<int:book_id>')
+@setup_required
+def book_view(book_id):
+    """Book detail page."""
+    book = execute_query("SELECT * FROM series WHERE id = ? AND content_type = 'BOOK'", (book_id,))
+    
+    if not book:
+        abort(404)
+    
+    book = book[0]
+    
+    # Get author
+    author = execute_query("""
+        SELECT a.* FROM authors a
+        JOIN author_books ab ON a.id = ab.author_id
+        WHERE ab.series_id = ?
+    """, (book_id,))
+    
+    author = author[0] if author else None
+    
+    # Get collection
+    collection = execute_query("""
+        SELECT c.* FROM collections c
+        JOIN series_collections sc ON c.id = sc.collection_id
+        WHERE sc.series_id = ?
+    """, (book_id,))
+    
+    collection = collection[0] if collection else None
+    
+    # Get e-book files
+    from backend.features.ebook_files import get_ebook_files_for_series
+    ebook_files = get_ebook_files_for_series(book_id)
+    
+    # Get all book collections for the edit form
+    book_collections = get_book_collections()
+    
+    return render_template(
+        'books/book.html',
+        book=book,
+        author=author,
+        collection=collection,
+        ebook_files=ebook_files,
+        book_collections=book_collections
+    )

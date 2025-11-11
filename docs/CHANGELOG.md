@@ -105,6 +105,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Calendar functionality issues
 - Dashboard infinite loading with recent series
 
+## [0.2.0-1] - 2025-11-11
+
+### Fixed
+- **Dashboard Recent Series Loading Loop** (Critical):
+  - Fixed infinite loading spinner in Recent Series section
+  - Root cause #1: API blueprint `api_series_bp` was not registered with Flask app
+  - Root cause #2: Dashboard was looking for non-existent tabs (`#contentTypeTabs`)
+  - Registered `api_series_bp` blueprint in `backend/internals/server.py`
+  - Removed tab-based filtering logic from dashboard
+  - Dashboard Recent Series now always shows all content (books and manga)
+  - Simplified query to use efficient `ORDER BY id DESC` instead of complex COALESCE
+  - Added request deduplication to prevent concurrent requests
+  - Added 10-second timeout protection for API requests
+  - Better error handling and logging for debugging
+  - Proper cleanup of timeout handlers
+  
+- **Recent Series API Endpoint** (`/api/series/recent`):
+  - Simplified query to use `ORDER BY id DESC` for better performance
+  - Removed complex COALESCE logic that could cause query hangs
+  - Added limit validation (0 < limit ≤ 100)
+  - Improved error responses with empty series array
+  - Enhanced debug logging for troubleshooting
+  - Prevents database locks from blocking the UI
+  
+- **Dashboard JavaScript**:
+  - Removed tab event listener that was looking for non-existent tabs
+  - Fixed `loadRecentSeries()` to always use `content_type='all'`
+  - Moved `recentSeriesLoading` variable to global scope (outside DOMContentLoaded)
+  - Fixed "lexical declaration before initialization" error
+  - Added request guard to prevent multiple concurrent requests
+  - Implemented AbortController for request timeout
+  - Better error handling with specific timeout detection
+  - Improved console logging for debugging
+  - Proper state management with `recentSeriesLoading` flag
+
+### Changed
+- Recent series query now uses simple `ORDER BY id DESC` for faster, more reliable results
+- Dashboard Recent Series now always displays all content (books and manga)
+- Dashboard now shows "No series" message instead of infinite loading on errors
+- Enhanced logging in API endpoint for better debugging
+- Simplified query logic reduces database load and prevents hangs
+- Removed unnecessary tab filtering from dashboard
+
+### Technical Details
+- **Files Modified**:
+  - `backend/internals/server.py` - Registered missing `api_series_bp` blueprint
+  - `frontend/api_series.py` - Simplified query for better performance
+  - `frontend/templates/dashboard.html` - Removed tab logic, fixed content type to 'all'
+  
+- **Root Cause Analysis**:
+  - Primary: `api_series_bp` blueprint was created but never registered with Flask app
+  - This meant `/api/series/recent` endpoint was never accessible
+  - Secondary: Dashboard was trying to read from `#contentTypeTabs` which doesn't exist
+  - This caused `activeTab` to be null, returning early without loading data
+  - The loading spinner would never disappear
+  
+- **Improvements**:
+  - Request timeout: 10 seconds
+  - Prevents database query hangs from blocking UI
+  - Better error visibility for users
+  - Improved debugging with enhanced logging
+  - Faster query execution with simpler SQL
+  - Consistent behavior: Recent Series always shows all content
+
 ## [0.2.0] - 2025-11-11
 
 ### Added
