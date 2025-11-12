@@ -135,7 +135,7 @@ function displayCollections(collections) {
 $(document).on('show.bs.modal', '#linkRootFolderModal', function () {
     if (!window.selectedCollectionId) {
         // If no collection selected, prevent opening
-        alert('Please view a collection first (click the eye icon).');
+        showError('Please view a collection first (click the eye icon).');
         $('#linkRootFolderModal').modal('hide');
         return;
     }
@@ -162,7 +162,7 @@ $(document).on('show.bs.modal', '#linkRootFolderModal', function () {
             });
         }
     }).fail(function() {
-        alert('Failed to load root folders.');
+        showError('Failed to load root folders.');
     });
 });
 
@@ -170,7 +170,7 @@ $(document).on('show.bs.modal', '#linkRootFolderModal', function () {
 $(document).on('click', '#confirmLinkRootFolderBtn', function () {
     const rootFolderId = $('#selectRootFolder').val();
     if (!window.selectedCollectionId || !rootFolderId) {
-        alert('Please select a root folder.');
+        showError('Please select a root folder.');
         return;
     }
 
@@ -185,13 +185,13 @@ $(document).on('click', '#confirmLinkRootFolderBtn', function () {
             if (response.success) {
                 $('#linkRootFolderModal').modal('hide');
                 loadCollectionRootFolders(window.selectedCollectionId);
-                alert('Root folder linked to collection successfully');
+                showSuccess('Root folder linked to collection successfully');
             } else {
-                alert('Failed to link root folder: ' + (response.error || 'Unknown error'));
+                showError('Failed to link root folder: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
-            alert('Failed to link root folder: ' + error);
+            showError('Failed to link root folder: ' + error);
         },
         complete: function() {
             btn.prop('disabled', false).text(original);
@@ -459,7 +459,7 @@ function saveCollection() {
     const contentType = $('#collectionContentType').val();
     
     if (!name) {
-        alert('Collection name is required');
+        showError('Collection name is required');
         return;
     }
     
@@ -492,15 +492,15 @@ function saveCollection() {
                 loadCollections();
                 
                 // Show success message
-                alert('Collection created successfully');
+                showSuccess('Collection created successfully');
             } else {
                 console.error('Error creating collection:', response);
-                alert('Failed to create collection: ' + (response.error || 'Unknown error'));
+                showError('Failed to create collection: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error creating collection:', error);
-            alert('Failed to create collection: ' + error);
+            showError('Failed to create collection: ' + error);
         },
         complete: function() {
             // Reset button
@@ -535,7 +535,7 @@ function updateCollection() {
     const contentType = $('#editCollectionContentType').val();
     
     if (!name) {
-        alert('Collection name is required');
+        showError('Collection name is required');
         return;
     }
     
@@ -563,15 +563,15 @@ function updateCollection() {
                 loadCollections();
                 
                 // Show success message
-                alert('Collection updated successfully');
+                showSuccess('Collection updated successfully');
             } else {
                 console.error('Error updating collection:', response);
-                alert('Failed to update collection: ' + (response.error || 'Unknown error'));
+                showError('Failed to update collection: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error updating collection:', error);
-            alert('Failed to update collection: ' + error);
+            showError('Failed to update collection: ' + error);
         },
         complete: function() {
             // Reset button
@@ -603,15 +603,15 @@ function deleteCollection(id) {
                 loadCollections();
                 
                 // Show success message
-                alert('Collection deleted successfully');
+                showSuccess('Collection deleted successfully');
             } else {
                 console.error('Error deleting collection:', response);
-                alert('Failed to delete collection: ' + (response.error || 'Unknown error'));
+                showError('Failed to delete collection: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error deleting collection:', error);
-            alert('Failed to delete collection: ' + error);
+            showError('Failed to delete collection: ' + error);
         }
     });
 }
@@ -625,7 +625,7 @@ function saveRootFolder() {
     const contentType = $('#rootFolderContentType').val();
     
     if (!name || !path) {
-        alert('Root folder name and path are required');
+        showError('Root folder name and path are required');
         return;
     }
     
@@ -657,15 +657,15 @@ function saveRootFolder() {
                 loadRootFolders();
                 
                 // Show success message
-                alert('Root folder created successfully');
+                showSuccess('Root folder created successfully');
             } else {
                 console.error('Error creating root folder:', response);
-                alert('Failed to create root folder: ' + (response.error || 'Unknown error'));
+                showError('Failed to create root folder: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error creating root folder:', error);
-            alert('Failed to create root folder: ' + error);
+            showError('Failed to create root folder: ' + error);
         },
         complete: function() {
             // Reset button
@@ -698,7 +698,7 @@ function updateRootFolder() {
     const contentType = $('#editRootFolderContentType').val();
     
     if (!name || !path) {
-        alert('Root folder name and path are required');
+        showError('Root folder name and path are required');
         return;
     }
     
@@ -725,15 +725,15 @@ function updateRootFolder() {
                 loadRootFolders();
                 
                 // Show success message
-                alert('Root folder updated successfully');
+                showSuccess('Root folder updated successfully');
             } else {
                 console.error('Error updating root folder:', response);
-                alert('Failed to update root folder: ' + (response.error || 'Unknown error'));
+                showError('Failed to update root folder: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error updating root folder:', error);
-            alert('Failed to update root folder: ' + error);
+            showError('Failed to update root folder: ' + error);
         },
         complete: function() {
             // Reset button
@@ -765,15 +765,15 @@ function deleteRootFolder(id) {
                 loadRootFolders();
                 
                 // Show success message
-                alert('Root folder deleted successfully');
+                showSuccess('Root folder deleted successfully');
             } else {
                 console.error('Error deleting root folder:', response);
-                alert('Failed to delete root folder: ' + (response.error || 'Unknown error'));
+                showError('Failed to delete root folder: ' + (response.error || 'Unknown error'));
             }
         },
         error: function(xhr, status, error) {
             console.error('Error deleting root folder:', error);
-            alert('Failed to delete root folder: ' + error);
+            showError('Failed to delete root folder: ' + error);
         }
     });
 }

@@ -29,8 +29,9 @@ class NotificationManager {
      * @param {string} type - Type: 'success', 'error', 'warning', 'info'
      * @param {number} duration - Duration in ms (0 = no auto-dismiss)
      * @param {function} onClose - Callback when notification closes
+     * @param {boolean} showTimer - Whether to show the timer (default: true for non-confirmation notifications)
      */
-    show(message, type = 'info', duration = 5000, onClose = null) {
+    show(message, type = 'info', duration = 5000, onClose = null, showTimer = true) {
         const notification = document.createElement('div');
         const id = `notification-${Date.now()}-${Math.random()}`;
         notification.id = id;
@@ -44,8 +45,8 @@ class NotificationManager {
             info: 'fas fa-info-circle'
         };
 
-        // Calculate timer display
-        const timerDuration = duration > 0 ? Math.ceil(duration / 1000) : 0;
+        // Calculate timer display (only show if showTimer is true and duration > 0)
+        const timerDuration = (showTimer && duration > 0) ? Math.ceil(duration / 1000) : 0;
 
         notification.innerHTML = `
             <div class="notification-content">
@@ -277,9 +278,16 @@ function showConfirm(message, onConfirm, onCancel) {
     return notificationManager.confirm(message, onConfirm, onCancel);
 }
 
+/**
+ * Show a popup notification without timer (confirmation boxes)
+ */
+function showPopup(message, type = 'info', onClose = null) {
+    return notificationManager.show(message, type, 0, onClose, false);
+}
+
 // Override browser alert, confirm, and prompt
 window.alert = function(message) {
-    showInfo(message, 0); // No auto-dismiss for alerts
+    showPopup(message, 'info'); // Popup without timer
 };
 
 window.confirm = function(message) {
@@ -294,6 +302,7 @@ if (typeof module !== 'undefined' && module.exports) {
         showError,
         showWarning,
         showInfo,
-        showConfirm
+        showConfirm,
+        showPopup
     };
 }

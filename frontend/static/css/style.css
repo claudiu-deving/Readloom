@@ -131,22 +131,20 @@
     border-color: #373b3e !important;
 }
 
-/* Extended Cover Image Heights */
+/* Extended Cover Image Heights - Only for author/book/manga cards */
 .manga-cover,
 .series-cover,
 .book-cover,
-.author-cover,
-.card-img-top {
+.author-cover {
     height: 320px !important;
     object-fit: cover;
 }
 
-/* Extended Card Heights */
+/* Extended Card Heights - Only for specific card types */
 .recent-series-card,
 .recent-book-card,
 .recent-author-card,
-.search-result-card,
-.card {
+.search-result-card {
     min-height: 450px !important;
 }
 

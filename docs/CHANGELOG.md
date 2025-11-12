@@ -50,17 +50,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improved settings organization and accessibility
 
 ### Fixed
-
-- **Notification Auto-Dismiss Not Working** (UX):
-  - Fixed notifications staying pinned until manually closed
-  - Standardized all notification durations to 5 seconds
-  - Removed duplicate notifications.js script tag in base template
-  - Ensured timer countdown displays correctly on all notifications
-  - All notifications now auto-dismiss after 5-second countdown
-
 - **Minor bugs in various UI components**
 - **Calendar functionality issues**
 - **Dashboard infinite loading with recent series**
+
+## [0.2.2] - 2025-11-12
+
+### Fixed
+
+- **Notification System Improvements** (UX):
+  - Fixed missing timers on info/success/warning notifications
+  - Added `showTimer` parameter to NotificationManager.show() method
+  - Timers now display on all non-confirmation notifications (success, error, warning, info)
+  - Confirmation dialogs remain without timers (manual dismiss only)
+  - Added new `showPopup()` helper function for notifications without timers
+  - Updated all collection and root folder notifications to use proper notification functions
+  - Replaced all `alert()` calls in collections_manager.js with notification functions
+  - Success notifications display with 3-second timer
+  - Error notifications display with 5-second timer
+  - Info notifications display with 4-second timer
+
+- **UI Layout Issues**:
+  - Fixed card layout affecting all divs/containers app-wide
+  - Scoped card height styling to only author, book, and manga cards
+  - Removed generic `.card` and `.card-img-top` selectors from extended height CSS rules
+  - Dashboard, library, notifications, and settings sections now display with correct heights
 
 ## [0.2.1] - 2025-11-11
 
