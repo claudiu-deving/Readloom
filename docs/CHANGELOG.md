@@ -49,27 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Moved Collection Manager to Settings tab
   - Improved settings organization and accessibility
 
-- **Library Items Table**:
-  - Created unified Library Items view displaying both books and manga volumes
-  - Implemented table layout with columns: Title, Author, Description, Tags, Volumes, Value, Owned, Action
-  - Added filtering by content type, ownership status, and format
-  - Implemented resizable columns for Title and Author
-  - Added responsive design with dark mode support
-  - Integrated statistics cards (Total Series, Volumes, Owned, Value)
-
 ### Fixed
 - **Minor bugs in various UI components**
 - **Calendar functionality issues**
 - **Dashboard infinite loading with recent series**
-- **Series Details Route (404 Error)**:
-  - Fixed missing `/series/<id>` route that was causing 404 errors when accessing series details from Library Items
-  - Added backward compatibility route that redirects to appropriate book or manga detail page
-  - Implemented `series_detail()` route to handle generic series lookups
-  - Implemented `manga_series_view()` route for manga/comic series display
-- **Book Library Empty State**:
-  - Fixed Book Library page showing empty state when books existed in database
-  - Ensured `recent_books` variable is properly passed to template
-  - Verified book collections and popular authors data loading
 
 ## [0.2.2] - 2025-11-12
 
@@ -81,6 +64,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Maintains full functionality for managing collections and root folders
   - Removed Collections Manager from sidebar navigation
   - Cleaner UI with all management tools in one place
+
+- **Library Items Table**:
+  - Created unified Library Items view displaying both books and manga volumes
+  - Implemented table layout with columns: Title, Author, Description, Tags, Volumes, Value, Owned, Action
+  - Added filtering by content type, ownership status, and format
+  - Implemented resizable columns for Title and Author
+  - Added responsive design with dark mode support
+  - Integrated statistics cards (Total Series, Volumes, Owned, Value)
+  - Optimized column widths for better visual balance
 
 ### Fixed
 
@@ -106,6 +98,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Scoped card height styling to only author, book, and manga cards
   - Removed generic `.card` and `.card-img-top` selectors from extended height CSS rules
   - Dashboard, library, notifications, and settings sections now display with correct heights
+
+- **Series Details Route (404 Error)**:
+  - Fixed missing `/series/<id>` route that was causing 404 errors when accessing series details from Library Items
+  - Added backward compatibility route that redirects to appropriate book or manga detail page
+  - Implemented `series_detail()` route to handle generic series lookups
+  - Implemented `manga_series_view()` route for manga/comic series display
+
+- **Book Library Empty State**:
+  - Fixed Book Library page showing empty state when books existed in database
+  - Ensured `recent_books` variable is properly passed to template
+  - Verified book collections and popular authors data loading
 
 ## [0.2.1] - 2025-11-11
 
