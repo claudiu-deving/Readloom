@@ -195,6 +195,39 @@ def setup_db() -> None:
                     LOGGER.info("custom_path column already exists; skipping add")
                 else:
                     raise
+        
+        # Add isbn if missing
+        if 'isbn' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN isbn TEXT", commit=True)
+                LOGGER.info("Added isbn column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("isbn column already exists; skipping add")
+                else:
+                    raise
+        
+        # Add published_date if missing
+        if 'published_date' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN published_date TEXT", commit=True)
+                LOGGER.info("Added published_date column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("published_date column already exists; skipping add")
+                else:
+                    raise
+        
+        # Add subjects if missing
+        if 'subjects' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN subjects TEXT", commit=True)
+                LOGGER.info("Added subjects column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("subjects column already exists; skipping add")
+                else:
+                    raise
     except Exception as e:
         LOGGER.error(f"Error checking/adding columns to series table: {e}")
         import traceback

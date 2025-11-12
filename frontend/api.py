@@ -894,9 +894,12 @@ def delete_series(series_id: int):
     """
     try:
         # Check if series exists
-        series = execute_query("SELECT id FROM series WHERE id = ?", (series_id,))
+        series = execute_query("SELECT id, title FROM series WHERE id = ?", (series_id,))
         if not series:
             return jsonify({"error": "Series not found"}), 404
+        
+        series_title = series[0]['title']
+        LOGGER.info(f"Deleting series {series_id}: {series_title} from database (README.txt will be preserved)")
         
         # Get authors linked to this series before deletion
         authors = execute_query("""
@@ -906,7 +909,10 @@ def delete_series(series_id: int):
         author_ids = [a['author_id'] for a in authors] if authors else []
         
         # Delete the series (cascade will delete volumes, chapters, and events)
+        # NOTE: The series folder and README.txt file are NOT deleted - only the database entry
         execute_query("DELETE FROM series WHERE id = ?", (series_id,), commit=True)
+        
+        LOGGER.info(f"Series {series_id} deleted from database. Folder and README.txt preserved for manual recovery.")
         
         # Clean up orphaned authors (authors with no books)
         try:
@@ -916,7 +922,7 @@ def delete_series(series_id: int):
         except Exception as e:
             LOGGER.warning(f"Failed to cleanup orphaned authors: {e}")
         
-        return jsonify({"message": "Series deleted successfully"})
+        return jsonify({"message": "Series deleted successfully. Folder and README.txt file preserved."})
     
     except Exception as e:
         LOGGER.error(f"Error deleting series {series_id}: {e}")

@@ -7,42 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- **Books Library Enhancements**:
-  - Added download ebook functionality to book details
-  - Added search for books button functionality
-  - Set OpenLibrary as default metadata provider (instead of GoogleBooks)
-  - Auto-add books to library with prices from Amazon
-  - Split Book and Manga library into collection view when multiple collections present
-
-- **Calendar & Releases**:
-  - Added upcoming releases section for books
-  - Rechecked and fixed calendar functionality
-
-- **Dashboard Improvements**:
-  - Added button functionality to Manga Series stat card
-  - Added button functionality to Books stat card
-  - Added button functionality to Authors stat card
-
-- **Series Management**:
-  - Rethink series detection: use AI to identify book series vs manga series
-  - Keep manga series detection as-is
-  - Improved series categorization logic
-
-- **Logging & Debugging**:
-  - Added download logs button to settings
-  - Fixed log level configuration
-  - Better log level management
-
-- **Content Management**:
-  - Added manga downloader functionality
-  - Added book downloader functionality
-  - Added file converter utility
-  - Added CBZ creator for creating comic book archives
-
-- **Settings Tab Reorganization**:
-  - Moved Collection Manager to Settings tab
-  - Improved settings organization and accessibility
+## [0.2.3] - 2025-11-13
 
 ### Added
 - **README.txt Update Utility** (Maintenance Tool):
@@ -111,6 +76,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - No manual update needed - changes propagate automatically
   - Graceful error handling - sync failures don't block series updates
 
+- **Import README Metadata When Scanning Folders** (Enhancement):
+  - When scanning folders for series, README.txt metadata is now imported into the database
+  - All metadata fields are extracted: description, author, publisher, ISBN, cover_url, published_date, subjects
+  - Both `discover_and_create_series()` and `_process_series_directory()` now populate full metadata
+  - Prevents "no description" and "no cover" issues when importing from existing folder structures
+  - Metadata from README takes precedence over defaults during import
+  - Imported series now have complete metadata without requiring enrichment
+
 - **Extended Metadata Storage During Import** (Enhancement):
   - When importing series, now stores all available metadata from provider:
     - ISBN (from GoogleBooks, OpenLibrary, etc.)
@@ -139,6 +112,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Descriptions are non-blocking - import completes even if AI enrichment fails
 
 ### Fixed
+- **Fix: Convert Subjects List to String for Database Storage** (Bug Fix):
+  - Fixed error "type 'list' is not supported" when inserting subjects metadata
+  - Subjects are parsed as a list from README but SQLite requires a string
+  - Now converts list to comma-separated string before database insertion
+  - Applied to both `_process_series_directory()` and `discover_and_create_series()` functions
+  - Allows subjects metadata to be properly stored and retrieved from database
+
+- **Ensure Extended Metadata Columns Exist on Startup** (Enhancement):
+  - Extended metadata columns (isbn, published_date, subjects) are now created in `db.py` during setup
+  - Runs on every app startup to ensure database schema is up-to-date
+  - Handles both fresh database creation and existing databases
+  - Uses same pattern as other column additions (content_type, custom_path)
+  - No need for defensive code in import functions - schema is guaranteed to exist
+  - Columns are added with proper error handling for duplicate column scenarios
+
+- **Fix: Author Folders Not Being Processed During Discovery** (Bug Fix):
+  - Fixed issue where author folders were being skipped before checking for book subdirectories
+  - Now checks for author folder structure FIRST before skipping
+  - Author folders with book subdirectories are now properly detected and processed
+  - Each book in the author folder is imported with its README metadata
+  - Fixes imports for folder structures like: `Y:\eBooks\Books\Ana Huang\Twisted Hate\README.txt`
+
+- **Enhanced Logging for Series Discovery** (Enhancement):
+  - Added detailed logging to track series discovery process
+  - Logs show which root folders are being scanned
+  - Logs show why series are being skipped (missing README or metadata)
+  - Helps troubleshoot import issues by showing metadata parsing results
+  - Improved visibility into the series discovery workflow
+
+- **Skip Books Without README.txt During Import** (Enhancement):
+  - Books/series folders without README.txt files are now skipped during import
+  - Only series with valid README.txt containing metadata_id and metadata_source are imported
+  - Prevents orphaned folders from being added to the database
+  - Ensures all imported series have proper metadata
+  - Applied to all three import paths:
+    - `_process_series_directory()` - direct series creation
+    - `discover_and_create_series()` - folder discovery
+    - Main scan loop - book root folder processing
+  - Improves data quality by requiring README files for import
+
+- **Skip Provider Enrichment When README Has Complete Metadata** (Enhancement):
+  - When importing series from folders with README.txt files, metadata is now imported directly into database
+  - If README contains description, author, and cover_url, provider enrichment is skipped
+  - Eliminates unnecessary API calls to external metadata providers (GoogleBooks, OpenLibrary, etc.)
+  - Faster import process - no waiting for provider responses
+  - README metadata takes priority over provider defaults
+  - All three import paths now check for complete README metadata before enriching:
+    - `_process_series_directory()` - direct series creation
+    - `discover_and_create_series()` - folder discovery
+    - Main scan loop - e-book file processing
+
+- **Fix: E-book Files Not Being Added After Fresh Scan** (Bug Fix):
+  - Fixed issue where newly discovered series were not being processed for e-book files
+  - After `discover_and_create_series()` creates new series, they are now properly added to processing queue
+  - Added proper handling for books in direct book root folders (not just author/series structures)
+  - Added fallback logic to find series by metadata_id, title, and case-insensitive title match
+  - Improved logging to track series discovery and file processing
+  - Ensures all newly created series are scanned for e-book files in the same operation
+
+- **Preserve README.txt Files When Deleting Series** (Enhancement):
+  - When a series is deleted from the app, the folder and README.txt file are now preserved
+  - Only the database entry is deleted, not the physical files
+  - Allows manual recovery of series data if accidentally deleted
+  - Prevents accidental loss of metadata and e-book files
+  - Useful for keeping historical records and backup data
+  - Updated both delete endpoints to preserve files and log the action
+
 - **README.txt Not Being Updated with New Metadata** (Bug Fix):
   - Fixed issue where existing README.txt files were not being updated with new metadata
   - `ensure_readme_file()` was returning early if README existed instead of updating it

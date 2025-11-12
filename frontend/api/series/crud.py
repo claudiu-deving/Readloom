@@ -287,14 +287,20 @@ def delete_series(series_id):
     """
     try:
         # Check if series exists
-        series = execute_query("SELECT id FROM series WHERE id = ?", (series_id,))
+        series = execute_query("SELECT id, title FROM series WHERE id = ?", (series_id,))
         if not series:
             return {"error": "Series not found"}, 404
         
-        # Delete series
+        series_title = series[0]['title']
+        LOGGER.info(f"Deleting series {series_id}: {series_title} from database (README.txt will be preserved)")
+        
+        # Delete series from database only
+        # NOTE: The series folder and README.txt file are NOT deleted - only the database entry
         execute_query("DELETE FROM series WHERE id = ?", (series_id,), commit=True)
         
-        return {"success": True, "message": "Series deleted successfully"}, 200
+        LOGGER.info(f"Series {series_id} deleted from database. Folder and README.txt preserved for manual recovery.")
+        
+        return {"success": True, "message": "Series deleted successfully. Folder and README.txt file preserved."}, 200
     except Exception as e:
         LOGGER.error(f"Error deleting series: {e}")
         return {"error": str(e)}, 500
