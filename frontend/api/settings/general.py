@@ -18,7 +18,8 @@ def get_all_settings():
     """
     try:
         settings = Settings().get_settings()
-        return settings.__dict__ if settings else {}, 200
+        # Convert NamedTuple to dict using _asdict() method
+        return settings._asdict() if settings else {}, 200
     except Exception as e:
         LOGGER.error(f"Error getting settings: {e}")
         return {"error": str(e)}, 500

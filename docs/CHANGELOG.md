@@ -56,7 +56,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.2] - 2025-11-12
 
+### Added
+
+- **Collections Manager in Settings Tab**:
+  - Moved Collections Manager from standalone page to Settings tab
+  - Integrated as "Collections" tab alongside General, Calendar, Logging, and Integrations
+  - Maintains full functionality for managing collections and root folders
+  - Removed Collections Manager from sidebar navigation
+  - Cleaner UI with all management tools in one place
+
 ### Fixed
+
+- **Settings Loading Error**:
+  - Fixed "Settings object has no attribute __dict__" error
+  - Changed from `__dict__` to `_asdict()` for NamedTuple serialization
+  - Settings now load correctly from API
 
 - **Notification System Improvements** (UX):
   - Fixed missing timers on info/success/warning notifications
