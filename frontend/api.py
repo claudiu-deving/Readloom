@@ -487,12 +487,16 @@ def add_series():
             
         LOGGER.info(f"Adding series with content type: {content_type}")
         
+        # Prepare genres/subjects as comma-separated string
+        genres = data.get("genres", [])
+        subjects_str = ",".join(genres) if isinstance(genres, list) else genres
+        
         # Insert the series
         series_id = execute_query("""
         INSERT INTO series (
             title, description, author, publisher, cover_url, status, 
-            content_type, metadata_source, metadata_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            content_type, metadata_source, metadata_id, isbn, published_date, subjects
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data.get("title"),
             data.get("description"),
@@ -502,7 +506,10 @@ def add_series():
             data.get("status"),
             content_type,
             data.get("metadata_source"),
-            data.get("metadata_id")
+            data.get("metadata_id"),
+            data.get("isbn", ""),
+            data.get("published_date", ""),
+            subjects_str
         ), commit=True)
         
         # Automatically sync author if provided
@@ -583,12 +590,25 @@ def add_series():
                         import traceback
                         LOGGER.error(traceback.format_exc())
             
+            # Prepare metadata dict with all available fields
+            metadata_dict = {
+                'metadata_source': series_data.get('metadata_source'),
+                'metadata_id': series_data.get('metadata_id'),
+                'author': series_data.get('author'),
+                'publisher': series_data.get('publisher'),
+                'isbn': series_data.get('isbn', ''),
+                'published_date': series_data.get('published_date', ''),
+                'subjects': series_data.get('subjects'),
+                'cover_url': series_data.get('cover_url')
+            }
+            
             series_path = create_series_folder_structure(
                 series_data['id'],
                 series_data['title'],
                 series_data['content_type'],
                 collection_id=data.get('collection_id'),
-                root_folder_id=data.get('root_folder_id')
+                root_folder_id=data.get('root_folder_id'),
+                metadata=metadata_dict
             )
             
             LOGGER.info(f"Folder structure created at: {series_path}")
@@ -676,6 +696,13 @@ def update_series(series_id: int):
             except Exception as e:
                 LOGGER.error(f"Error updating folder structure: {e}")
                 # Continue even if folder update fails
+        
+        # Sync README.txt with updated metadata
+        try:
+            from backend.features.readme_sync import sync_series_to_readme
+            sync_series_to_readme(series_id)
+        except Exception as e:
+            LOGGER.warning(f"Failed to sync README for series {series_id}: {e}")
         
         return jsonify({"series": updated_series[0]})
     
@@ -1702,25 +1729,39 @@ def add_to_collection_api():
         # Ensure folder structure is created for the series
         if item_type == "SERIES":
             try:
-                # Get series details
+                # Get series details with all metadata
                 series_details = execute_query(
-                    "SELECT title, content_type FROM series WHERE id = ?", 
+                    "SELECT title, content_type, metadata_source, metadata_id, author, publisher, isbn, published_date, subjects, cover_url FROM series WHERE id = ?", 
                     (series_id,)
                 )
                 
                 if series_details:
-                    LOGGER.info(f"Creating folder structure for series added to collection: {series_details[0]['title']} (ID: {series_id})")
+                    series_data = series_details[0]
+                    LOGGER.info(f"Creating folder structure for series added to collection: {series_data['title']} (ID: {series_id})")
                     
                     # Import necessary modules
                     from backend.base.helpers import create_series_folder_structure
                     from pathlib import Path
                     import os
                     
-                    # Create folder structure
+                    # Prepare metadata dict with all available fields
+                    metadata_dict = {
+                        'metadata_source': series_data.get('metadata_source'),
+                        'metadata_id': series_data.get('metadata_id'),
+                        'author': series_data.get('author'),
+                        'publisher': series_data.get('publisher'),
+                        'isbn': series_data.get('isbn', ''),
+                        'published_date': series_data.get('published_date', ''),
+                        'subjects': series_data.get('subjects'),
+                        'cover_url': series_data.get('cover_url')
+                    }
+                    
+                    # Create folder structure with metadata
                     series_path = create_series_folder_structure(
                         series_id,
-                        series_details[0]['title'],
-                        series_details[0]['content_type']
+                        series_data['title'],
+                        series_data['content_type'],
+                        metadata=metadata_dict
                     )
                     
                     LOGGER.info(f"Folder structure created at: {series_path}")

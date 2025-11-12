@@ -44,7 +44,127 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Moved Collection Manager to Settings tab
   - Improved settings organization and accessibility
 
+### Added
+- **README.txt Update Utility** (Maintenance Tool):
+  - Created `update_readme_files.py` script to update all existing README.txt files
+  - Added `/api/readme/update-all` endpoint for updating README files via web interface
+  - Automatically finds all README.txt files in root folders
+  - Fetches ALL metadata from series database and writes to README files
+  - Updates README files with comprehensive fields:
+    - **Core**: Series, ID, Type, Provider, MetadataID
+    - **Metadata**: Author, Publisher, ISBN, PublishedDate, CoverURL, Subjects
+    - **Status**: Status, Description
+    - **System**: CustomPath, Created, Updated
+  - Preserves existing Created timestamps during update
+  - Truncates long descriptions (>500 chars) with ellipsis
+  - Provides detailed statistics about update operation
+  - Can be run from command line or triggered via API endpoint
+
+- **Extended Series Metadata Storage** (Database Enhancement):
+  - Added three new columns to series table: `isbn`, `published_date`, `subjects`
+  - ISBN: Stores ISBN number for books (TEXT field)
+  - PublishedDate: Stores publication date (TEXT field, flexible format)
+  - Subjects: Stores comma-separated list of subjects/tags (TEXT field)
+  - Created migration `0018_add_extended_series_metadata.py` for proper schema management
+  - All new fields are optional and automatically added via migration system
+  - README.txt files now include these fields when updated
+  - Metadata parsing reads and parses these fields from README files
+  - Subjects are stored as comma-separated values and parsed into lists
+
+### Changed
+- **Enhanced README.txt Structure** (Metadata Organization):
+  - Standardized README.txt format for all series (Manga, Books, Comics)
+  - New README.txt structure includes:
+    - **Core Fields**: Series, ID, Type, Provider, MetadataID
+    - **Metadata Fields**: Author, Publisher, ISBN, Genres, CoverURL
+    - **Timestamp**: Created date in YYYY-MM-DD HH:MM:SS format
+  - Updated `ensure_readme_file()` to accept and write author, publisher, ISBN, genres, and cover URL
+  - Updated `read_metadata_from_readme()` to parse all new fields including cover URL
+  - Genres are stored as comma-separated values and parsed back into lists
+  - ISBN field supports empty values for non-book content
+  - Cover URL stored for reference and re-import scenarios
+  - Enables better metadata organization and future filtering/searching capabilities
+
+- **Book Import Metadata Provider** (Enhancement):
+  - Changed default metadata provider for book imports to use provider specified in README.txt
+  - When importing a book, the system now checks for existing README.txt files in book folders
+  - If README.txt contains "Provider: <ProviderName>", that provider is used instead of the UI-selected provider
+  - This allows books to be re-imported with their original metadata provider (e.g., OpenLibrary, GoogleBooks)
+  - Enables consistent metadata retrieval for books already in the collection
+
+- **Series Metadata Population from README.txt** (Bug Fix):
+  - Fixed issue where imported books/manga showed no cover, author description, or other metadata
+  - When a series is imported, the system now reads the README.txt file and updates series with stored metadata
+  - Cover URL from README.txt is now properly applied to the series record
+  - Enables recovery of metadata for self-edited or previously imported content
+  - Metadata from README.txt takes precedence over provider defaults for cover images
+
+- **Auto-Update README.txt on Series Modification** (Enhancement):
+  - Created new `readme_sync.py` module for automatic README synchronization
+  - When series metadata is updated, README.txt is automatically synced with new values
+  - Works for all metadata fields: cover_url, description, author, publisher, ISBN, genres, etc.
+  - Integrated into series update endpoints in both `api.py` and `crud.py`
+  - Fetches and properly converts genres and subjects strings to lists
+  - Improved folder finding logic to handle both direct and author/series folder structures
+  - Added debug logging to help troubleshoot folder discovery issues
+  - Ensures README.txt always reflects current database state
+  - No manual update needed - changes propagate automatically
+  - Graceful error handling - sync failures don't block series updates
+
+- **Extended Metadata Storage During Import** (Enhancement):
+  - When importing series, now stores all available metadata from provider:
+    - ISBN (from GoogleBooks, OpenLibrary, etc.)
+    - Published Date (publication date from provider)
+    - Subjects/Genres (categories/tags from provider)
+  - Metadata providers (GoogleBooks, OpenLibrary) already fetch these fields
+  - Genres/categories converted to comma-separated subjects for storage
+  - All metadata automatically written to README.txt files
+  - Enables complete metadata preservation for re-import scenarios
+
+- **Comprehensive README.txt Creation for Search Results** (Enhancement):
+  - When adding books/manga from search results, now creates comprehensive README.txt with all metadata
+  - README.txt includes: ISBN, Published Date, Subjects, Cover URL, Author, Publisher, etc.
+  - Same metadata model used for both import and search-based additions
+  - Metadata passed directly to folder creation to ensure all fields are written
+  - Folder structure creation now accepts optional metadata parameter
+  - Ensures consistent metadata storage regardless of import method
+  - Enables complete metadata recovery for re-import scenarios
+
+- **AI-Generated Descriptions for Series** (Enhancement):
+  - When importing series without descriptions, system now uses AI provider to generate descriptions
+  - Automatically generates 2-3 sentence descriptions based on title and author
+  - Requires configured AI provider (Groq, Google Generative AI, or OpenAI)
+  - Eliminates "No description available" messages on series cards
+  - Created `enrich_descriptions.py` utility to add descriptions to existing series
+  - Descriptions are non-blocking - import completes even if AI enrichment fails
+
 ### Fixed
+- **README.txt Not Being Updated with New Metadata** (Bug Fix):
+  - Fixed issue where existing README.txt files were not being updated with new metadata
+  - `ensure_readme_file()` was returning early if README existed instead of updating it
+  - Now always creates or updates README.txt with current metadata
+  - Ensures comprehensive metadata is written to all README files
+  - Fixed `api.py` in multiple places to fetch and pass all metadata when creating folder structure
+  - Updated `add_series()` endpoint to store ISBN, published_date, subjects in database
+  - Updated both `add_series()` and collection add endpoints to pass metadata to folder creation
+  - Fixed `api_enhanced_book_import.py` to use `ensure_readme_file()` instead of manual README creation
+  - Replaced hardcoded README creation with comprehensive metadata function call
+  - Added description field to README.txt metadata
+  - Added 2 blank paragraphs between metadata and footer for better formatting
+  - Moved "This folder is managed by Readloom" message to after metadata section
+  - Metadata now properly passed through entire chain: database → folder creation → README.txt
+  - Fixes issue where old README format persisted after adding series from search or library
+
+- **Orphaned Authors Not Being Deleted** (Bug Fix):
+  - Fixed issue where authors remained in database after all their books/manga were removed
+  - Added automatic author cleanup when removing collection items
+  - Authors with no associated books/manga are now automatically deleted
+  - Cleanup triggered when:
+    - A collection item (book/manga) is removed from collection
+    - A series is deleted from the app
+  - Uses existing `cleanup_author_if_orphaned()` function for consistency
+  - Prevents accumulation of orphaned author entries in the database
+
 - **Minor bugs in various UI components**
 - **Calendar functionality issues**
 - **Dashboard infinite loading with recent series**

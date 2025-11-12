@@ -244,6 +244,47 @@ def api_import_manga(provider, manga_id):
         content_type = data.get('content_type')
         root_folder_id = data.get('root_folder_id')
         
+        # For books, check if there's a README.txt file with provider information
+        if content_type and content_type.upper() == "BOOK":
+            try:
+                from pathlib import Path
+                from backend.base.helpers import get_safe_folder_name
+                from backend.internals.db import execute_query
+                
+                # Try to find existing series folder with README.txt
+                root_folders = execute_query("""
+                    SELECT DISTINCT path FROM root_folders WHERE content_type = 'BOOK'
+                """)
+                
+                if root_folders:
+                    # Get book details to find the title
+                    from backend.features.metadata_service import get_manga_details
+                    book_details = get_manga_details(manga_id, provider)
+                    
+                    if book_details and "title" in book_details:
+                        safe_title = get_safe_folder_name(book_details["title"])
+                        
+                        # Check each root folder for existing README.txt
+                        for root_folder in root_folders:
+                            series_dir = Path(root_folder['path']) / safe_title
+                            readme_path = series_dir / "README.txt"
+                            
+                            if readme_path.exists():
+                                try:
+                                    with open(readme_path, 'r') as f:
+                                        for line in f:
+                                            line = line.strip()
+                                            if line.startswith('Provider:'):
+                                                readme_provider = line.split(':', 1)[1].strip()
+                                                if readme_provider:
+                                                    LOGGER.info(f"Using provider from README.txt: {readme_provider} (instead of {provider})")
+                                                    provider = readme_provider
+                                                    break
+                                except Exception as e:
+                                    LOGGER.warning(f"Error reading README.txt: {e}")
+            except Exception as e:
+                LOGGER.warning(f"Error checking README.txt for provider: {e}")
+        
         # Use content-specific service if content_type is provided
         if content_type:
             from backend.features.content_service_factory import get_content_service

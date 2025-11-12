@@ -209,21 +209,32 @@ def import_book_with_author_folder(provider, book_id):
             except Exception as e:
                 LOGGER.warning(f"Failed to create author relationship: {e}")
         
-        # Create README file in the book folder
+        # Create comprehensive README file in the book folder using ensure_readme_file
         try:
-            readme_path = book_folder_path / "README.txt"
-            if not readme_path.exists():
-                book_title = book_data.get('title', 'Unknown Book')
-                metadata_id = book_data.get('id', '')
-                with open(readme_path, 'w') as f:
-                    f.write(f"Book: {book_title}\n")
-                    f.write(f"Author: {author_name}\n")
-                    f.write(f"Provider: {provider}\n")
-                    if metadata_id:
-                        f.write(f"MetadataID: {metadata_id}\n")
-                    f.write(f"Type: BOOK\n")
-                    f.write(f"\nThis folder is managed by Readloom.\n")
-                LOGGER.info(f"Created README file in: {readme_path}")
+            from backend.base.helpers import ensure_readme_file
+            
+            # Prepare genres/subjects as comma-separated string
+            genres = book_data.get("genres", [])
+            subjects_str = ",".join(genres) if isinstance(genres, list) else genres
+            
+            # Use ensure_readme_file to create comprehensive README with all metadata
+            ensure_readme_file(
+                book_folder_path,
+                book_data.get('title', 'Unknown Book'),
+                series_id,
+                'BOOK',
+                metadata_source=provider,
+                metadata_id=book_data.get('id', ''),
+                author=book_data.get('author', ''),
+                publisher=book_data.get('publisher', ''),
+                isbn=book_data.get('isbn', ''),
+                genres=genres,
+                cover_url=book_data.get('cover_url', ''),
+                published_date=book_data.get('published_date', ''),
+                subjects=genres,  # Use genres as subjects
+                description=book_data.get('description', '')
+            )
+            LOGGER.info(f"Created comprehensive README file in: {book_folder_path}")
         except Exception as e:
             LOGGER.warning(f"Failed to create README file: {e}")
         

@@ -56,12 +56,16 @@ def create_series(data):
             LOGGER.warning(f"Series '{data.get('title')}' ({content_type}) already exists with ID {existing_series[0]['id']}")
             return existing_series[0], 200  # Return existing series instead of creating duplicate
         
+        # Prepare genres/subjects as comma-separated string
+        genres = data.get("genres", [])
+        subjects_str = ",".join(genres) if isinstance(genres, list) else genres
+        
         # Insert series
         series_id = execute_query("""
             INSERT INTO series (
                 title, description, author, publisher, cover_url, status, 
-                content_type, metadata_source, metadata_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                content_type, metadata_source, metadata_id, isbn, published_date, subjects
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data.get("title"),
             data.get("description"),
@@ -71,7 +75,10 @@ def create_series(data):
             data.get("status"),
             content_type,
             data.get("metadata_source"),
-            data.get("metadata_id")
+            data.get("metadata_id"),
+            data.get("isbn", ""),
+            data.get("published_date", ""),
+            subjects_str
         ), commit=True)
         
         # Sync author if provided
@@ -105,14 +112,27 @@ def create_series(data):
         except Exception as e:
             LOGGER.warning(f"Link to collection failed: {e}")
         
-        # Create folder structure
+        # Create folder structure with all metadata
         try:
+            # Prepare metadata dict to pass to folder creation
+            metadata_dict = {
+                'metadata_source': data.get("metadata_source"),
+                'metadata_id': data.get("metadata_id"),
+                'author': data.get("author"),
+                'publisher': data.get("publisher"),
+                'isbn': data.get("isbn", ""),
+                'published_date': data.get("published_date", ""),
+                'subjects': subjects_str,  # Already prepared as comma-separated string
+                'cover_url': data.get("cover_url")
+            }
+            
             series_path = create_series_folder_structure(
                 series_id,
                 data.get("title"),
                 content_type,
                 collection_id=data.get("collection_id"),
-                root_folder_id=data.get("root_folder_id")
+                root_folder_id=data.get("root_folder_id"),
+                metadata=metadata_dict
             )
             LOGGER.info(f"Folder structure created at: {series_path}")
         except Exception as e:
@@ -242,6 +262,13 @@ def update_series(series_id, data):
             FROM series
             WHERE id = ?
         """, (series_id,))
+        
+        # Sync README.txt with updated metadata
+        try:
+            from backend.features.readme_sync import sync_series_to_readme
+            sync_series_to_readme(series_id)
+        except Exception as e:
+            LOGGER.warning(f"Failed to sync README for series {series_id}: {e}")
         
         return updated_series[0] if updated_series else {"error": "Failed to retrieve updated series"}, 200
     except Exception as e:

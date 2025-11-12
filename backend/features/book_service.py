@@ -87,6 +87,66 @@ class BookService(ContentServiceBase):
             self.logger.error(f"Error getting book details: {e}")
             return {"error": str(e)}
     
+    def get_provider_from_readme(self, series_id: int) -> Optional[str]:
+        """Get the metadata provider from a series' README.txt file.
+        
+        Args:
+            series_id: The series ID.
+            
+        Returns:
+            The provider name if found in README.txt, None otherwise.
+        """
+        try:
+            # Get series folder path
+            series_info = execute_query("""
+                SELECT id FROM series WHERE id = ?
+            """, (series_id,))
+            
+            if not series_info:
+                return None
+            
+            # Try to find the series folder
+            from backend.base.helpers import get_root_folder_path, get_safe_folder_name
+            
+            series_title = execute_query("""
+                SELECT title FROM series WHERE id = ?
+            """, (series_id,))
+            
+            if not series_title:
+                return None
+            
+            safe_title = get_safe_folder_name(series_title[0]['title'])
+            
+            # Check all root folders for this series
+            root_folders = execute_query("""
+                SELECT DISTINCT rf.path FROM root_folders rf
+                WHERE rf.content_type = 'BOOK'
+            """)
+            
+            if not root_folders:
+                return None
+            
+            for root_folder in root_folders:
+                series_dir = Path(root_folder['path']) / safe_title
+                readme_path = series_dir / "README.txt"
+                
+                if readme_path.exists():
+                    try:
+                        with open(readme_path, 'r') as f:
+                            for line in f:
+                                line = line.strip()
+                                if line.startswith('Provider:'):
+                                    provider = line.split(':', 1)[1].strip()
+                                    self.logger.info(f"Found provider in README.txt: {provider}")
+                                    return provider
+                    except Exception as e:
+                        self.logger.warning(f"Error reading README.txt: {e}")
+            
+            return None
+        except Exception as e:
+            self.logger.warning(f"Error getting provider from README: {e}")
+            return None
+    
     def import_to_collection(self, content_id: str, provider: str, 
                             collection_id: Optional[int] = None,
                             content_type: Optional[str] = None,

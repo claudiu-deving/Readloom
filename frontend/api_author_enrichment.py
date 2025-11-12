@@ -318,3 +318,166 @@ def check_incomplete_authors():
     except Exception as e:
         LOGGER.error(f"Error checking incomplete authors: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+@author_enrichment_api_bp.route('/readme/update-all', methods=['POST'])
+def update_all_readme_files():
+    """
+    Update all existing README.txt files with new metadata fields.
+    
+    This endpoint will:
+    1. Find all README.txt files in root folders
+    2. Read existing metadata
+    3. Fetch missing metadata from series database
+    4. Update README.txt with new fields (cover_url, author, publisher, isbn, genres)
+    
+    Returns:
+        Response: Statistics about the update operation
+    """
+    try:
+        from pathlib import Path
+        from backend.base.helpers import read_metadata_from_readme
+        from backend.internals.settings import Settings
+        from datetime import datetime
+        
+        LOGGER.info("Starting README.txt update process...")
+        
+        stats = {
+            "readme_files_found": 0,
+            "readme_files_updated": 0,
+            "errors": 0
+        }
+        
+        # Get root folders from settings
+        settings = Settings().get_settings()
+        root_folders = settings.root_folders
+        
+        if not root_folders:
+            return jsonify({
+                "success": False,
+                "message": "No root folders configured",
+                "stats": stats
+            }), 400
+        
+        # Find all README.txt files
+        readme_files = []
+        for root_folder in root_folders:
+            root_path = Path(root_folder['path'])
+            if root_path.exists():
+                for readme_path in root_path.rglob('README.txt'):
+                    readme_files.append(readme_path)
+        
+        stats["readme_files_found"] = len(readme_files)
+        LOGGER.info(f"Found {len(readme_files)} README.txt files")
+        
+        if not readme_files:
+            return jsonify({
+                "success": True,
+                "message": "No README.txt files found",
+                "stats": stats
+            })
+        
+        # Update each README.txt file
+        for readme_path in readme_files:
+            try:
+                series_dir = readme_path.parent
+                readme_metadata = read_metadata_from_readme(series_dir)
+                
+                # Get series data from database
+                series_id = readme_metadata.get('series_id')
+                if not series_id:
+                    series_title = readme_metadata.get('title')
+                    if series_title:
+                        series_result = execute_query(
+                            "SELECT id, title, author, publisher, cover_url, metadata_source, metadata_id, content_type FROM series WHERE title = ? LIMIT 1",
+                            (series_title,)
+                        )
+                        if not series_result:
+                            LOGGER.warning(f"Series not found for README: {readme_path}")
+                            continue
+                        series_data = series_result[0]
+                    else:
+                        LOGGER.warning(f"No series title in README: {readme_path}")
+                        continue
+                else:
+                    series_result = execute_query(
+                        "SELECT id, title, author, publisher, cover_url, metadata_source, metadata_id, content_type FROM series WHERE id = ?",
+                        (series_id,)
+                    )
+                    if not series_result:
+                        LOGGER.warning(f"Series not found for ID {series_id}: {readme_path}")
+                        continue
+                    series_data = series_result[0]
+                
+                # Build new README content
+                lines = []
+                
+                # Read existing content to preserve Created timestamp
+                existing_created = None
+                try:
+                    with open(readme_path, 'r') as f:
+                        for line in f:
+                            if line.startswith('Created:'):
+                                existing_created = line.split(':', 1)[1].strip()
+                                break
+                except Exception:
+                    pass
+                
+                # Required fields
+                lines.append(f"Series: {series_data.get('title', 'Unknown')}")
+                lines.append(f"ID: {series_data.get('id', '')}")
+                lines.append(f"Type: {series_data.get('content_type', 'MANGA')}")
+                
+                # Provider information
+                if series_data.get('metadata_source'):
+                    lines.append(f"Provider: {series_data['metadata_source']}")
+                if series_data.get('metadata_id'):
+                    lines.append(f"MetadataID: {series_data['metadata_id']}")
+                
+                # Optional metadata fields
+                if series_data.get('author') and series_data['author'] != 'Unknown':
+                    lines.append(f"Author: {series_data['author']}")
+                if series_data.get('publisher') and series_data['publisher'] != 'Unknown':
+                    lines.append(f"Publisher: {series_data['publisher']}")
+                if series_data.get('cover_url'):
+                    lines.append(f"CoverURL: {series_data['cover_url']}")
+                
+                # Preserve existing Created timestamp
+                if existing_created:
+                    lines.append(f"Created: {existing_created}")
+                else:
+                    lines.append(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+                
+                # Add footer
+                lines.append("")
+                lines.append("This folder is managed by Readloom. Place your e-book files here.")
+                
+                # Write updated README
+                new_content = '\n'.join(lines)
+                with open(readme_path, 'w') as f:
+                    f.write(new_content)
+                
+                stats["readme_files_updated"] += 1
+                LOGGER.info(f"Updated README.txt: {readme_path}")
+            
+            except Exception as e:
+                LOGGER.error(f"Error updating README.txt {readme_path}: {e}")
+                stats["errors"] += 1
+        
+        LOGGER.info(f"README.txt update complete: {stats}")
+        
+        return jsonify({
+            "success": True,
+            "message": f"Updated {stats['readme_files_updated']} README.txt file(s)",
+            "stats": stats
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error in update_all_readme_files: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return jsonify({
+            "success": False,
+            "error": str(e),
+            "message": "Failed to update README.txt files"
+        }), 500

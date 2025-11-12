@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+README.txt synchronization module.
+Automatically updates README.txt files when series metadata changes.
+"""
+
+from pathlib import Path
+from typing import Optional
+
+from backend.base.logging import LOGGER
+from backend.base.helpers import ensure_readme_file, get_safe_folder_name
+from backend.internals.db import execute_query
+from backend.internals.settings import Settings
+
+
+def sync_series_to_readme(series_id: int) -> bool:
+    """
+    Sync series metadata to README.txt file.
+    
+    This function:
+    1. Fetches series metadata from database
+    2. Finds the series folder in root folders
+    3. Updates the README.txt file with current metadata
+    
+    Args:
+        series_id (int): The series ID to sync
+        
+    Returns:
+        bool: True if README was updated, False otherwise
+    """
+    try:
+        # Fetch series metadata from database
+        series_data = execute_query(
+            """SELECT 
+                id, title, description, author, publisher, cover_url, status, 
+                content_type, metadata_source, metadata_id, isbn, published_date, subjects
+            FROM series WHERE id = ?""",
+            (series_id,)
+        )
+        
+        if not series_data:
+            LOGGER.warning(f"Series {series_id} not found in database")
+            return False
+        
+        series = series_data[0]
+        
+        # Get settings to access root folders
+        settings = Settings().get_settings()
+        if not settings.root_folders:
+            LOGGER.warning(f"No root folders configured, cannot sync README for series {series_id}")
+            return False
+        
+        # Find the series folder
+        safe_title = get_safe_folder_name(series['title'])
+        series_dir = None
+        
+        LOGGER.debug(f"Looking for series folder: {safe_title}")
+        
+        for root_folder in settings.root_folders:
+            root_path = Path(root_folder['path'])
+            LOGGER.debug(f"Checking root folder: {root_path}")
+            
+            # Check direct child
+            potential_dir = root_path / safe_title
+            if potential_dir.exists():
+                series_dir = potential_dir
+                LOGGER.debug(f"Found series folder at: {series_dir}")
+                break
+            
+            # Also check for author/series structure (for books with author folders)
+            for author_dir in root_path.iterdir():
+                if author_dir.is_dir():
+                    potential_dir = author_dir / safe_title
+                    if potential_dir.exists():
+                        series_dir = potential_dir
+                        LOGGER.debug(f"Found series folder in author structure at: {series_dir}")
+                        break
+            
+            if series_dir:
+                break
+        
+        if not series_dir:
+            LOGGER.warning(f"Series folder not found for {series['title']} (ID: {series_id}) - searched in {len(settings.root_folders)} root folders")
+            return False
+        
+        # Convert subjects string to list if needed
+        # Subjects are stored as comma-separated string and used as both subjects and genres
+        subjects_list = None
+        if series.get('subjects'):
+            subjects_list = [s.strip() for s in series['subjects'].split(',')] if isinstance(series['subjects'], str) else series['subjects']
+        
+        # Update README.txt with current metadata
+        ensure_readme_file(
+            series_dir,
+            series['title'],
+            series['id'],
+            series['content_type'],
+            metadata_source=series.get('metadata_source'),
+            metadata_id=series.get('metadata_id'),
+            author=series.get('author'),
+            publisher=series.get('publisher'),
+            isbn=series.get('isbn'),
+            genres=subjects_list,  # Use subjects as genres
+            cover_url=series.get('cover_url'),
+            published_date=series.get('published_date'),
+            subjects=subjects_list,  # Use subjects for both
+            description=series.get('description')
+        )
+        
+        LOGGER.info(f"Synced README.txt for series {series_id}: {series['title']}")
+        return True
+        
+    except Exception as e:
+        LOGGER.error(f"Error syncing README for series {series_id}: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return False

@@ -210,14 +210,31 @@ def remove_from_collection(item_id: int) -> bool:
         bool: True if successful, False otherwise.
     """
     try:
-        # Check if item exists
-        item = execute_query("SELECT id FROM collection_items WHERE id = ?", (item_id,))
+        # Check if item exists and get the series_id
+        item = execute_query("SELECT series_id FROM collection_items WHERE id = ?", (item_id,))
         
         if not item:
             return False
         
+        series_id = item[0]['series_id']
+        
+        # Get authors linked to this series before deletion
+        authors = execute_query("""
+            SELECT DISTINCT author_id FROM author_books WHERE series_id = ?
+        """, (series_id,))
+        
+        author_ids = [a['author_id'] for a in authors] if authors else []
+        
         # Delete the item
         execute_query("DELETE FROM collection_items WHERE id = ?", (item_id,), commit=True)
+        
+        # Clean up orphaned authors (authors with no books)
+        try:
+            from backend.features.author_cleanup import cleanup_author_if_orphaned
+            for author_id in author_ids:
+                cleanup_author_if_orphaned(author_id)
+        except Exception as e:
+            LOGGER.warning(f"Failed to cleanup orphaned authors: {e}")
         
         # Update collection stats
         update_collection_stats()

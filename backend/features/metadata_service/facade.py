@@ -357,11 +357,17 @@ def import_manga_to_collection(
             # Get a direct connection to execute the insert and get the last row ID
             conn = get_db_connection()
             cursor = conn.cursor()
+            
+            # Prepare genres/subjects as comma-separated string
+            genres = manga_details.get("genres", [])
+            subjects_str = ",".join(genres) if isinstance(genres, list) else genres
+            
             cursor.execute(
                 """
                 INSERT INTO series (
-                    title, description, author, publisher, cover_url, status, content_type, metadata_source, metadata_id
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    title, description, author, publisher, cover_url, status, content_type, metadata_source, metadata_id,
+                    isbn, published_date, subjects
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     manga_details.get("title", "Unknown"),
@@ -372,7 +378,10 @@ def import_manga_to_collection(
                     manga_details.get("status", "ONGOING"),
                     manga_details.get("content_type", inferred_type),
                     provider,
-                    manga_id
+                    manga_id,
+                    manga_details.get("isbn", ""),
+                    manga_details.get("published_date", ""),
+                    subjects_str
                 )
             )
             conn.commit()
@@ -671,6 +680,65 @@ def import_manga_to_collection(
                     author_data = author_result[0]
             except Exception as e:
                 LOGGER.debug(f"Could not fetch author details: {e}")
+        
+        # Try to read metadata from README.txt if it exists and update series with stored metadata
+        try:
+            from pathlib import Path
+            from backend.base.helpers import read_metadata_from_readme, get_safe_folder_name
+            from backend.internals.settings import Settings
+            
+            safe_title = get_safe_folder_name(manga_details.get('title', 'Unknown'))
+            settings = Settings().get_settings()
+            root_folders = settings.root_folders
+            
+            if root_folders:
+                for root_folder in root_folders:
+                    root_path = Path(root_folder['path'])
+                    series_dir = root_path / safe_title
+                    
+                    if series_dir.exists():
+                        readme_metadata = read_metadata_from_readme(series_dir)
+                        
+                        if readme_metadata and readme_metadata.get('cover_url'):
+                            # Update series with cover_url from README
+                            execute_query("""
+                                UPDATE series SET cover_url = ? WHERE id = ?
+                            """, (readme_metadata['cover_url'], series_id), commit=True)
+                            LOGGER.info(f"Updated series {series_id} with cover URL from README.txt")
+                        
+                        break
+        except Exception as e:
+            LOGGER.debug(f"Could not read metadata from README.txt: {e}")
+        
+        # If description is empty, try to fetch from AI provider
+        current_series = execute_query("SELECT description FROM series WHERE id = ?", (series_id,))
+        if current_series and not current_series[0].get('description'):
+            try:
+                LOGGER.info(f"Series {series_id} has no description, attempting to fetch from AI...")
+                from backend.features.ai_providers import get_ai_provider_manager
+                
+                manager = get_ai_provider_manager()
+                provider_instance = manager.get_primary_provider()
+                
+                if provider_instance and provider_instance.is_available():
+                    title = manga_details.get('title', 'Unknown')
+                    author = manga_details.get('author', '')
+                    
+                    prompt = f"""Provide a brief, engaging description (2-3 sentences) for the book:
+Title: {title}
+Author: {author}
+
+Return ONLY the description, no other text."""
+                    
+                    description_text = provider_instance.chat(prompt)
+                    
+                    if description_text and description_text.strip():
+                        execute_query("""
+                            UPDATE series SET description = ? WHERE id = ?
+                        """, (description_text.strip(), series_id), commit=True)
+                        LOGGER.info(f"Added AI-generated description for series {series_id}")
+            except Exception as e:
+                LOGGER.debug(f"Could not fetch description from AI: {e}")
         
         return {
             "success": True,

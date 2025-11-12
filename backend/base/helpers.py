@@ -6,7 +6,7 @@ import sys
 import shutil
 from datetime import datetime
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Optional, Tuple, Union, Dict, Any
 
 
 def check_min_python_version(major: int, minor: int) -> bool:
@@ -241,16 +241,28 @@ def get_safe_folder_name(name: str) -> str:
     return safe_name
 
 
-def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, content_type: str, metadata_source: str = None, metadata_id: str = None) -> bool:
+def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, content_type: str, 
+                       metadata_source: str = None, metadata_id: str = None,
+                       author: str = None, publisher: str = None, isbn: str = None, 
+                       genres: list = None, cover_url: str = None, published_date: str = None,
+                       subjects: list = None, description: str = None) -> bool:
     """Ensure a README file exists in the series directory.
 
     Args:
         series_dir (Path): The series directory.
         series_title (str): The series title.
         series_id (int): The series ID.
-        content_type (str): The content type.
+        content_type (str): The content type (MANGA, BOOK, COMIC).
         metadata_source (str, optional): The metadata source (e.g., 'AniList'). Defaults to None.
         metadata_id (str, optional): The metadata ID from the source. Defaults to None.
+        author (str, optional): The author name. Defaults to None.
+        publisher (str, optional): The publisher name. Defaults to None.
+        isbn (str, optional): The ISBN number (for books). Defaults to None.
+        genres (list, optional): List of genres. Defaults to None.
+        cover_url (str, optional): The cover image URL. Defaults to None.
+        published_date (str, optional): The publication date. Defaults to None.
+        subjects (list, optional): List of subjects/tags. Defaults to None.
+        description (str, optional): The series/book description. Defaults to None.
 
     Returns:
         bool: True if the README file exists or was created, False otherwise.
@@ -261,10 +273,6 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
     readme_path = series_dir / "README.txt"
     # Log only the directory name to avoid Unicode encoding issues
     LOGGER.info(f"Ensuring README file exists in: {series_dir.name}")
-    
-    if readme_path.exists():
-        LOGGER.info(f"README file already exists in: {series_dir.name}")
-        return True
     
     try:
         # Make sure the directory exists
@@ -280,18 +288,50 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
                 LOGGER.error(traceback.format_exc())
                 return False
         
-        # Create the README file
+        # Create the README file with standardized format
         LOGGER.info(f"Creating README file in: {series_dir.name}")
         with open(readme_path, 'w') as f:
+            # Required fields
             f.write(f"Series: {series_title}\n")
             f.write(f"ID: {series_id}\n")
             f.write(f"Type: {content_type}\n")
+            
+            # Provider information
             if metadata_source:
-                f.write(f"MetadataSource: {metadata_source}\n")
+                f.write(f"Provider: {metadata_source}\n")
             if metadata_id:
                 f.write(f"MetadataID: {metadata_id}\n")
+            
+            # Optional metadata fields
+            if author:
+                f.write(f"Author: {author}\n")
+            if publisher:
+                f.write(f"Publisher: {publisher}\n")
+            if isbn:
+                f.write(f"ISBN: {isbn}\n")
+            if genres:
+                # Convert list to comma-separated string
+                genres_str = ",".join(genres) if isinstance(genres, list) else genres
+                f.write(f"Genres: {genres_str}\n")
+            if cover_url:
+                f.write(f"CoverURL: {cover_url}\n")
+            if published_date:
+                f.write(f"PublishedDate: {published_date}\n")
+            if subjects:
+                # Convert list to comma-separated string
+                subjects_str = ",".join(subjects) if isinstance(subjects, list) else subjects
+                f.write(f"Subjects: {subjects_str}\n")
+            if description:
+                f.write(f"Description: {description}\n")
+            
+            # Timestamp
             f.write(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-            f.write("\nThis folder is managed by Readloom. Place your e-book files here.\n")
+            
+            # Add 2 blank paragraphs for spacing
+            f.write("\n\n")
+            
+            # Footer
+            f.write("This folder is managed by Readloom. Place your e-book files here.\n")
         
         # Verify the file was created
         if readme_path.exists():
@@ -314,7 +354,8 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
         series_dir (Path): The series directory.
 
     Returns:
-        dict: Metadata dictionary with keys: metadata_source, metadata_id, series_id, title, type.
+        dict: Metadata dictionary with keys: metadata_source, metadata_id, series_id, title, type, 
+              author, publisher, isbn, genres, cover_url.
     """
     from backend.base.logging import LOGGER
     
@@ -323,7 +364,19 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
         'metadata_id': None,
         'series_id': None,
         'title': None,
-        'type': None
+        'type': None,
+        'author': None,
+        'publisher': None,
+        'isbn': None,
+        'genres': None,
+        'cover_url': None,
+        'status': None,
+        'description': None,
+        'custom_path': None,
+        'created': None,
+        'updated': None,
+        'published_date': None,
+        'subjects': None
     }
     
     readme_path = series_dir / "README.txt"
@@ -343,6 +396,7 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
                     key = key.strip()
                     value = value.strip()
                     
+                    # Provider information
                     if key == 'MetadataSource':
                         metadata['metadata_source'] = value
                     elif key == 'MetadataID':
@@ -350,6 +404,8 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
                     elif key == 'Provider':
                         # For books, "Provider" is the metadata_source
                         metadata['metadata_source'] = value
+                    
+                    # Core metadata
                     elif key == 'ID':
                         try:
                             metadata['series_id'] = int(value)
@@ -362,6 +418,34 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
                         metadata['title'] = value
                     elif key == 'Type':
                         metadata['type'] = value
+                    
+                    # Additional metadata fields
+                    elif key == 'Author':
+                        metadata['author'] = value
+                    elif key == 'Publisher':
+                        metadata['publisher'] = value
+                    elif key == 'ISBN':
+                        metadata['isbn'] = value if value else None
+                    elif key == 'Genres':
+                        # Parse comma-separated genres into list
+                        metadata['genres'] = [g.strip() for g in value.split(',')] if value else None
+                    elif key == 'CoverURL':
+                        metadata['cover_url'] = value if value else None
+                    elif key == 'Status':
+                        metadata['status'] = value
+                    elif key == 'Description':
+                        metadata['description'] = value
+                    elif key == 'CustomPath':
+                        metadata['custom_path'] = value
+                    elif key == 'Created':
+                        metadata['created'] = value
+                    elif key == 'Updated':
+                        metadata['updated'] = value
+                    elif key == 'PublishedDate':
+                        metadata['published_date'] = value
+                    elif key == 'Subjects':
+                        # Parse comma-separated subjects into list
+                        metadata['subjects'] = [s.strip() for s in value.split(',')] if value else None
         
         LOGGER.info(f"Read metadata from README: {metadata}")
         return metadata
@@ -370,7 +454,7 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
         return metadata
 
 
-def create_series_folder_structure(series_id: int, series_title: str, content_type: str, collection_id: Optional[int] = None, root_folder_id: Optional[int] = None) -> Path:
+def create_series_folder_structure(series_id: int, series_title: str, content_type: str, collection_id: Optional[int] = None, root_folder_id: Optional[int] = None, metadata: Optional[Dict[str, Any]] = None) -> Path:
     """Create folder structure for a series.
 
     Args:
@@ -479,19 +563,64 @@ def create_series_folder_structure(series_id: int, series_title: str, content_ty
         raise  # Re-raise to ensure caller knows there was an error
     
     # Create a README file with series information
-    # Fetch metadata from database if available
-    series_metadata = execute_query(
-        "SELECT metadata_source, metadata_id FROM series WHERE id = ?",
-        (series_id,)
+    # Use passed metadata if available, otherwise fetch from database
+    if metadata:
+        # Use passed metadata directly
+        metadata_source = metadata.get('metadata_source')
+        metadata_id = metadata.get('metadata_id')
+        author = metadata.get('author')
+        publisher = metadata.get('publisher')
+        isbn = metadata.get('isbn')
+        published_date = metadata.get('published_date')
+        subjects = metadata.get('subjects')
+        cover_url = metadata.get('cover_url')
+        
+        # Convert subjects string to list if needed
+        subjects_list = None
+        if subjects:
+            subjects_list = [s.strip() for s in subjects.split(',')] if isinstance(subjects, str) else subjects
+    else:
+        # Fetch all metadata from database as fallback
+        series_metadata = execute_query(
+            "SELECT metadata_source, metadata_id, author, publisher, isbn, published_date, subjects, cover_url FROM series WHERE id = ?",
+            (series_id,)
+        )
+        
+        metadata_source = None
+        metadata_id = None
+        author = None
+        publisher = None
+        isbn = None
+        published_date = None
+        subjects = None
+        cover_url = None
+        subjects_list = None
+        
+        if series_metadata:
+            metadata_source = series_metadata[0].get('metadata_source')
+            metadata_id = series_metadata[0].get('metadata_id')
+            author = series_metadata[0].get('author')
+            publisher = series_metadata[0].get('publisher')
+            isbn = series_metadata[0].get('isbn')
+            published_date = series_metadata[0].get('published_date')
+            subjects = series_metadata[0].get('subjects')
+            cover_url = series_metadata[0].get('cover_url')
+            
+            # Convert subjects string back to list if needed
+            if subjects:
+                subjects_list = [s.strip() for s in subjects.split(',')] if isinstance(subjects, str) else subjects
+    
+    ensure_readme_file(
+        series_dir, series_title, series_id, content_type, 
+        metadata_source=metadata_source, 
+        metadata_id=metadata_id,
+        author=author,
+        publisher=publisher,
+        isbn=isbn,
+        published_date=published_date,
+        subjects=subjects_list,
+        cover_url=cover_url
     )
-    
-    metadata_source = None
-    metadata_id = None
-    if series_metadata:
-        metadata_source = series_metadata[0].get('metadata_source')
-        metadata_id = series_metadata[0].get('metadata_id')
-    
-    ensure_readme_file(series_dir, series_title, series_id, content_type, metadata_source, metadata_id)
     
     return series_dir
 
