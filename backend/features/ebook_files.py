@@ -385,53 +385,195 @@ def fix_file_permissions(file_path: Path) -> bool:
         return False
 
 
-def enrich_series_metadata(series_id: int, series_title: str) -> bool:
-    """Enrich series metadata from AniList.
+def enrich_series_metadata(series_id: int, series_title: str, content_type: str = 'MANGA') -> bool:
+    """Enrich series metadata from appropriate metadata provider based on content type.
     
     Args:
         series_id (int): The series ID.
         series_title (str): The series title.
+        content_type (str): The content type (MANGA or BOOK). Defaults to MANGA.
         
     Returns:
         bool: True if metadata was found and updated, False otherwise.
     """
     try:
-        from backend.features.metadata_providers.anilist import AniListProvider
-        
-        # Create AniList provider instance
-        provider = AniListProvider()
-        
-        # Search for the manga
-        LOGGER.info(f"Searching AniList for: {series_title}")
-        results = provider.search(series_title)
-        
-        if not results:
-            LOGGER.warning(f"No results found on AniList for: {series_title}")
+        if content_type == 'MANGA':
+            from backend.features.metadata_providers.anilist import AniListProvider
+            
+            # Create AniList provider instance
+            provider = AniListProvider()
+            
+            # Search for the manga
+            LOGGER.info(f"Searching AniList for: {series_title}")
+            results = provider.search(series_title)
+            
+            if not results:
+                LOGGER.warning(f"No results found on AniList for: {series_title}")
+                return False
+            
+            # Get the first result (best match)
+            manga = results[0]
+            
+            # Extract metadata (using correct key names from AniListProvider.search response)
+            title = manga.get('title', series_title)
+            description = manga.get('description', '')
+            cover_url = manga.get('cover_url', '')
+            author = manga.get('author', 'Unknown')
+            status = manga.get('status', 'Unknown')
+            metadata_id = manga.get('id', '')  # AniList ID
+            metadata_source = 'AniList'
+            
+        elif content_type == 'BOOK':
+            from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
+            
+            # Create OpenLibrary provider instance
+            provider = OpenLibraryProvider()
+            
+            # Search for the book
+            LOGGER.info(f"Searching OpenLibrary for: {series_title}")
+            results = provider.search(series_title)
+            
+            if not results:
+                LOGGER.warning(f"No results found on OpenLibrary for: {series_title}")
+                return False
+            
+            # Get the first result (best match)
+            book_search = results[0]
+            book_id = book_search.get('id', '')
+            
+            # Get full details including description
+            if book_id:
+                book = provider.get_manga_details(book_id)
+                if not book:
+                    book = book_search  # Fall back to search result if details fetch fails
+            else:
+                book = book_search
+            
+            # Extract metadata (using correct key names from OpenLibraryProvider response)
+            title = book.get('title', series_title)
+            description = book.get('description', '')
+            cover_url = book.get('cover_url', '')
+            author = book.get('author', 'Unknown')
+            status = book.get('status', 'Unknown')
+            metadata_id = book.get('id', '')  # OpenLibrary ID
+            metadata_source = 'OpenLibrary'
+        else:
+            LOGGER.warning(f"Unknown content type: {content_type}")
             return False
         
-        # Get the first result (best match)
-        manga = results[0]
-        
-        # Extract metadata (using correct key names from AniListProvider.search response)
-        title = manga.get('title', series_title)
-        description = manga.get('description', '')
-        cover_url = manga.get('cover_url', '')
-        author = manga.get('author', 'Unknown')
-        
-        # Update series in database
+        # Update series in database with all metadata including status and metadata_id
         execute_query(
-            """UPDATE series SET description = ?, cover_url = ?, author = ?, updated_at = CURRENT_TIMESTAMP
+            """UPDATE series SET description = ?, cover_url = ?, author = ?, status = ?, metadata_source = ?, metadata_id = ?, updated_at = CURRENT_TIMESTAMP
                WHERE id = ?""",
-            (description, cover_url, author, series_id),
+            (description, cover_url, author, status, metadata_source, metadata_id, series_id),
             commit=True
         )
         
-        LOGGER.info(f"Updated metadata for series {series_id}: {title} with cover and author")
+        LOGGER.info(f"Updated metadata for series {series_id}: {title} with cover, author, status ({status}), and metadata_id={metadata_id}")
         return True
         
     except Exception as e:
         LOGGER.warning(f"Error enriching metadata for series {series_id}: {e}")
         return False
+
+
+def _process_series_directory(series_dir: Path) -> int:
+    """Process a single series directory and create it if needed.
+    
+    Args:
+        series_dir (Path): The series directory to process.
+        
+    Returns:
+        int: 1 if a new series was created, 0 otherwise.
+    """
+    from backend.base.helpers import read_metadata_from_readme
+    
+    created_count = 0
+    series_dir_name = series_dir.name
+    
+    # Read metadata from README if it exists
+    readme_metadata = read_metadata_from_readme(series_dir)
+    metadata_id = readme_metadata.get('metadata_id')
+    metadata_source = readme_metadata.get('metadata_source')
+    
+    # Check if series already exists
+    series_info = None
+    
+    # First, check by metadata_id if available (most reliable)
+    if metadata_id and metadata_source:
+        series_info = execute_query(
+            "SELECT id FROM series WHERE metadata_id = ? AND metadata_source = ?",
+            (metadata_id, metadata_source)
+        )
+        if series_info:
+            LOGGER.info(f"Series already exists with metadata_id {metadata_id}: {series_info[0]['id']}")
+            return created_count
+    
+    # If not found by metadata, try by title (exact match)
+    if not series_info:
+        series_info = execute_query(
+            "SELECT id FROM series WHERE title = ?",
+            (series_dir_name,)
+        )
+    
+    # If not found, try case-insensitive match
+    if not series_info:
+        series_info = execute_query(
+            "SELECT id FROM series WHERE LOWER(title) = LOWER(?)",
+            (series_dir_name,)
+        )
+    
+    if not series_info:
+        # Determine content type: first check README, then parent folder
+        content_type = readme_metadata.get('type')
+        if not content_type:
+            # Fall back to parent folder name
+            parent_name = series_dir.parent.name.upper()
+            if 'BOOK' in parent_name or 'NOVEL' in parent_name:
+                content_type = 'BOOK'
+            else:
+                content_type = 'MANGA'
+        else:
+            # Normalize the type from README
+            content_type = content_type.upper()
+        
+        # Create new series
+        try:
+            execute_query(
+                """INSERT INTO series (title, description, content_type, metadata_source, metadata_id, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
+                (series_dir_name, f"Auto-imported from {series_dir}", content_type, metadata_source, metadata_id),
+                commit=True
+            )
+            LOGGER.info(f"Created new series: {series_dir_name} ({content_type}) with metadata_id={metadata_id}")
+            created_count = 1
+            
+            # Get the newly created series ID - use a more specific query to avoid duplicates
+            new_series = execute_query(
+                "SELECT id FROM series WHERE title = ? AND content_type = ? ORDER BY id DESC LIMIT 1",
+                (series_dir_name, content_type)
+            )
+            
+            if new_series:
+                series_id = new_series[0]['id']
+                
+                # Add series to the appropriate collection based on content type
+                try:
+                    from backend.features.collection import add_series_to_collection, get_default_collection
+                    default_collection = get_default_collection(content_type)
+                    if default_collection and default_collection.get('id'):
+                        add_series_to_collection(default_collection['id'], series_id)
+                        LOGGER.info(f"Added series {series_id} to {content_type} collection {default_collection['id']}")
+                except Exception as e:
+                    LOGGER.warning(f"Failed to add series to collection: {e}")
+                
+                # Enrich metadata with description and other details from provider (non-blocking)
+                # Always enrich to get description, cover, author, etc.
+                enrich_series_metadata(series_id, series_dir_name, content_type)
+        except Exception as e:
+            LOGGER.error(f"Error creating new series for {series_dir_name}: {e}")
+    
+    return created_count
 
 
 def discover_and_create_series(root_path: Path) -> int:
@@ -443,6 +585,8 @@ def discover_and_create_series(root_path: Path) -> int:
     Returns:
         int: Number of new series created.
     """
+    from backend.base.helpers import read_metadata_from_readme
+    
     created_count = 0
     
     if not root_path.exists() or not root_path.is_dir():
@@ -456,11 +600,61 @@ def discover_and_create_series(root_path: Path) -> int:
         
         series_dir_name = series_dir.name
         
+        # Read metadata from README if it exists
+        readme_metadata = read_metadata_from_readme(series_dir)
+        metadata_id = readme_metadata.get('metadata_id')
+        metadata_source = readme_metadata.get('metadata_source')
+        
+        # Check if this is an author folder (has book subdirectories)
+        if not metadata_id and not metadata_source:
+            # Check if this might be an author folder by looking for book subdirectories
+            has_book_subdirs = False
+            book_subdirs = []
+            try:
+                for subdir in series_dir.iterdir():
+                    if subdir.is_dir():
+                        # Check if subdirectory has a book README
+                        sub_readme = read_metadata_from_readme(subdir)
+                        if sub_readme.get('metadata_id'):
+                            has_book_subdirs = True
+                            book_subdirs.append(subdir)
+            except Exception:
+                pass
+            
+            # If this is an author folder, process book subdirectories instead of skipping
+            if has_book_subdirs:
+                LOGGER.info(f"Detected author folder: {series_dir_name}, processing {len(book_subdirs)} book subdirectories")
+                # Process each book subdirectory directly
+                for book_dir in book_subdirs:
+                    created_count += _process_series_directory(book_dir)
+                continue
+        
         # Check if series already exists
-        series_info = execute_query(
-            "SELECT id FROM series WHERE title = ? OR LOWER(title) = LOWER(?)",
-            (series_dir_name, series_dir_name)
-        )
+        series_info = None
+        
+        # First, check by metadata_id if available (most reliable)
+        if metadata_id and metadata_source:
+            series_info = execute_query(
+                "SELECT id FROM series WHERE metadata_id = ? AND metadata_source = ?",
+                (metadata_id, metadata_source)
+            )
+            if series_info:
+                LOGGER.info(f"Series already exists with metadata_id {metadata_id}: {series_info[0]['id']}")
+                continue
+        
+        # If not found by metadata, try by title (exact match)
+        if not series_info:
+            series_info = execute_query(
+                "SELECT id FROM series WHERE title = ?",
+                (series_dir_name,)
+            )
+        
+        # If not found, try case-insensitive match
+        if not series_info:
+            series_info = execute_query(
+                "SELECT id FROM series WHERE LOWER(title) = LOWER(?)",
+                (series_dir_name,)
+            )
         
         if not series_info:
             # Determine content type based on parent folder
@@ -473,24 +667,24 @@ def discover_and_create_series(root_path: Path) -> int:
             # Create new series
             try:
                 execute_query(
-                    """INSERT INTO series (title, description, content_type, created_at, updated_at)
-                       VALUES (?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
-                    (series_dir_name, f"Auto-imported from {series_dir}", content_type),
+                    """INSERT INTO series (title, description, content_type, metadata_source, metadata_id, created_at, updated_at)
+                       VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
+                    (series_dir_name, f"Auto-imported from {series_dir}", content_type, metadata_source, metadata_id),
                     commit=True
                 )
-                LOGGER.info(f"Created new series: {series_dir_name} ({content_type})")
+                LOGGER.info(f"Created new series: {series_dir_name} ({content_type}) with metadata_id={metadata_id}")
                 
-                # Get the newly created series ID
+                # Get the newly created series ID - use a more specific query to avoid duplicates
                 new_series = execute_query(
-                    "SELECT id FROM series WHERE title = ? ORDER BY id DESC LIMIT 1",
-                    (series_dir_name,)
+                    "SELECT id FROM series WHERE title = ? AND content_type = ? ORDER BY id DESC LIMIT 1",
+                    (series_dir_name, content_type)
                 )
                 
                 if new_series:
                     series_id = new_series[0]['id']
-                    # Enrich metadata from AniList (non-blocking, if it fails we continue)
-                    if content_type == 'MANGA':
-                        enrich_series_metadata(series_id, series_dir_name)
+                    # Enrich metadata if not already enriched (non-blocking, if it fails we continue)
+                    if not metadata_id:
+                        enrich_series_metadata(series_id, series_dir_name, content_type)
                 
                 created_count += 1
             except Exception as e:
@@ -533,6 +727,18 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
             # Use all configured root folders
             root_paths = [Path(folder['path']) for folder in root_folders]
             LOGGER.info(f"Using {len(root_paths)} root folders for scanning")
+        
+        # Separate root folders by content type
+        manga_root_paths = []
+        book_root_paths = []
+        for folder in root_folders:
+            content_type = (folder.get('content_type') or 'MANGA').upper()
+            if content_type == 'MANGA':
+                manga_root_paths.append(Path(folder['path']))
+            elif content_type == 'BOOK':
+                book_root_paths.append(Path(folder['path']))
+        
+        LOGGER.info(f"Manga root folders: {len(manga_root_paths)}, Book root folders: {len(book_root_paths)}")
         
         # If scanning for a specific series, get its details
         if specific_series_id:
@@ -618,15 +824,19 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
             # Initialize series directories
             series_dirs = []
             
-            # First, discover and create any new series
+            # First, discover and create any new series (separate manga and books)
             LOGGER.info("Discovering new series folders...")
-            for root_path in root_paths:
+            for root_path in manga_root_paths:
                 created = discover_and_create_series(root_path)
                 if created > 0:
-                    LOGGER.info(f"Created {created} new series in {root_path}")
+                    LOGGER.info(f"Created {created} new manga series in {root_path}")
+            for root_path in book_root_paths:
+                created = discover_and_create_series(root_path)
+                if created > 0:
+                    LOGGER.info(f"Created {created} new book series in {root_path}")
             
-            # Process each root folder
-            for root_path in root_paths:
+            # Process each manga root folder
+            for root_path in manga_root_paths:
                 if not root_path.exists() or not root_path.is_dir():
                     LOGGER.warning(f"Root folder does not exist or is not a directory: {root_path}")
                     continue
@@ -636,16 +846,70 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                     if not series_dir.is_dir():
                         continue
                     
+                    # Check if this is an author folder by looking for book subdirectories
+                    # Author folders are identified by having subdirectories with book READMEs
+                    has_book_subdirs = False
+                    book_subdirs = []
+                    try:
+                        for subdir in series_dir.iterdir():
+                            if subdir.is_dir():
+                                sub_readme = read_metadata_from_readme(subdir)
+                                if sub_readme.get('metadata_id'):
+                                    has_book_subdirs = True
+                                    book_subdirs.append(subdir)
+                    except Exception:
+                        pass
+                    
+                    if has_book_subdirs:
+                        LOGGER.info(f"Detected author folder: {series_dir.name}, processing {len(book_subdirs)} book subdirectories")
+                        # Process each book subdirectory directly
+                        for book_dir in book_subdirs:
+                            # Try to find the series in the database
+                            book_dir_name = book_dir.name
+                            book_readme = read_metadata_from_readme(book_dir)
+                            book_metadata_id = book_readme.get('metadata_id')
+                            book_metadata_source = book_readme.get('metadata_source')
+                            
+                            book_series_info = None
+                            if book_metadata_id and book_metadata_source:
+                                book_series_info = execute_query(
+                                    "SELECT id, content_type FROM series WHERE metadata_id = ? AND metadata_source = ?",
+                                    (book_metadata_id, book_metadata_source)
+                                )
+                            
+                            if book_series_info:
+                                series_dirs.append((book_dir, book_series_info[0]['content_type'], book_series_info[0]['id']))
+                        continue
+                    
                     # Try to find the series in the database to get its content type
                     # The folder name should match the series title (with invalid chars replaced)
                     series_dir_name = series_dir.name
                     LOGGER.info(f"Looking for series with folder name: {series_dir_name}")
                     
-                    # First try exact match
-                    series_info = execute_query(
-                        "SELECT id, content_type FROM series WHERE title = ?", 
-                        (series_dir_name,)
-                    )
+                    # First, try to read metadata from README if it exists
+                    from backend.base.helpers import read_metadata_from_readme
+                    readme_metadata = read_metadata_from_readme(series_dir)
+                    metadata_id = readme_metadata.get('metadata_id')
+                    metadata_source = readme_metadata.get('metadata_source')
+                    
+                    series_info = None
+                    
+                    # If metadata is available, check by metadata_id first (most reliable)
+                    if metadata_id and metadata_source:
+                        LOGGER.info(f"Found metadata in README: {metadata_source} ID {metadata_id}")
+                        series_info = execute_query(
+                            "SELECT id, content_type FROM series WHERE metadata_id = ? AND metadata_source = ?",
+                            (metadata_id, metadata_source)
+                        )
+                        if series_info:
+                            LOGGER.info(f"Found series by metadata_id: {series_info[0]['id']}")
+                    
+                    # If not found by metadata, try exact match by title
+                    if not series_info:
+                        series_info = execute_query(
+                            "SELECT id, content_type FROM series WHERE title = ?", 
+                            (series_dir_name,)
+                        )
                     
                     # If not found, try case-insensitive match
                     if not series_info:
@@ -678,19 +942,65 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                         
                         # Ensure README file exists
                         from backend.base.helpers import ensure_readme_file
-                        # Get series title from database
+                        # Get series title and metadata from database
                         series_title_info = execute_query(
-                            "SELECT title FROM series WHERE id = ?", 
+                            "SELECT title, metadata_source, metadata_id FROM series WHERE id = ?", 
                             (series_id,)
                         )
                         if series_title_info:
                             series_title = series_title_info[0]['title']
-                            # Ensure README file exists
-                            ensure_readme_file(series_dir, series_title, series_id, content_type)
+                            metadata_source = series_title_info[0].get('metadata_source')
+                            metadata_id = series_title_info[0].get('metadata_id')
+                            # Ensure README file exists with metadata
+                            ensure_readme_file(series_dir, series_title, series_id, content_type, metadata_source, metadata_id)
                     else:
                         # If series not found in database, skip it (it should have been created by discover_and_create_series)
                         LOGGER.debug(f"Series directory not found in database: {series_dir}")
                         continue
+            
+            # Process each book root folder
+            for root_path in book_root_paths:
+                if not root_path.exists() or not root_path.is_dir():
+                    LOGGER.warning(f"Root folder does not exist or is not a directory: {root_path}")
+                    continue
+                    
+                # Get all series directories directly in the root folder (author folders for books)
+                for series_dir in root_path.iterdir():
+                    if not series_dir.is_dir():
+                        continue
+                    
+                    # Check if this is an author folder by looking for book subdirectories
+                    has_book_subdirs = False
+                    book_subdirs = []
+                    try:
+                        for subdir in series_dir.iterdir():
+                            if subdir.is_dir():
+                                sub_readme = read_metadata_from_readme(subdir)
+                                if sub_readme.get('metadata_id'):
+                                    has_book_subdirs = True
+                                    book_subdirs.append(subdir)
+                    except Exception:
+                        pass
+                    
+                    if has_book_subdirs:
+                        LOGGER.info(f"Detected author folder: {series_dir.name}, processing {len(book_subdirs)} book subdirectories")
+                        # Process each book subdirectory directly
+                        for book_dir in book_subdirs:
+                            # Try to find the series in the database
+                            book_dir_name = book_dir.name
+                            book_readme = read_metadata_from_readme(book_dir)
+                            book_metadata_id = book_readme.get('metadata_id')
+                            book_metadata_source = book_readme.get('metadata_source')
+                            
+                            book_series_info = None
+                            if book_metadata_id and book_metadata_source:
+                                book_series_info = execute_query(
+                                    "SELECT id, content_type FROM series WHERE metadata_id = ? AND metadata_source = ?",
+                                    (book_metadata_id, book_metadata_source)
+                                )
+                            
+                            if book_series_info:
+                                series_dirs.append((book_dir, book_series_info[0]['content_type'], book_series_info[0]['id']))
         
         # Define supported file extensions
         supported_extensions = {
@@ -715,9 +1025,23 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                 stats['errors'] += 1
                 continue
             
-            # Get series title from database
-            series_title_info = execute_query("SELECT title FROM series WHERE id = ?", (series_id,))
+            # Get series title and metadata from database
+            series_title_info = execute_query("SELECT title, metadata_source, metadata_id, author, cover_url, description FROM series WHERE id = ?", (series_id,))
             series_title = series_title_info[0]['title'] if series_title_info else series_dir.name
+            
+            # Enrich metadata if not already enriched (for MANGA and BOOK content types)
+            if series_title_info and content_type in ('MANGA', 'BOOK'):
+                metadata_source = series_title_info[0].get('metadata_source')
+                metadata_id = series_title_info[0].get('metadata_id')
+                author = series_title_info[0].get('author')
+                cover_url = series_title_info[0].get('cover_url')
+                description = series_title_info[0].get('description')
+                
+                # Enrich if missing description, author, or cover - these are important for display
+                # Or if no metadata at all
+                if (not description or not author or not cover_url) or (not metadata_source or not metadata_id):
+                    LOGGER.info(f"Enriching metadata for series {series_id}: {series_title}")
+                    enrich_series_metadata(series_id, series_title, content_type)
             
             stats['series_processed'] += 1
             LOGGER.info(f"Processing series: {series_title} (ID: {series_id})")

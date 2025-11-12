@@ -151,7 +151,7 @@ function displayAuthors(authors) {
     authors.forEach(author => {
         const html = `
             <div class="col">
-                <div class="card h-100 author-card" style="cursor: pointer;">
+                <div class="card h-100 author-card" style="cursor: pointer;" data-author-id="${author.id}">
                     <div class="card-body d-flex flex-column">
                         <!-- Author Name -->
                         <h5 class="card-title text-center">${author.name}</h5>
@@ -160,7 +160,7 @@ function displayAuthors(authors) {
                         <div class="text-center small mt-3 pt-3 border-top flex-grow-1">
                             <div class="row">
                                 <div class="col-6">
-                                    <div class="text-primary fw-bold" style="font-size: 1rem;">${author.released_books_count || 0}</div>
+                                    <div class="text-primary fw-bold released-count" style="font-size: 1rem;" data-author-id="${author.id}">-</div>
                                     <div class="text-muted" style="font-size: 0.75rem;">Released</div>
                                 </div>
                                 <div class="col-6">
@@ -181,6 +181,9 @@ function displayAuthors(authors) {
         `;
         
         container.append(html);
+        
+        // Fetch released books count asynchronously
+        fetchAuthorReleasedCount(author.id, author.name);
     });
     
     // Add hover effect
@@ -341,6 +344,22 @@ function showAuthorDetail(authorId) {
         error: function(error) {
             console.error('Error loading author details:', error);
             showError('Failed to load author details');
+        }
+    });
+}
+
+function fetchAuthorReleasedCount(authorId, authorName) {
+    $.ajax({
+        url: `/api/authors/${authorId}`,
+        method: 'GET',
+        timeout: 5000,
+        success: function(data) {
+            if (data.released_books_count !== undefined) {
+                $(`.released-count[data-author-id="${authorId}"]`).text(data.released_books_count);
+            }
+        },
+        error: function() {
+            // Silently fail - keep the "-" placeholder
         }
     });
 }

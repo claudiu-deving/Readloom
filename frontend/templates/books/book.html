@@ -118,7 +118,7 @@
         <div class="card-body">
             <div class="mb-3">
                 <strong>Folder Location</strong>
-                <p class="mb-1">Place your e-book files in this folder: <code id="folder-path-info-management">{{ book.folder_path or 'Not set' }}</code></p>
+                <p class="mb-1">Place your e-book files in this folder: <code id="folder-path-info-management">Loading...</code></p>
             </div>
             <div class="mb-3">
                 <strong>Supported file formats:</strong> PDF, EPUB, CBZ, CBR, MOBI, AZW
@@ -807,6 +807,41 @@
                 }
             });
         });
+        
+        // Function to fetch book folder path
+        function fetchBookFolderPath(bookId, bookTitle, contentType) {
+            const data = {
+                action: 'get_folder_path',
+                series_id: bookId,
+                title: bookTitle,
+                content_type: contentType
+            };
+            
+            fetch('/api/series/folder-path', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    console.error('Error fetching folder path:', data.error);
+                    $('#folder-path-info-management').text('Error fetching path');
+                } else {
+                    const folderPath = data.folder_path;
+                    $('#folder-path-info-management').text(folderPath);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                $('#folder-path-info-management').text('Error fetching path');
+            });
+        }
+        
+        // Fetch folder path on page load
+        fetchBookFolderPath({{ book.id }}, '{{ book.title }}', '{{ book.content_type or "BOOK" }}');
     });
 </script>
 {% endblock %}

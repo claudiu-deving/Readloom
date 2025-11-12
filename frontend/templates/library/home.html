@@ -13,59 +13,35 @@
 
 <!-- Statistics Cards -->
 <div class="row mb-4">
-    <div class="col-md-3 mb-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Total Series</h6>
-                        <h3 class="mb-0" id="total-series">{{ stats.total_series }}</h3>
-                    </div>
-                    <i class="fas fa-book fa-2x text-primary opacity-50"></i>
-                </div>
-            </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-primary bg-opacity-10">
+            <div class="stat-value" id="total-series">{{ stats.total_series }}</div>
+            <div class="stat-label">Total Series</div>
+            <i class="fas fa-book stat-icon text-primary"></i>
         </div>
     </div>
     
-    <div class="col-md-3 mb-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Total Volumes</h6>
-                        <h3 class="mb-0" id="total-volumes">{{ stats.total_volumes }}</h3>
-                    </div>
-                    <i class="fas fa-layer-group fa-2x text-info opacity-50"></i>
-                </div>
-            </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-info bg-opacity-10">
+            <div class="stat-value" id="total-volumes">{{ stats.total_volumes }}</div>
+            <div class="stat-label">Total Volumes</div>
+            <i class="fas fa-layer-group stat-icon text-info"></i>
         </div>
     </div>
     
-    <div class="col-md-3 mb-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Owned Volumes</h6>
-                        <h3 class="mb-0" id="owned-volumes">{{ stats.owned_volumes }}</h3>
-                    </div>
-                    <i class="fas fa-check-circle fa-2x text-success opacity-50"></i>
-                </div>
-            </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-success bg-opacity-10">
+            <div class="stat-value" id="owned-volumes">{{ stats.owned_volumes }}</div>
+            <div class="stat-label">Owned Volumes</div>
+            <i class="fas fa-check-circle stat-icon text-success"></i>
         </div>
     </div>
     
-    <div class="col-md-3 mb-3">
-        <div class="card stat-card">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="text-muted mb-1">Library Value</h6>
-                        <h3 class="mb-0" id="total-value">${{ "%.2f"|format(stats.total_value) }}</h3>
-                    </div>
-                    <i class="fas fa-dollar-sign fa-2x text-warning opacity-50"></i>
-                </div>
-            </div>
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="stat-card bg-warning bg-opacity-10">
+            <div class="stat-value" id="total-value">${{ "%.2f"|format(stats.total_value) }}</div>
+            <div class="stat-label">Library Value</div>
+            <i class="fas fa-dollar-sign stat-icon text-warning"></i>
         </div>
     </div>
 </div>

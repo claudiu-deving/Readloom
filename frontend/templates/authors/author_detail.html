@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Readloom - {{ author[1] }}{% endblock %}
+{% block title %}Readloom - {{ author.name }}{% endblock %}
 
 {% block content %}
 <!-- Toast container -->
@@ -10,7 +10,7 @@
     <div class="col-md-12">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="card-title mb-0">{{ author[1] }}</h5>
+                <h5 class="card-title mb-0">{{ author.name }}</h5>
                 <div class="d-flex gap-3">
                     <button class="btn btn-sm btn-outline-primary rounded-circle" id="edit-author-btn-header" title="Edit Author">
                         <i class="fas fa-edit"></i>
@@ -26,21 +26,21 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-3">
-                        <img src="/static/img/no-cover.png" class="img-fluid rounded" alt="{{ author[1] }}">
+                        <img src="{{ author.photo_url or '/static/img/no-cover.png' }}" class="img-fluid rounded" alt="{{ author.name }}">
                     </div>
                     <div class="col-md-9">
-                        <h2>{{ author[1] }}</h2>
+                        <h2>{{ author.name }}</h2>
                         <p class="text-muted">
-                            {% if author[4] %}Born: {{ author[4] }}{% endif %}
-                            {% if author[5] %} | Died: {{ author[5] }}{% endif %}
+                            {% if author.birth_date %}Born: {{ author.birth_date }}{% endif %}
+                            {% if author.death_date %} | Died: {{ author.death_date }}{% endif %}
                         </p>
-                        <p>{{ author[3] or 'No biography available' }}</p>
+                        <p>{{ author.biography or 'No biography available' }}</p>
                         <div class="mb-3">
-                            <span class="badge bg-secondary">{{ author[6] or 'Unknown' }}</span>
+                            <span class="badge bg-secondary">{{ author.provider or 'Unknown' }}</span>
                         </div>
                         <div class="mb-3">
                             <p class="mb-1"><strong>Books in Collection:</strong> <span id="book-count">{{ books|length }}</span></p>
-                            <p class="mb-1"><strong>Folder:</strong> <code>{{ author[8] or 'Not set' }}</code></p>
+                            <p class="mb-1"><strong>Folder:</strong> <code>{{ author.folder_path or 'Not set' }}</code></p>
                         </div>
                     </div>
                 </div>
@@ -64,19 +64,19 @@
                     {% for book in books %}
                         <div class="col-md-6 col-lg-4 col-xl-3 mb-4">
                             <div class="card h-100">
-                                {% if book[5] %}
-                                    <img src="{{ book[5] }}" class="card-img-top" alt="{{ book[1] }}" style="height: 200px; object-fit: cover;">
+                                {% if book.cover_url %}
+                                    <img src="{{ book.cover_url }}" class="card-img-top" alt="{{ book.title }}" style="height: 200px; object-fit: cover;">
                                 {% else %}
                                     <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
                                         <i class="fas fa-book fa-3x text-muted"></i>
                                     </div>
                                 {% endif %}
                                 <div class="card-body">
-                                    <h6 class="card-title">{{ book[1] }}</h6>
-                                    <p class="card-text small text-muted">{{ book[2] or 'Unknown Author' }}</p>
+                                    <h6 class="card-title">{{ book.title }}</h6>
+                                    <p class="card-text small text-muted">{{ book.content_type or 'Unknown Type' }}</p>
                                 </div>
                                 <div class="card-footer">
-                                    <a href="/books/{{ book[0] }}" class="btn btn-sm btn-outline-primary w-100">
+                                    <a href="/books/{{ book.id }}" class="btn btn-sm btn-outline-primary w-100">
                                         <i class="fas fa-eye"></i> View
                                     </a>
                                 </div>
@@ -126,7 +126,7 @@
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const authorId = {{ author[0] }};
+        const authorId = {{ author.id }};
         
         // Button handlers
         document.getElementById('view-books-btn-header').addEventListener('click', function() {

@@ -31,6 +31,31 @@ def create_series(data):
         
         LOGGER.info(f"Creating series with content type: {content_type}")
         
+        # Check if series already exists (prevent duplicates)
+        # First check by metadata_id if available (most reliable)
+        metadata_id = data.get("metadata_id")
+        metadata_source = data.get("metadata_source")
+        
+        if metadata_id and metadata_source:
+            existing_series = execute_query("""
+                SELECT id FROM series 
+                WHERE metadata_id = ? AND metadata_source = ?
+            """, (metadata_id, metadata_source))
+            
+            if existing_series:
+                LOGGER.warning(f"Series with metadata_id {metadata_id} from {metadata_source} already exists with ID {existing_series[0]['id']}")
+                return existing_series[0], 200  # Return existing series instead of creating duplicate
+        
+        # If not found by metadata, check by title
+        existing_series = execute_query("""
+            SELECT id FROM series 
+            WHERE LOWER(title) = LOWER(?) AND content_type = ?
+        """, (data.get("title"), content_type))
+        
+        if existing_series:
+            LOGGER.warning(f"Series '{data.get('title')}' ({content_type}) already exists with ID {existing_series[0]['id']}")
+            return existing_series[0], 200  # Return existing series instead of creating duplicate
+        
         # Insert series
         series_id = execute_query("""
             INSERT INTO series (

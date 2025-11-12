@@ -21,16 +21,70 @@ authors_routes = Blueprint('authors_routes', __name__)
 
 @authors_routes.route('/api/authors', methods=['GET'])
 def list_authors():
-    """Get all authors."""
+    """Get all authors with book counts."""
     try:
+        from backend.internals.db import execute_query
+        
         limit = request.args.get('limit', type=int)
         offset = request.args.get('offset', 0, type=int)
+        search = request.args.get('search', '')
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 12, type=int)
         
-        authors = get_all_authors(limit, offset)
-        return jsonify({"authors": authors}), 200
+        # Build query with book counts
+        query = """
+            SELECT a.*, COUNT(DISTINCT ab.series_id) as book_count
+            FROM authors a
+            LEFT JOIN author_books ab ON a.id = ab.author_id
+        """
+        
+        params = []
+        if search:
+            query += " WHERE LOWER(a.name) LIKE LOWER(?)"
+            params.append(f"%{search}%")
+        
+        query += " GROUP BY a.id ORDER BY a.name ASC"
+        
+        # Get total count
+        count_query = "SELECT COUNT(DISTINCT a.id) as total FROM authors a"
+        if search:
+            count_query += " WHERE LOWER(a.name) LIKE LOWER(?)"
+        
+        count_result = execute_query(count_query, (params[0],) if search else ())
+        total = count_result[0]['total'] if count_result else 0
+        
+        # Apply pagination
+        if page and per_page:
+            offset = (page - 1) * per_page
+            query += f" LIMIT ? OFFSET ?"
+            params.extend([per_page, offset])
+        elif limit:
+            query += f" LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+        
+        authors = execute_query(query, tuple(params))
+        
+        # Add default released_books_count (will be fetched asynchronously on frontend)
+        for author in authors:
+            if 'released_books_count' not in author:
+                author['released_books_count'] = 0
+        
+        # Calculate pagination info
+        pages = (total + per_page - 1) // per_page if per_page else 1
+        
+        return jsonify({
+            "success": True,
+            "authors": authors or [],
+            "pagination": {
+                "page": page,
+                "pages": pages,
+                "per_page": per_page,
+                "total": total
+            }
+        }), 200
     except Exception as e:
         LOGGER.error(f"Error listing authors: {e}")
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"success": False, "error": str(e)}), 500
 
 
 @authors_routes.route('/api/authors', methods=['POST'])
@@ -50,10 +104,56 @@ def create_new_author():
 
 @authors_routes.route('/api/authors/<int:author_id>', methods=['GET'])
 def get_author(author_id):
-    """Get author details."""
+    """Get author details with books."""
     try:
+        from backend.internals.db import execute_query
+        
+        # Get author info
         author, status = read_author(author_id)
-        return jsonify(author), status
+        if status != 200:
+            return jsonify(author), status
+        
+        # Get books by this author
+        books = execute_query("""
+            SELECT s.id, s.title, s.content_type, s.cover_url,
+                   COUNT(DISTINCT v.id) as volumes,
+                   COUNT(DISTINCT c.id) as chapters
+            FROM series s
+            JOIN author_books ab ON s.id = ab.series_id
+            LEFT JOIN volumes v ON s.id = v.series_id
+            LEFT JOIN chapters c ON s.id = c.series_id
+            WHERE ab.author_id = ?
+            GROUP BY s.id
+            ORDER BY s.title ASC
+        """, (author_id,))
+        
+        # Try to fetch released books count from OpenLibrary
+        released_books_count = 0
+        try:
+            author_name = author.get('name', '')
+            if author_name:
+                from backend.features.metadata_providers.openlibrary.provider import OpenLibraryProvider
+                import requests
+                
+                provider = OpenLibraryProvider()
+                # Search for author on OpenLibrary
+                search_url = f"{provider.base_url}/search/authors.json"
+                response = requests.get(search_url, params={"q": author_name}, timeout=5)
+                
+                if response.ok:
+                    data = response.json()
+                    if data.get("docs") and len(data["docs"]) > 0:
+                        released_books_count = data["docs"][0].get("work_count", 0)
+                        LOGGER.debug(f"Found {released_books_count} books for author {author_name} on OpenLibrary")
+        except Exception as e:
+            LOGGER.debug(f"Could not fetch released books count from OpenLibrary: {e}")
+        
+        return jsonify({
+            "author": author,
+            "books": books or [],
+            "book_count": len(books) if books else 0,
+            "released_books_count": released_books_count
+        }), 200
     except Exception as e:
         LOGGER.error(f"Error getting author: {e}")
         return jsonify({"error": str(e)}), 500

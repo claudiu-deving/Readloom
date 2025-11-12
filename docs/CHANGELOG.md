@@ -15,11 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Auto-add books to library with prices from Amazon
   - Split Book and Manga library into collection view when multiple collections present
 
-- **Authors Tab Enhancements**:
-  - Added edit author button in author details
-  - Added author photos to author details modal (same as in search)
-  - Added manga author search functionality
-
 - **Calendar & Releases**:
   - Added upcoming releases section for books
   - Rechecked and fixed calendar functionality
@@ -58,6 +53,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Authors Tab Enhancements**:
+  - Added edit author button in author details
+  - Added author photos to author details modal (same as in search)
+  - Added manga author search functionality
+  - **Auto-creation of authors from book imports**: Authors are now automatically created in Authors Library when books are imported
+  - **Author enrichment from imports**: Authors created from book imports are automatically enriched with:
+    - Biography from OpenLibrary (priority 1) or Groq AI (priority 2)
+    - Photo from OpenLibrary
+    - Released books count from OpenLibrary
+  - **Released count display on author cards**: Shows total published works by author from OpenLibrary
+  - **Asynchronous released count fetching**: Author cards load instantly, released count populates in background
+
 - **Collections Manager in Settings Tab**:
   - Moved Collections Manager from standalone page to Settings tab
   - Integrated as "Collections" tab alongside General, Calendar, Logging, and Integrations
@@ -75,6 +82,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Optimized column widths for better visual balance
 
 ### Fixed
+
+- **Author Details Display**:
+  - Fixed author detail template to use dictionary-style access instead of index-based access
+  - Fixed JavaScript in author detail template to properly reference author.id
+  - Fixed book display in author detail template to use correct field names
+  - Author modal now opens correctly when clicking "View Details" button
+
+- **Author Duplicate Prevention**:
+  - Implemented centralized `get_or_create_author()` function for case-insensitive duplicate checking
+  - Authors are now deduplicated across all import methods (book import, author search, series import)
+  - Prevents duplicate author entries when same author is added via different methods
+
+- **Author Enrichment**:
+  - Fixed author enrichment to trigger automatically when new authors are created
+  - Enhanced enrichment to fetch released books count from OpenLibrary as fallback
+  - Authors created from book imports now have biography, photo, and released count
+
+- **Authors API Endpoints**:
+  - Fixed `/api/authors` endpoint to include `book_count` for each author
+  - Fixed `/api/authors/<id>` endpoint to return books, book_count, and released_books_count
+  - Added pagination support to authors list endpoint
+  - Added search functionality to authors list endpoint
 
 - **Settings Loading Error**:
   - Fixed "Settings object has no attribute __dict__" error
@@ -109,6 +138,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed Book Library page showing empty state when books existed in database
   - Ensured `recent_books` variable is properly passed to template
   - Verified book collections and popular authors data loading
+
+- **Imported Manga Metadata Enrichment**:
+  - Fixed imported manga showing "Unknown" status instead of fetching from AniList
+  - Updated `enrich_series_metadata()` to extract and save status from AniList metadata
+  - Imported manga now display proper status (ONGOING, COMPLETED, ANNOUNCED, CANCELLED) from AniList
+  - Prevents duplicate manga from appearing in search results by having proper metadata
+
+- **Duplicate Series Prevention**:
+  - Added duplicate detection in `discover_and_create_series()` to prevent creating duplicate series during import
+  - Improved case-insensitive series matching when checking for existing entries
+  - Added duplicate check in `create_series()` API endpoint to prevent adding same series twice from search
+  - Returns existing series instead of creating duplicate when attempting to add same title
+
+- **Metadata ID Integration for Duplicate Detection**:
+  - Added `metadata_source` and `metadata_id` fields to README.txt files when creating series folders
+  - Implemented `read_metadata_from_readme()` function to extract metadata from README files during import
+  - Updated duplicate detection to check by `metadata_id` first (most reliable method)
+  - Manually imported manga now store AniList metadata_id in README for future duplicate detection
+  - When adding series from search, metadata_id is stored in database and README
+  - Updated `create_series_folder_structure()` to fetch and write metadata to README files
+  - Added metadata enrichment during file scan for existing series without metadata
+  - Updated series lookup during scan to check README metadata first before title matching
+  - Fixed metadata enrichment to detect incomplete metadata (has ID but missing author/cover)
+  - Extended metadata enrichment to support both MANGA (via AniList) and BOOK (via OpenLibrary) content types
+  - Updated book import to include metadata_id and Type: BOOK in README files
+  - Enhanced `read_metadata_from_readme()` to support both manga and book README formats
+  - Fixed book scan to properly handle author folder structure (Author/Book hierarchy)
+  - Book discovery now recursively processes book subdirectories within author folders
+  - Separated manga and book scanning to use content-type-specific root folders
+  - Fixed content type detection to prioritize README Type field over parent folder name
+  - Books are now correctly added to Books collection instead of Manga collection
+  - Prevents duplicate entries even when same manga/book is added via different methods (import vs search)
 
 ## [0.2.1] - 2025-11-11
 

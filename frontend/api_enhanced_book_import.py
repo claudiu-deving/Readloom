@@ -38,6 +38,17 @@ def import_book_with_author_folder(provider, book_id):
         content_type = data.get('content_type', 'BOOK')
         root_folder_id = data.get('root_folder_id')
         
+        # If no collection_id provided, get the default BOOK collection
+        if not collection_id:
+            try:
+                from backend.features.collection import get_default_collection
+                default_book_collection = get_default_collection("BOOK")
+                if default_book_collection and default_book_collection.get('id'):
+                    collection_id = default_book_collection['id']
+                    LOGGER.info(f"Using default BOOK collection: {collection_id}")
+            except Exception as e:
+                LOGGER.warning(f"Could not get default BOOK collection: {e}")
+        
         # Get book details from the provider
         from backend.features.metadata_service import get_manga_details
         book_data = get_manga_details(book_id, provider)
@@ -163,32 +174,38 @@ def import_book_with_author_folder(provider, book_id):
         if result.get("success") and "series_id" in result:
             series_id = result["series_id"]
             
-            # Handle author information
+            # Enrich series metadata with description and other details from book_data
             try:
-                # Check if author exists
-                existing_author = execute_query(
-                    "SELECT id FROM authors WHERE name = ?",
-                    (author_name,)
-                )
+                description = book_data.get("description", "")
+                cover_url = book_data.get("cover_url", "")
+                author = book_data.get("author", "Unknown")
+                publisher = book_data.get("publisher", "")
                 
-                if existing_author:
-                    author_db_id = existing_author[0]["id"]
-                else:
-                    # Create new author
-                    execute_query(
-                        "INSERT INTO authors (name, description) VALUES (?, ?)",
-                        (author_name, book_data.get("author_description", "")),
-                        commit=True
-                    )
-                    author_db_id = execute_query("SELECT last_insert_rowid() as id")[0]["id"]
-                
-                # Create book-author relationship
+                # Update series with enriched metadata
                 execute_query(
-                    "INSERT INTO author_books (series_id, author_id) VALUES (?, ?)",
-                    (series_id, author_db_id),
+                    """UPDATE series SET description = ?, cover_url = ?, author = ?, publisher = ? 
+                       WHERE id = ?""",
+                    (description, cover_url, author, publisher, series_id),
                     commit=True
                 )
-                LOGGER.info(f"Created author relationship for series {series_id} with author {author_db_id}")
+                LOGGER.info(f"Enriched series {series_id} with metadata from OpenLibrary")
+            except Exception as e:
+                LOGGER.warning(f"Failed to enrich series metadata: {e}")
+            
+            # Handle author information
+            try:
+                # Get or create author using the helper function (case-insensitive)
+                from backend.features.authors_sync import get_or_create_author
+                author_db_id = get_or_create_author(author_name)
+                
+                if author_db_id:
+                    # Create book-author relationship
+                    execute_query(
+                        "INSERT INTO author_books (series_id, author_id) VALUES (?, ?)",
+                        (series_id, author_db_id),
+                        commit=True
+                    )
+                    LOGGER.info(f"Created author relationship for series {series_id} with author {author_db_id}")
             except Exception as e:
                 LOGGER.warning(f"Failed to create author relationship: {e}")
         
@@ -197,10 +214,14 @@ def import_book_with_author_folder(provider, book_id):
             readme_path = book_folder_path / "README.txt"
             if not readme_path.exists():
                 book_title = book_data.get('title', 'Unknown Book')
+                metadata_id = book_data.get('id', '')
                 with open(readme_path, 'w') as f:
                     f.write(f"Book: {book_title}\n")
                     f.write(f"Author: {author_name}\n")
                     f.write(f"Provider: {provider}\n")
+                    if metadata_id:
+                        f.write(f"MetadataID: {metadata_id}\n")
+                    f.write(f"Type: BOOK\n")
                     f.write(f"\nThis folder is managed by Readloom.\n")
                 LOGGER.info(f"Created README file in: {readme_path}")
         except Exception as e:

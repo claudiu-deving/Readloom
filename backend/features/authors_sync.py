@@ -13,6 +13,59 @@ from backend.base.logging import LOGGER
 from backend.internals.db import execute_query
 
 
+def get_or_create_author(author_name: str, enrich: bool = True) -> int:
+    """
+    Get an existing author by name (case-insensitive) or create a new one.
+    
+    This function ensures that duplicate authors are not created when the same
+    author is added via different methods (book import vs author search).
+    
+    Args:
+        author_name: Name of the author
+        enrich: Whether to enrich the author with metadata (biography, photo, etc.)
+    
+    Returns:
+        int: Author ID
+    """
+    try:
+        if not author_name or not author_name.strip():
+            return None
+        
+        author_name = author_name.strip()
+        
+        # Check if author already exists (case-insensitive)
+        author = execute_query(
+            "SELECT id FROM authors WHERE LOWER(name) = LOWER(?)",
+            (author_name,)
+        )
+        
+        if author:
+            author_id = author[0]['id']
+            LOGGER.debug(f"Found existing author '{author_name}' (ID: {author_id})")
+            return author_id
+        
+        # Create new author
+        execute_query("""
+            INSERT INTO authors (name, created_at, updated_at)
+            VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        """, (author_name,), commit=True)
+        
+        # Get the newly created author ID
+        author_result = execute_query("SELECT last_insert_rowid() as id")
+        author_id = author_result[0]['id'] if author_result else None
+        LOGGER.info(f"Created new author '{author_name}' (ID: {author_id})")
+        
+        # Enrich author metadata if requested
+        if enrich and author_id:
+            _enrich_author_metadata(author_id, author_name)
+        
+        return author_id
+    
+    except Exception as e:
+        LOGGER.error(f"Error in get_or_create_author: {e}")
+        return None
+
+
 def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
     """
     Sync an author for a series.
@@ -43,24 +96,11 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
         
         author_name = author_name.strip()
         
-        # Check if author already exists
-        author = execute_query("SELECT id FROM authors WHERE name = ?", (author_name,))
+        # Get or create the author using the helper function
+        author_id = get_or_create_author(author_name)
         
-        if author:
-            author_id = author[0]['id']
-            LOGGER.debug(f"Author '{author_name}' already exists (ID: {author_id})")
-            
+        if author_id:
             # Try to enrich author metadata (photo, biography)
-            _enrich_author_metadata(author_id, author_name)
-        else:
-            # Create new author
-            author_id = execute_query("""
-                INSERT INTO authors (name, created_at, updated_at)
-                VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-            """, (author_name,), commit=True)
-            LOGGER.info(f"Created new author '{author_name}' (ID: {author_id})")
-            
-            # Fetch metadata from AI provider
             _enrich_author_metadata(author_id, author_name)
         
         # Check if link already exists
@@ -124,6 +164,29 @@ def _enrich_author_metadata(author_id: int, author_name: str) -> bool:
                 has_biography = author_check and author_check[0].get('biography')
             else:
                 LOGGER.debug(f"Could not fetch author data from OpenLibrary: {author_name}")
+                
+                # Try to fetch released books count from OpenLibrary even if other data failed
+                try:
+                    import requests
+                    from backend.features.metadata_providers.openlibrary.provider import OpenLibraryProvider
+                    provider = OpenLibraryProvider()
+                    search_url = f"{provider.base_url}/search/authors.json"
+                    response = requests.get(search_url, params={"q": author_name}, timeout=5)
+                    
+                    if response.ok:
+                        data = response.json()
+                        if data.get("docs") and len(data["docs"]) > 0:
+                            work_count = data["docs"][0].get("work_count", 0)
+                            if work_count > 0:
+                                # Store work_count in description temporarily (we'll use it for released count)
+                                execute_query(
+                                    "UPDATE authors SET description = ? WHERE id = ?",
+                                    (f"Released: {work_count}", author_id),
+                                    commit=True
+                                )
+                                LOGGER.info(f"Stored released books count ({work_count}) for author {author_name}")
+                except Exception as e:
+                    LOGGER.debug(f"Could not fetch released books count from OpenLibrary: {e}")
         except Exception as e:
             LOGGER.debug(f"Error fetching from OpenLibrary for {author_name}: {e}")
         

@@ -153,30 +153,16 @@ class BookService(ContentServiceBase):
                 if "author" in book_details:
                     author_name = book_details["author"]
                     
-                    # Check if author exists
-                    existing_author = execute_query("""
-                        SELECT id FROM authors WHERE name = ?
-                    """, (author_name,))
+                    # Get or create author using the helper function (case-insensitive)
+                    from backend.features.authors_sync import get_or_create_author
+                    author_id = get_or_create_author(author_name)
                     
-                    if existing_author:
-                        author_id = existing_author[0]["id"]
-                    else:
-                        # Create new author
+                    if author_id:
+                        # Create book-author relationship
                         execute_query("""
-                            INSERT INTO authors (name, description)
+                            INSERT INTO author_books (series_id, author_id)
                             VALUES (?, ?)
-                        """, (author_name, book_details.get("author_description", "")), commit=True)
-                        
-                        # Get the new author ID
-                        author_id = execute_query("""
-                            SELECT last_insert_rowid() as id
-                        """)[0]["id"]
-                    
-                    # Create book-author relationship
-                    execute_query("""
-                        INSERT INTO author_books (series_id, author_id)
-                        VALUES (?, ?)
-                    """, (series_id, author_id), commit=True)
+                        """, (series_id, author_id), commit=True)
                     
                     # Update the folder structure to be author-based
                     self.logger.info(f"Calling create_folder_structure with: series_id={series_id}, content_type={content_type}, collection_id={collection_id}, root_folder_id={root_folder_id}, author={author_name}")

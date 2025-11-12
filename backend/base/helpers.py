@@ -241,7 +241,7 @@ def get_safe_folder_name(name: str) -> str:
     return safe_name
 
 
-def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, content_type: str) -> bool:
+def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, content_type: str, metadata_source: str = None, metadata_id: str = None) -> bool:
     """Ensure a README file exists in the series directory.
 
     Args:
@@ -249,6 +249,8 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         series_title (str): The series title.
         series_id (int): The series ID.
         content_type (str): The content type.
+        metadata_source (str, optional): The metadata source (e.g., 'AniList'). Defaults to None.
+        metadata_id (str, optional): The metadata ID from the source. Defaults to None.
 
     Returns:
         bool: True if the README file exists or was created, False otherwise.
@@ -284,6 +286,10 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
             f.write(f"Series: {series_title}\n")
             f.write(f"ID: {series_id}\n")
             f.write(f"Type: {content_type}\n")
+            if metadata_source:
+                f.write(f"MetadataSource: {metadata_source}\n")
+            if metadata_id:
+                f.write(f"MetadataID: {metadata_id}\n")
             f.write(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
             f.write("\nThis folder is managed by Readloom. Place your e-book files here.\n")
         
@@ -299,6 +305,69 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         import traceback
         LOGGER.error(traceback.format_exc())
         return False
+
+
+def read_metadata_from_readme(series_dir: Path) -> dict:
+    """Read metadata from README.txt file in the series directory.
+
+    Args:
+        series_dir (Path): The series directory.
+
+    Returns:
+        dict: Metadata dictionary with keys: metadata_source, metadata_id, series_id, title, type.
+    """
+    from backend.base.logging import LOGGER
+    
+    metadata = {
+        'metadata_source': None,
+        'metadata_id': None,
+        'series_id': None,
+        'title': None,
+        'type': None
+    }
+    
+    readme_path = series_dir / "README.txt"
+    
+    if not readme_path.exists():
+        return metadata
+    
+    try:
+        with open(readme_path, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith('#'):
+                    continue
+                
+                if ':' in line:
+                    key, value = line.split(':', 1)
+                    key = key.strip()
+                    value = value.strip()
+                    
+                    if key == 'MetadataSource':
+                        metadata['metadata_source'] = value
+                    elif key == 'MetadataID':
+                        metadata['metadata_id'] = value
+                    elif key == 'Provider':
+                        # For books, "Provider" is the metadata_source
+                        metadata['metadata_source'] = value
+                    elif key == 'ID':
+                        try:
+                            metadata['series_id'] = int(value)
+                        except ValueError:
+                            pass
+                    elif key == 'Series':
+                        metadata['title'] = value
+                    elif key == 'Book':
+                        # For books, "Book" is the title
+                        metadata['title'] = value
+                    elif key == 'Type':
+                        metadata['type'] = value
+        
+        LOGGER.info(f"Read metadata from README: {metadata}")
+        return metadata
+    except Exception as e:
+        LOGGER.warning(f"Error reading metadata from README: {e}")
+        return metadata
 
 
 def create_series_folder_structure(series_id: int, series_title: str, content_type: str, collection_id: Optional[int] = None, root_folder_id: Optional[int] = None) -> Path:
@@ -410,7 +479,19 @@ def create_series_folder_structure(series_id: int, series_title: str, content_ty
         raise  # Re-raise to ensure caller knows there was an error
     
     # Create a README file with series information
-    ensure_readme_file(series_dir, series_title, series_id, content_type)
+    # Fetch metadata from database if available
+    series_metadata = execute_query(
+        "SELECT metadata_source, metadata_id FROM series WHERE id = ?",
+        (series_id,)
+    )
+    
+    metadata_source = None
+    metadata_id = None
+    if series_metadata:
+        metadata_source = series_metadata[0].get('metadata_source')
+        metadata_id = series_metadata[0].get('metadata_id')
+    
+    ensure_readme_file(series_dir, series_title, series_id, content_type, metadata_source, metadata_id)
     
     return series_dir
 
