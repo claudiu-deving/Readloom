@@ -565,3 +565,149 @@ def home():
 def index():
     """Dashboard page (legacy)."""
     return redirect(url_for('ui.home'))
+
+
+# Library routes
+@ui_bp.route('/library')
+@setup_required
+def library_home():
+    """Library home page."""
+    try:
+        from frontend.ui.library import get_library_items, get_library_stats
+        
+        # Get all library items
+        library_items = get_library_items()
+        
+        # Get statistics
+        stats = get_library_stats()
+        
+        return render_template(
+            'library/home.html',
+            library_items=library_items,
+            stats=stats
+        )
+    except Exception as e:
+        LOGGER.error(f"Error loading library: {e}")
+        return render_template('library/home.html', library_items=[], stats={})
+
+
+@ui_bp.route('/library/api/items')
+@setup_required
+def api_library_items():
+    """API endpoint to get library items with filters."""
+    try:
+        from frontend.ui.library import get_library_items
+        from flask import jsonify
+        
+        content_type = request.args.get('content_type')
+        ownership_status = request.args.get('ownership_status')
+        format_type = request.args.get('format')
+        
+        items = get_library_items(
+            content_type=content_type,
+            ownership_status=ownership_status,
+            format_type=format_type
+        )
+        
+        return jsonify({
+            'success': True,
+            'items': items,
+            'count': len(items)
+        }), 200
+    
+    except Exception as e:
+        LOGGER.error(f"Error fetching library items: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+@ui_bp.route('/library/api/stats')
+@setup_required
+def api_library_stats():
+    """API endpoint to get library statistics."""
+    try:
+        from frontend.ui.library import get_library_stats
+        from flask import jsonify
+        
+        stats = get_library_stats()
+        return jsonify({
+            'success': True,
+            'stats': stats
+        }), 200
+    
+    except Exception as e:
+        LOGGER.error(f"Error fetching library stats: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
+
+
+# Series detail route (backward compatibility)
+@ui_bp.route('/series/<int:series_id>')
+@setup_required
+def series_detail(series_id: int):
+    """Series detail page (backward compatibility).
+    
+    Redirects to the appropriate book or manga detail page based on the series type.
+    """
+    series = execute_query("SELECT content_type FROM series WHERE id = ?", (series_id,))
+    
+    if not series:
+        abort(404)
+    
+    content_type = series[0]['content_type']
+    
+    if content_type == 'BOOK':
+        return redirect(url_for('ui.book_view', book_id=series_id))
+    else:
+        return redirect(url_for('ui.manga_series_view', series_id=series_id))
+
+
+# Manga series view route
+@ui_bp.route('/manga/series/<int:series_id>')
+@setup_required
+def manga_series_view(series_id):
+    """Series detail page."""
+    series = execute_query(
+        "SELECT * FROM series WHERE id = ? AND content_type IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')",
+        (series_id,)
+    )
+    
+    if not series:
+        abort(404)
+    
+    series = series[0]
+    
+    # Get volumes
+    volumes = execute_query("""
+        SELECT v.*, COUNT(c.id) as chapter_count
+        FROM volumes v
+        LEFT JOIN chapters c ON v.id = c.volume_id
+        WHERE v.series_id = ?
+        GROUP BY v.id
+        ORDER BY CAST(v.volume_number AS INTEGER)
+    """, (series_id,))
+    
+    # Get collection
+    collection = execute_query("""
+        SELECT c.* FROM collections c
+        JOIN series_collections sc ON c.id = sc.collection_id
+        WHERE sc.series_id = ?
+    """, (series_id,))
+    
+    collection = collection[0] if collection else None
+    
+    # Get e-book files
+    from backend.features.ebook_files import get_ebook_files_for_series
+    ebook_files = get_ebook_files_for_series(series_id)
+    
+    return render_template(
+        'manga/series.html',
+        series=series,
+        volumes=volumes,
+        collection=collection,
+        ebook_files=ebook_files
+    )

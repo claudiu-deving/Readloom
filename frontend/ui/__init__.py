@@ -17,6 +17,7 @@ from frontend.ui.calendar import calendar_routes
 from frontend.ui.collections import collections_routes
 from frontend.ui.settings import settings_routes
 from frontend.ui.integrations import integrations_routes
+from frontend.ui.library import library_routes
 
 # Create main UI blueprint
 ui_bp = Blueprint('ui', __name__)
@@ -30,6 +31,7 @@ ui_bp.register_blueprint(calendar_routes)
 ui_bp.register_blueprint(collections_routes)
 ui_bp.register_blueprint(settings_routes)
 ui_bp.register_blueprint(integrations_routes)
+ui_bp.register_blueprint(library_routes)
 
 # Debug: Add a test route to verify this blueprint is being used
 @ui_bp.route('/test-ui-bp')

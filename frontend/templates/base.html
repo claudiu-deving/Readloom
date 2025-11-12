@@ -253,6 +253,11 @@
                         <i class="fas fa-bookmark"></i> <span>Library</span>
                     </a>
                 </li>
+                <li {% if request.path == '/library' %}class="active"{% endif %}>
+                    <a href="/library">
+                        <i class="fas fa-layer-group"></i> <span>Library Items</span>
+                    </a>
+                </li>
                 <!-- Collections Manager moved to Settings tab -->
                 <!-- <li {% if request.path == '/collections' %}class="active"{% endif %}>
                     <a href="{{ url_for('ui.collections_manager') }}">
