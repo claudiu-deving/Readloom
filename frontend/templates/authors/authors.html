@@ -22,7 +22,7 @@
                         <div class="col-12">
                             <div class="card">
                                 <div class="card-header">
-                                    <h6 class="card-title mb-0">Recent Authors</h6>
+                                    <h6 class="card-title mb-0">Authors of my Books</h6>
                                 </div>
                                 <div class="card-body">
                                     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="authorsContainer">
@@ -149,30 +149,38 @@ function displayAuthors(authors) {
     }
     
     authors.forEach(author => {
+        // Use photo_url if available, otherwise use a placeholder
+        const coverUrl = author.photo_url ? author.photo_url : 'https://via.placeholder.com/200x280?text=' + encodeURIComponent(author.name);
+        
         const html = `
             <div class="col">
-                <div class="card h-100 author-card" style="cursor: pointer;" data-author-id="${author.id}">
-                    <div class="card-body d-flex flex-column">
+                <div class="card h-100 author-card" style="cursor: pointer; overflow: hidden;" data-author-id="${author.id}">
+                    <!-- Author Photo/Cover -->
+                    <div style="height: 220px; overflow: hidden; background-color: #f0f0f0;">
+                        <img src="${coverUrl}" class="w-100 h-100" alt="${author.name}" style="object-fit: cover;">
+                    </div>
+                    
+                    <div class="card-body d-flex flex-column p-3">
                         <!-- Author Name -->
-                        <h5 class="card-title text-center">${author.name}</h5>
+                        <h6 class="card-title text-center mb-2" style="font-size: 0.95rem; line-height: 1.3; min-height: 2.6em; display: flex; align-items: center; justify-content: center;">${author.name}</h6>
                         
                         <!-- Statistics -->
-                        <div class="text-center small mt-3 pt-3 border-top flex-grow-1">
+                        <div class="text-center small mt-auto pt-2 border-top">
                             <div class="row">
                                 <div class="col-6">
-                                    <div class="text-primary fw-bold released-count" style="font-size: 1rem;" data-author-id="${author.id}">-</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">Released</div>
+                                    <div class="text-primary fw-bold released-count" style="font-size: 0.9rem;" data-author-id="${author.id}">-</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">Released</div>
                                 </div>
                                 <div class="col-6">
-                                    <div class="text-success fw-bold" style="font-size: 1rem;">${author.book_count || 0}</div>
-                                    <div class="text-muted" style="font-size: 0.75rem;">Owned</div>
+                                    <div class="text-success fw-bold" style="font-size: 0.9rem;">${author.book_count || 0}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">Owned</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="card-footer">
-                        <button class="btn btn-sm btn-primary w-100" onclick="event.stopPropagation(); showAuthorDetail(${author.id})">
+                    <div class="card-footer p-2">
+                        <button class="btn btn-sm btn-primary w-100" onclick="event.stopPropagation(); showAuthorDetail(${author.id})" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;">
                             <i class="fas fa-eye me-1"></i> View Details
                         </button>
                     </div>

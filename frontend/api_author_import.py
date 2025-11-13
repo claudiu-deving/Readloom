@@ -243,39 +243,34 @@ def import_author(provider, author_id):
                 except Exception as e:
                     LOGGER.error(f"Error creating work folder: {e}")
             
-            # Create a README.md file with author information
+            # Create a README.md file with author information using the new format
             try:
-                readme_path = author_folder_path / "README.md"
-                with open(readme_path, 'w', encoding='utf-8') as f:
-                    f.write(f"# {author_name}\n\n")
-                    
-                    if author_data.get('birth_date'):
-                        f.write(f"**Born:** {author_data.get('birth_date')}\n")
-                    
-                    if author_data.get('death_date'):
-                        f.write(f"**Died:** {author_data.get('death_date')}\n")
-                    
-                    f.write("\n")
-                    
-                    # Add biography if available
-                    bio = ""
-                    if isinstance(author_data.get('bio'), dict) and 'value' in author_data.get('bio', {}):
-                        bio = author_data['bio']['value']
-                    elif isinstance(author_data.get('bio'), str):
-                        bio = author_data['bio']
-                        
-                    if bio:
-                        f.write(f"## Biography\n\n{bio}\n\n")
-                    
-                    # Add notable works
-                    if notable_works:
-                        f.write("## Notable Works\n\n")
-                        for work in notable_works:
-                            f.write(f"- {work}\n")
-                        f.write("\n")
-                    
-                    # Add OpenLibrary link
-                    f.write(f"[View on OpenLibrary](https://openlibrary.org/authors/{author_id})\n")
+                from backend.features.author_readme_sync import ensure_author_readme_file
+                from datetime import datetime
+                
+                # Extract biography
+                bio = ""
+                if isinstance(author_data.get('bio'), dict) and 'value' in author_data.get('bio', {}):
+                    bio = author_data['bio']['value']
+                elif isinstance(author_data.get('bio'), str):
+                    bio = author_data['bio']
+                
+                # Create README.md with the new standardized format
+                ensure_author_readme_file(
+                    author_folder_path,
+                    author_db_id,
+                    author_name,
+                    description=None,
+                    biography=bio,
+                    birth_date=author_data.get('birth_date'),
+                    death_date=author_data.get('death_date'),
+                    photo_url=author_data.get('photo_url'),
+                    provider=provider,
+                    provider_id=author_id,
+                    notable_works=notable_works,
+                    source_url=None,
+                    openlibrary_url=f"https://openlibrary.org/authors/{author_id}"
+                )
                 
                 LOGGER.info(f"Created README.md for author: {author_name}")
             except Exception as e:

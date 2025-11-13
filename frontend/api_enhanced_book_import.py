@@ -195,8 +195,9 @@ def import_book_with_author_folder(provider, book_id):
             # Handle author information
             try:
                 # Get or create author using the helper function (case-insensitive)
+                # Pass create_readme=False because we'll create it with the correct folder path below
                 from backend.features.authors_sync import get_or_create_author
-                author_db_id = get_or_create_author(author_name)
+                author_db_id = get_or_create_author(author_name, create_readme=False)
                 
                 if author_db_id:
                     # Create book-author relationship
@@ -206,6 +207,22 @@ def import_book_with_author_folder(provider, book_id):
                         commit=True
                     )
                     LOGGER.info(f"Created author relationship for series {series_id} with author {author_db_id}")
+                    
+                    # Sync author README to the author folder in the current root folder
+                    try:
+                        from backend.features.author_readme_sync import sync_author_readme
+                        
+                        # Sync author README with the specific folder path
+                        LOGGER.info(f"Syncing author README for {author_name} (ID: {author_db_id}) to {author_folder_path}")
+                        result = sync_author_readme(author_db_id, str(author_folder_path))
+                        if result:
+                            LOGGER.info(f"Created README.md for author {author_name} in {author_folder_path}")
+                        else:
+                            LOGGER.warning(f"sync_author_readme returned False for author {author_name}")
+                    except Exception as e:
+                        LOGGER.error(f"Failed to create author README.md: {e}")
+                        import traceback
+                        LOGGER.error(traceback.format_exc())
             except Exception as e:
                 LOGGER.warning(f"Failed to create author relationship: {e}")
         

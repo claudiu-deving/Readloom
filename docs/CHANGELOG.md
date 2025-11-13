@@ -14,6 +14,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Shows 6 books per row on desktop, responsive on smaller screens
   - Book count badge displays total number of books
 
+- **Author README.md System**:
+  - Each author now has a README.md file in their folder with complete metadata
+  - README.md format matches book README.txt structure for consistency
+  - Stores author metadata: ID, Name, Biography, Birth Date, Photo URL, Provider info
+  - Includes top 5 notable works (books by the author)
+  - Includes OpenLibrary URL for reference
+  - Automatic creation when books are imported via search or file system
+  - Portable README files (can be manually edited and reorganized)
+  - Folder path tracked in database for internal use only (not in README)
+  - UTF-8 encoding for international characters
+
 ### Fixed
 - **Unicode Encoding in README Files**:
   - Fixed `UnicodeEncodeError` when updating book metadata with special Unicode characters
@@ -21,6 +32,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Supports em-dashes, special characters, and international characters
   - Resolves Windows cp1252 encoding limitations
   - Files: `backend/base/helpers.py` (`ensure_readme_file()` and `read_metadata_from_readme()`)
+
+- **Authors Auto-Creation from File System Import**:
+  - Fixed issue where authors were not created when books were imported from file system
+  - Authors are now automatically created for all books during discovery
+  - Works for both flat book structure and author-based folder structure
+  - Author-book relationships are created automatically
+  - Authors appear in Authors Library immediately after import
+  - Files: `backend/features/ebook_files.py` (added author sync to discovery functions)
 
 ## [0.2.3] - 2025-11-13
 

@@ -10,7 +10,8 @@ from pathlib import Path
 
 from backend.base.helpers import (
     get_ebook_storage_dir, organize_ebook_path, 
-    copy_file_to_storage, ensure_dir_exists, get_safe_folder_name
+    copy_file_to_storage, ensure_dir_exists, get_safe_folder_name,
+    read_metadata_from_readme
 )
 from backend.base.logging import LOGGER
 from backend.internals.db import execute_query
@@ -486,8 +487,6 @@ def _process_series_directory(series_dir: Path) -> int:
     Returns:
         int: 1 if a new series was created, 0 otherwise.
     """
-    from backend.base.helpers import read_metadata_from_readme
-    
     created_count = 0
     series_dir_name = series_dir.name
     
@@ -579,6 +578,15 @@ def _process_series_directory(series_dir: Path) -> int:
             if new_series:
                 series_id = new_series[0]['id']
                 
+                # Sync author for this series
+                if author:
+                    try:
+                        from backend.features.authors_sync import sync_author_for_series
+                        LOGGER.info(f"Syncing author '{author}' for series {series_id}")
+                        sync_author_for_series(series_id, author)
+                    except Exception as e:
+                        LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
+                
                 # Add series to the appropriate collection based on content type
                 try:
                     from backend.features.collection import add_series_to_collection, get_default_collection
@@ -611,8 +619,6 @@ def discover_and_create_series(root_path: Path) -> int:
     Returns:
         int: Number of new series created.
     """
-    from backend.base.helpers import read_metadata_from_readme
-    
     created_count = 0
     
     if not root_path.exists() or not root_path.is_dir():
@@ -729,6 +735,16 @@ def discover_and_create_series(root_path: Path) -> int:
                 
                 if new_series:
                     series_id = new_series[0]['id']
+                    
+                    # Sync author for this series
+                    if author:
+                        try:
+                            from backend.features.authors_sync import sync_author_for_series
+                            LOGGER.info(f"Syncing author '{author}' for series {series_id}")
+                            sync_author_for_series(series_id, author)
+                        except Exception as e:
+                            LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
+                    
                     # Only enrich metadata if we don't have good data from README
                     # Skip enrichment if we have description, author, and cover from README
                     if not (description and author and cover_url):

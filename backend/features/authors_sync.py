@@ -13,7 +13,7 @@ from backend.base.logging import LOGGER
 from backend.internals.db import execute_query
 
 
-def get_or_create_author(author_name: str, enrich: bool = True) -> int:
+def get_or_create_author(author_name: str, enrich: bool = True, create_readme: bool = True) -> int:
     """
     Get an existing author by name (case-insensitive) or create a new one.
     
@@ -23,6 +23,7 @@ def get_or_create_author(author_name: str, enrich: bool = True) -> int:
     Args:
         author_name: Name of the author
         enrich: Whether to enrich the author with metadata (biography, photo, etc.)
+        create_readme: Whether to create README.md file (default: True). Set to False when calling from enhanced import.
     
     Returns:
         int: Author ID
@@ -59,6 +60,14 @@ def get_or_create_author(author_name: str, enrich: bool = True) -> int:
         if enrich and author_id:
             _enrich_author_metadata(author_id, author_name)
         
+        # Create README.md file for the author (if requested)
+        if author_id and create_readme:
+            try:
+                from backend.features.author_readme_sync import sync_author_readme
+                sync_author_readme(author_id)
+            except Exception as e:
+                LOGGER.warning(f"Failed to create README.md for author {author_name}: {e}")
+        
         return author_id
     
     except Exception as e:
@@ -92,16 +101,24 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
         
         # Skip if author name is empty
         if not author_name or not author_name.strip():
+            LOGGER.debug(f"Author name is empty for series {series_id}")
             return False
         
         author_name = author_name.strip()
+        LOGGER.info(f"Syncing author '{author_name}' for series {series_id}")
         
         # Get or create the author using the helper function
-        author_id = get_or_create_author(author_name)
+        # Pass create_readme=False to avoid creating README in default location during file system import
+        author_id = get_or_create_author(author_name, create_readme=False)
         
-        if author_id:
-            # Try to enrich author metadata (photo, biography)
-            _enrich_author_metadata(author_id, author_name)
+        if not author_id:
+            LOGGER.error(f"Failed to create or get author '{author_name}'")
+            return False
+        
+        LOGGER.info(f"Got author ID {author_id} for '{author_name}'")
+        
+        # Try to enrich author metadata (photo, biography)
+        _enrich_author_metadata(author_id, author_name)
         
         # Check if link already exists
         link = execute_query("""
@@ -110,7 +127,7 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
         """, (author_id, series_id))
         
         if link:
-            LOGGER.debug(f"Author-series link already exists")
+            LOGGER.debug(f"Author-series link already exists for author {author_id} and series {series_id}")
             return True
         
         # Create link
@@ -119,11 +136,13 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
             VALUES (?, ?)
         """, (author_id, series_id), commit=True)
         
-        LOGGER.info(f"Linked author '{author_name}' to series {series_id}")
+        LOGGER.info(f"Linked author '{author_name}' (ID: {author_id}) to series {series_id}")
         return True
     
     except Exception as e:
         LOGGER.error(f"Error syncing author for series {series_id}: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
         return False
 
 

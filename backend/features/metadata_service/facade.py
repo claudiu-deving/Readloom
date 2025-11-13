@@ -400,8 +400,10 @@ def import_manga_to_collection(
             try:
                 author_name = manga_details.get("author", "").strip()
                 if author_name and author_name != "Unknown":
+                    LOGGER.info(f"Attempting to sync author '{author_name}' for series {series_id}")
                     from backend.features.authors_sync import sync_author_for_series
-                    sync_author_for_series(series_id, author_name)
+                    result = sync_author_for_series(series_id, author_name)
+                    LOGGER.info(f"sync_author_for_series returned: {result}")
                     
                     # Get the author ID for returning in response
                     author_result = execute_query(
@@ -410,8 +412,15 @@ def import_manga_to_collection(
                     )
                     if author_result:
                         author_id = author_result[0]['id']
+                        LOGGER.info(f"Found author ID {author_id} for '{author_name}'")
+                    else:
+                        LOGGER.warning(f"Could not find author ID for '{author_name}' after sync")
+                else:
+                    LOGGER.debug(f"Skipping author sync: author_name='{author_name}'")
             except Exception as e:
-                LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
+                LOGGER.error(f"Failed to sync author for series {series_id}: {e}")
+                import traceback
+                LOGGER.error(traceback.format_exc())
         
         except Exception as e:
             LOGGER.error(f"Error inserting series: {e}")
