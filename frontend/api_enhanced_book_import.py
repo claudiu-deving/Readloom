@@ -208,6 +208,17 @@ def import_book_with_author_folder(provider, book_id):
                     )
                     LOGGER.info(f"Created author relationship for series {series_id} with author {author_db_id}")
                     
+                    # Update author's folder_path in database to the correct root folder location
+                    try:
+                        execute_query(
+                            "UPDATE authors SET folder_path = ? WHERE id = ?",
+                            (str(author_folder_path), author_db_id),
+                            commit=True
+                        )
+                        LOGGER.info(f"Updated author {author_db_id} folder_path to: {author_folder_path}")
+                    except Exception as e:
+                        LOGGER.error(f"Failed to update author folder_path: {e}")
+                    
                     # Sync author README to the author folder in the current root folder
                     try:
                         from backend.features.author_readme_sync import sync_author_readme

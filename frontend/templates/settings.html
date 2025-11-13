@@ -25,6 +25,9 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="integrations-tab" data-bs-toggle="tab" data-bs-target="#integrations" type="button" role="tab" aria-controls="integrations" aria-selected="false">Integrations</button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="data-sync-tab" data-bs-toggle="tab" data-bs-target="#data-sync" type="button" role="tab" aria-controls="data-sync" aria-selected="false">Data Sync</button>
+                    </li>
                 </ul>
             </div>
             <div class="card-body">
@@ -411,6 +414,136 @@
                                 </a>
                             </div>
                         </div>
+
+                        <!-- Kavita Integration -->
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Kavita</h6>
+                                <span class="badge bg-success">Available</span>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <i class="fas fa-book fa-2x text-primary" style="width: 40px; height: 40px; margin-right: 15px; display: flex; align-items: center; justify-content: center;"></i>
+                                    <div>
+                                        <p class="mb-0">Integrate Readloom with your Kavita server for e-book reading</p>
+                                    </div>
+                                </div>
+                                <form id="kavitaSettingsForm">
+                                    <div class="mb-3">
+                                        <label for="kavitaUrl" class="form-label">Kavita Server URL</label>
+                                        <input type="url" class="form-control" id="kavitaUrl" placeholder="http://localhost:5000">
+                                        <small class="form-text text-muted">The base URL of your Kavita server</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="kavitaUsername" class="form-label">Username</label>
+                                        <input type="text" class="form-control" id="kavitaUsername" placeholder="your-username">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="kavitaPassword" class="form-label">Password</label>
+                                        <input type="password" class="form-control" id="kavitaPassword" placeholder="your-password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="kavitaEnabled">
+                                            <label class="form-check-label" for="kavitaEnabled">
+                                                Enable Kavita Integration
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div id="kavitaStatus" class="mb-3"></div>
+                                    <button type="button" class="btn btn-sm btn-primary" id="testKavitaBtn">
+                                        <i class="fas fa-plug me-1"></i> Test Connection
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-success" id="saveKavitaBtn">
+                                        <i class="fas fa-save me-1"></i> Save Settings
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Data Sync Settings -->
+                    <div class="tab-pane fade" id="data-sync" role="tabpanel" aria-labelledby="data-sync-tab">
+                        <h5 class="card-title">Data Synchronization</h5>
+                        <p class="text-muted mb-4">Sync database data to README files for backup and portability.</p>
+                        
+                        <!-- Author README Sync -->
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Author README Sync</h6>
+                                <span class="badge bg-info">Utility</span>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-3">Synchronize author data from the database to README.md files in author folders.</p>
+                                <div class="alert alert-info mb-3">
+                                    <strong>Merge Mode:</strong> When enabled, existing README data is preserved. Database values update existing fields, but data only in README files is kept.
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="authorSyncMerge">
+                                        <label class="form-check-label" for="authorSyncMerge">
+                                            Merge with existing README data (preserve non-database values)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div id="authorSyncStatus" class="mb-3"></div>
+                                <button type="button" class="btn btn-primary" id="syncAuthorReadmeBtn">
+                                    <i class="fas fa-sync me-1"></i> Sync Author READMEs
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Book README Sync -->
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Book README Sync</h6>
+                                <span class="badge bg-info">Utility</span>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-3">Synchronize book data from the database to README.txt files in book folders.</p>
+                                <div class="alert alert-info mb-3">
+                                    <strong>Merge Mode:</strong> When enabled, existing README data is preserved. Database values update existing fields, but data only in README files is kept.
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="bookSyncMerge">
+                                        <label class="form-check-label" for="bookSyncMerge">
+                                            Merge with existing README data (preserve non-database values)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div id="bookSyncStatus" class="mb-3"></div>
+                                <button type="button" class="btn btn-primary" id="syncBookReadmeBtn">
+                                    <i class="fas fa-sync me-1"></i> Sync Book READMEs
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Manga README Sync -->
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">Manga README Sync</h6>
+                                <span class="badge bg-info">Utility</span>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-3">Synchronize manga data from the database to README.txt files in manga folders.</p>
+                                <div class="alert alert-info mb-3">
+                                    <strong>Merge Mode:</strong> When enabled, existing README data is preserved. Database values update existing fields, but data only in README files is kept.
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="mangaSyncMerge">
+                                        <label class="form-check-label" for="mangaSyncMerge">
+                                            Merge with existing README data (preserve non-database values)
+                                        </label>
+                                    </div>
+                                </div>
+                                <div id="mangaSyncStatus" class="mb-3"></div>
+                                <button type="button" class="btn btn-primary" id="syncMangaReadmeBtn">
+                                    <i class="fas fa-sync me-1"></i> Sync Manga READMEs
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -762,6 +895,182 @@
         
         // Set up folder validation for the Edit Root Folder modal
         setupFolderValidation('editRootFolderPath', 'editFolderValidationStatus', 'editValidateFolderBtn', 'editCreateFolderBtn');
+        
+        // Generic sync handler function
+        function handleReadmeSync(btnId, statusId, endpoint, mergeCheckboxId, successMsg) {
+            $(btnId).on('click', function() {
+                const $btn = $(this);
+                const $status = $(statusId);
+                const mergeWithExisting = $(mergeCheckboxId).is(':checked');
+                
+                // Disable button and show loading state
+                const originalText = $btn.html();
+                $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Syncing...');
+                $status.html('');
+                
+                // Make API call
+                $.ajax({
+                    url: endpoint + '?merge=' + (mergeWithExisting ? 'true' : 'false'),
+                    method: 'POST',
+                    success: function(response) {
+                        // Reset button
+                        $btn.prop('disabled', false).html(originalText);
+                        
+                        if (response.success) {
+                            const stats = response.stats;
+                            let statusHtml = '<div class="alert alert-success">';
+                            statusHtml += '<strong>Sync Complete!</strong><br>';
+                            statusHtml += 'Total: ' + stats.total + ' | Synced: ' + stats.synced + ' | Failed: ' + stats.failed;
+                            if (stats.errors && stats.errors.length > 0) {
+                                statusHtml += '<br><strong>Errors:</strong><ul>';
+                                stats.errors.forEach(function(error) {
+                                    statusHtml += '<li>' + error + '</li>';
+                                });
+                                statusHtml += '</ul>';
+                            }
+                            statusHtml += '</div>';
+                            $status.html(statusHtml);
+                            showSuccess(successMsg);
+                        } else {
+                            $status.html('<div class="alert alert-danger">Sync failed: ' + (response.error || 'Unknown error') + '</div>');
+                            showError('Sync failed');
+                        }
+                    },
+                    error: function(xhr) {
+                        // Reset button
+                        $btn.prop('disabled', false).html(originalText);
+                        
+                        const errorMsg = xhr.responseJSON?.error || 'Sync failed';
+                        $status.html('<div class="alert alert-danger">' + errorMsg + '</div>');
+                        showError(errorMsg);
+                    }
+                });
+            });
+        }
+        
+        // Author README Sync button handler
+        handleReadmeSync('#syncAuthorReadmeBtn', '#authorSyncStatus', '/api/authors/sync-readme', '#authorSyncMerge', 'Author README files synced successfully');
+        
+        // Book README Sync button handler
+        handleReadmeSync('#syncBookReadmeBtn', '#bookSyncStatus', '/api/series/sync-readme', '#bookSyncMerge', 'Book README files synced successfully');
+        
+        // Manga README Sync button handler
+        handleReadmeSync('#syncMangaReadmeBtn', '#mangaSyncStatus', '/api/series/sync-readme-manga', '#mangaSyncMerge', 'Manga README files synced successfully');
+        
+        // Load Kavita settings
+        loadKavitaSettings();
+        
+        // Kavita Test Connection button
+        $('#testKavitaBtn').on('click', function() {
+            const url = $('#kavitaUrl').val();
+            const username = $('#kavitaUsername').val();
+            const password = $('#kavitaPassword').val();
+            const $btn = $(this);
+            const $status = $('#kavitaStatus');
+            
+            if (!url || !username || !password) {
+                $status.html('<div class="alert alert-warning">Please fill in all fields</div>');
+                return;
+            }
+            
+            const originalText = $btn.html();
+            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Testing...');
+            $status.html('');
+            
+            $.ajax({
+                url: '/api/integrations/kavita/test',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    url: url,
+                    username: username,
+                    password: password
+                }),
+                success: function(response) {
+                    $btn.prop('disabled', false).html(originalText);
+                    if (response.success) {
+                        $status.html('<div class="alert alert-success"><i class="fas fa-check me-2"></i>Connection successful!</div>');
+                        showSuccess('Kavita connection test passed');
+                    } else {
+                        $status.html('<div class="alert alert-danger">' + (response.error || 'Connection failed') + '</div>');
+                        showError('Connection test failed');
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).html(originalText);
+                    const errorMsg = xhr.responseJSON?.error || 'Connection test failed';
+                    $status.html('<div class="alert alert-danger">' + errorMsg + '</div>');
+                    showError(errorMsg);
+                }
+            });
+        });
+        
+        // Kavita Save Settings button
+        $('#saveKavitaBtn').on('click', function() {
+            const url = $('#kavitaUrl').val();
+            const username = $('#kavitaUsername').val();
+            const password = $('#kavitaPassword').val();
+            const enabled = $('#kavitaEnabled').is(':checked');
+            const $btn = $(this);
+            const $status = $('#kavitaStatus');
+            
+            if (!url || !username || !password) {
+                $status.html('<div class="alert alert-warning">Please fill in all fields</div>');
+                return;
+            }
+            
+            const originalText = $btn.html();
+            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Saving...');
+            $status.html('');
+            
+            $.ajax({
+                url: '/api/integrations/kavita/settings',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    url: url,
+                    username: username,
+                    password: password,
+                    enabled: enabled
+                }),
+                success: function(response) {
+                    $btn.prop('disabled', false).html(originalText);
+                    if (response.success) {
+                        $status.html('<div class="alert alert-success"><i class="fas fa-check me-2"></i>Settings saved successfully!</div>');
+                        showSuccess('Kavita settings saved');
+                    } else {
+                        $status.html('<div class="alert alert-danger">' + (response.error || 'Failed to save settings') + '</div>');
+                        showError('Failed to save settings');
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).html(originalText);
+                    const errorMsg = xhr.responseJSON?.error || 'Failed to save settings';
+                    $status.html('<div class="alert alert-danger">' + errorMsg + '</div>');
+                    showError(errorMsg);
+                }
+            });
+        });
     });
+    
+    function loadKavitaSettings() {
+        $.ajax({
+            url: '/api/integrations/kavita/settings',
+            method: 'GET',
+            success: function(response) {
+                if (response.settings) {
+                    const settings = response.settings;
+                    $('#kavitaUrl').val(settings.url || '');
+                    $('#kavitaUsername').val(settings.username || '');
+                    $('#kavitaPassword').val(settings.password || '');
+                    $('#kavitaEnabled').prop('checked', settings.enabled || false);
+                }
+            },
+            error: function(xhr) {
+                // Settings not found, that's okay
+                console.log('Kavita settings not found');
+            }
+        });
+    }
 </script>
 {% endblock %}

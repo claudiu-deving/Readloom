@@ -25,6 +25,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Folder path tracked in database for internal use only (not in README)
   - UTF-8 encoding for international characters
 
+- **Author Cards Split Buttons and Author Books Page Redesign**:
+  - Split "View Details" button on author cards into two buttons: "View Details" and "View Books"
+  - "View Details" opens author modal
+  - "View Books" navigates to author's books page
+  - Redesigned `/authors/{id}/books` page to match `/books` layout
+  - Added book cover images with 320px height
+  - Changed layout to responsive grid (1-6 columns based on screen size)
+  - Split book action buttons into two: "View Book" (primary) and "Read" (outline)
+  - Added book count badge in page header
+  - Improved empty state with icon and search option
+  - Added consistent styling with min-height for cards
+
+- **Edit Author Modal in Authors Library**:
+  - Added Edit Author modal with form for updating author details
+  - Edit button in author details modal now opens modal instead of redirecting
+  - Form includes: Name, Biography, Description, Birth Date, Death Date, Photo URL
+  - Save button updates author in database and reloads page
+  - Validation ensures author name is required
+  - Loading state during save operation
+
+- **Book and Manga README Sync Utilities**:
+  - Added Book README Sync button to sync all book data to README.txt files
+  - Added Manga README Sync button to sync all manga data to README.txt files
+  - Both support merge mode to preserve existing README data
+  - Shows sync statistics (total, synced, failed, errors)
+  - API endpoints: `/api/series/sync-readme?merge=true/false` (books), `/api/series/sync-readme-manga?merge=true/false` (manga)
+  - Files: `frontend/api/series/routes.py`, `frontend/templates/settings.html`
+
+- **Basic E-Book Reader Implementation**:
+  - Added `/books/{id}/read` route with basic reader UI
+  - Features: Font size adjustment (12-24px), line height control (1-2x), theme selection (Light/Dark/Sepia)
+  - Keyboard navigation: Arrow keys for scrolling
+  - Settings persist in browser localStorage
+  - Responsive design with sidebar for table of contents
+  - Support for multiple file formats (PDF, EPUB, CBZ, CBR)
+  - Files: `frontend/templates/books/reader.html`
+
+- **Kavita E-Book Server Integration**:
+  - Added Kavita integration in Settings → Integrations
+  - Configure Kavita server URL, username, and password
+  - Test connection button to verify Kavita server connectivity
+  - Enable/disable integration toggle
+  - Secure password handling (not returned in API responses)
+  - API endpoints for settings management and library retrieval
+  - Support for syncing libraries and series from Kavita
+  - Files: `frontend/api/integrations/kavita.py`, `frontend/api/integrations/routes.py`, `frontend/templates/settings.html`
+
+- **Author README Sync Improvements**:
+  - Enhanced logging for debugging sync operations
+  - Better error tracking and reporting
+  - Detailed sync statistics with error messages
+  - Improved folder creation and path handling
+
+- **Author Books List Display in Modal**:
+  - Changed author books display from grid to list format in author details modal
+  - Each book shows: thumbnail photo, title, content type, volumes/chapters
+  - Added "View" button to redirect to individual book details page
+  - Improved readability and mobile responsiveness
+
+- **Author README Sync Utility**:
+  - Added Data Sync tab in Settings page
+  - New "Sync Author READMEs" button to sync all author data from database to README files
+  - Merge mode option: preserves existing README data while updating database values
+  - All database fields written to README (including empty fields like BirthDate, DeathDate)
+  - Non-database values in README are preserved when merge mode is enabled
+  - Shows sync statistics: total authors, synced count, failed count, errors
+  - API endpoint: `/api/authors/sync-readme?merge=true/false`
+  - Files: `backend/features/author_readme_sync.py`, `frontend/api/authors/routes.py`, `frontend/templates/settings.html`
+
 - **Author Edit and Delete Buttons in Modals**:
   - Added Edit and Delete buttons to author details modal in book search
   - Added Edit and Delete buttons to Author Details modal in Authors Library page
@@ -39,6 +108,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Click author name or view button to open details modal
 
 ### Fixed
+- **Fixed Author folder_path Not Being Set During Book Import**:
+  - Critical fix: Author's `folder_path` is now updated in database when book is imported
+  - Previously, author was created without folder_path, causing README sync to use default location
+  - Now updates author's folder_path to the correct root folder location (e.g., Y:\eBooks\Test_Data\Books\Navessa Allen)
+  - Ensures subsequent README syncs use the correct folder path from database
+  - Files: `frontend/api_enhanced_book_import.py`
+
+- **Fixed Author README Sync Using Wrong Root Folder**:
+  - Critical fix: `sync_all_author_readmes()` now uses the correct `folder_path` from database
+  - Previously was creating READMEs in default ebook storage directory instead of actual book location
+  - Now correctly passes `author_folder_path` from database to sync function
+  - README files are now created in the correct location (e.g., Y:\eBooks\Test_Data\Books\Navessa Allen\README.md)
+  - Added logging to show which folder_path is being used from database
+  - Files: `backend/features/author_readme_sync.py`
+
+- **Enhanced Author README Sync Diagnostics**:
+  - Added comprehensive logging with [README SYNC] prefix for easy filtering
+  - Logs directory existence, creation attempts, and write permissions
+  - Logs file path and size after creation
+  - Added permission check before writing (os.access)
+  - Better error messages with traceback information
+  - Helps diagnose why README files aren't being created
+  - Files: `backend/features/author_readme_sync.py`
+
+- **Missing sync_all_series_readmes Function**:
+  - Added `sync_all_series_readmes()` function to `backend/features/readme_sync.py`
+  - Syncs README.txt files for all series filtered by content type (BOOK, MANGA, COMIC)
+  - Returns statistics: total, synced, failed, errors
+  - Supports optional merge mode parameter (for future use)
+  - Fixes import error in series API endpoints
+
 - **Book Import Error When Adding Books with Authors**:
   - Fixed "'bool' object does not support item assignment" error when importing books
   - Issue was caused by overwriting `result` variable with boolean from `sync_author_readme()`

@@ -9,6 +9,7 @@ Similar to the book README system, each author has a README.md file containing
 all metadata from the database.
 """
 
+import os
 from pathlib import Path
 from datetime import datetime
 from backend.base.logging import LOGGER
@@ -28,7 +29,8 @@ def ensure_author_readme_file(
     provider_id: str = None,
     notable_works: list = None,
     source_url: str = None,
-    openlibrary_url: str = None
+    openlibrary_url: str = None,
+    merge_with_existing: bool = False
 ) -> bool:
     """Ensure a README.md file exists in the author directory.
 
@@ -46,6 +48,7 @@ def ensure_author_readme_file(
         notable_works (list, optional): List of notable works. Defaults to None.
         source_url (str, optional): Source URL for the author. Defaults to None.
         openlibrary_url (str, optional): OpenLibrary URL. Defaults to None.
+        merge_with_existing (bool, optional): If True, merge with existing README data. Defaults to False.
 
     Returns:
         bool: True if the README file exists or was created, False otherwise.
@@ -53,48 +56,82 @@ def ensure_author_readme_file(
     readme_path = author_dir / "README.md"
     
     try:
+        # Convert to Path if string
+        if isinstance(author_dir, str):
+            author_dir = Path(author_dir)
+        
+        LOGGER.info(f"[README SYNC] Starting README creation for author: {name}")
+        LOGGER.info(f"[README SYNC] Target directory: {author_dir}")
+        LOGGER.info(f"[README SYNC] Directory exists: {author_dir.exists()}")
+        
         # Make sure the directory exists
         if not author_dir.exists():
-            LOGGER.info(f"Creating author directory: {author_dir}")
-            author_dir.mkdir(parents=True, exist_ok=True)
-            LOGGER.info(f"Author directory created successfully")
+            LOGGER.info(f"[README SYNC] Creating author directory: {author_dir}")
+            try:
+                author_dir.mkdir(parents=True, exist_ok=True)
+                LOGGER.info(f"[README SYNC] Author directory created successfully")
+            except Exception as mkdir_error:
+                LOGGER.error(f"[README SYNC] Failed to create directory: {mkdir_error}")
+                raise mkdir_error
         else:
-            LOGGER.info(f"Author directory already exists: {author_dir}")
+            LOGGER.info(f"[README SYNC] Author directory already exists: {author_dir}")
+        
+        # Verify directory is writable
+        if not os.access(author_dir, os.W_OK):
+            LOGGER.error(f"[README SYNC] Directory is not writable: {author_dir}")
+            raise PermissionError(f"No write permission for directory: {author_dir}")
+        
+        # If merging with existing, read the existing README first
+        existing_data = {}
+        if merge_with_existing and readme_path.exists():
+            existing_data = read_metadata_from_author_readme(author_dir)
+            LOGGER.info(f"[README SYNC] Merging with existing README data for author: {name}")
         
         # Create the README file with standardized format (matching book README.txt format)
-        LOGGER.info(f"Creating README.md file for author: {name} in {author_dir}")
+        LOGGER.info(f"[README SYNC] Creating README.md file for author: {name} in {author_dir}")
+        LOGGER.info(f"[README SYNC] README path: {readme_path}")
         with open(readme_path, 'w', encoding='utf-8') as f:
             # Core metadata fields (matching book format)
             f.write(f"ID: {author_id}\n")
             f.write(f"Type: AUTHOR\n")
             
-            if provider:
-                f.write(f"Provider: {provider}\n")
-            if provider_id:
-                f.write(f"MetadataID: {provider_id}\n")
+            # Provider - use DB value if available, otherwise keep existing
+            provider_value = provider or existing_data.get('provider', '')
+            f.write(f"Provider: {provider_value}\n")
+            
+            # MetadataID - use DB value if available, otherwise keep existing
+            provider_id_value = provider_id or existing_data.get('provider_id', '')
+            f.write(f"MetadataID: {provider_id_value}\n")
             
             f.write(f"Author: {name}\n")
             
-            if photo_url:
-                f.write(f"CoverURL: {photo_url}\n")
+            # CoverURL - use DB value if available, otherwise keep existing
+            photo_url_value = photo_url or existing_data.get('photo_url', '')
+            f.write(f"CoverURL: {photo_url_value}\n")
             
-            if birth_date:
-                f.write(f"BirthDate: {birth_date}\n")
+            # BirthDate - always write, even if empty
+            birth_date_value = birth_date or ''
+            f.write(f"BirthDate: {birth_date_value}\n")
             
-            # Description
-            if description:
-                f.write(f"Description: {description}\n")
+            # DeathDate - always write, even if empty
+            death_date_value = death_date or ''
+            f.write(f"DeathDate: {death_date_value}\n")
             
-            # Biography
-            if biography:
-                f.write(f"Biography: {biography}\n")
+            # Description - always write, even if empty
+            description_value = description or ''
+            f.write(f"Description: {description_value}\n")
+            
+            # Biography - always write, even if empty
+            biography_value = biography or ''
+            f.write(f"Biography: {biography_value}\n")
             
             # Timestamp
             f.write(f"Created: {datetime.now().strftime('%d.%m.%Y')}\n")
             
-            # Source URL
-            if source_url:
-                f.write(f"Source: {source_url}\n")
+            # Source URL - use DB value if available, otherwise keep existing
+            source_url_value = source_url or existing_data.get('source_url', '')
+            if source_url_value:
+                f.write(f"Source: {source_url_value}\n")
             
             # Notable Works
             if notable_works and len(notable_works) > 0:
@@ -111,16 +148,19 @@ def ensure_author_readme_file(
         
         # Verify the file was created
         if readme_path.exists():
-            LOGGER.info(f"README.md file created successfully for author: {name}")
+            file_size = readme_path.stat().st_size
+            LOGGER.info(f"[README SYNC] README.md file created successfully for author: {name}")
+            LOGGER.info(f"[README SYNC] File size: {file_size} bytes")
             return True
         else:
-            LOGGER.error(f"Failed to create README.md file for author: {name}")
+            LOGGER.error(f"[README SYNC] Failed to create README.md file for author: {name}")
+            LOGGER.error(f"[README SYNC] File path: {readme_path}")
             return False
     
     except Exception as e:
-        LOGGER.error(f"Error creating author README.md file: {e}")
+        LOGGER.error(f"[README SYNC] Error creating author README.md file: {e}")
         import traceback
-        LOGGER.error(traceback.format_exc())
+        LOGGER.error(f"[README SYNC] Traceback: {traceback.format_exc()}")
         return False
 
 
@@ -224,12 +264,13 @@ def read_metadata_from_author_readme(author_dir: Path) -> dict:
         return metadata
 
 
-def sync_author_readme(author_id: int, author_folder_path: str = None) -> bool:
+def sync_author_readme(author_id: int, author_folder_path: str = None, merge_with_existing: bool = False) -> bool:
     """Sync author README.md file with database.
 
     Args:
         author_id (int): The author ID.
         author_folder_path (str, optional): Specific author folder path. If None, uses default.
+        merge_with_existing (bool, optional): If True, merge with existing README data. Defaults to False.
 
     Returns:
         bool: True if successful, False otherwise.
@@ -306,7 +347,8 @@ def sync_author_readme(author_id: int, author_folder_path: str = None) -> bool:
             provider_id=author_data.get('provider_id'),
             notable_works=notable_works,
             source_url=None,  # Can be added if available
-            openlibrary_url=openlibrary_url
+            openlibrary_url=openlibrary_url,
+            merge_with_existing=merge_with_existing
         )
         
         if success:
@@ -327,14 +369,20 @@ def sync_author_readme(author_id: int, author_folder_path: str = None) -> bool:
         return False
 
 
-def sync_all_author_readmes() -> dict:
+def sync_all_author_readmes(merge_with_existing: bool = False) -> dict:
     """Sync README.md files for all authors in the database.
+
+    Args:
+        merge_with_existing (bool, optional): If True, merge with existing README data. Defaults to False.
 
     Returns:
         dict: Statistics about the sync operation.
     """
     try:
-        authors = execute_query("SELECT id FROM authors")
+        # Get all authors with their folder paths
+        authors = execute_query("""
+            SELECT id, name, folder_path FROM authors
+        """)
         
         stats = {
             'total': len(authors),
@@ -343,22 +391,37 @@ def sync_all_author_readmes() -> dict:
             'errors': []
         }
         
+        LOGGER.info(f"Starting author README sync for {len(authors)} authors with merge_with_existing={merge_with_existing}")
+        
         for author in authors:
             author_id = author['id']
+            author_name = author.get('name', 'Unknown')
+            author_folder_path = author.get('folder_path')
+            
             try:
-                if sync_author_readme(author_id):
+                LOGGER.info(f"[README SYNC] Syncing author {author_id} ({author_name})")
+                LOGGER.info(f"[README SYNC] Author folder_path from DB: {author_folder_path}")
+                
+                # Pass the folder_path from database to sync function
+                if sync_author_readme(author_id, author_folder_path=author_folder_path, merge_with_existing=merge_with_existing):
                     stats['synced'] += 1
+                    LOGGER.info(f"[README SYNC] Successfully synced author {author_id}")
                 else:
                     stats['failed'] += 1
+                    LOGGER.warning(f"[README SYNC] Failed to sync author {author_id}")
             except Exception as e:
                 stats['failed'] += 1
-                stats['errors'].append(f"Author {author_id}: {str(e)}")
+                error_msg = f"Author {author_id}: {str(e)}"
+                stats['errors'].append(error_msg)
+                LOGGER.error(f"[README SYNC] {error_msg}")
         
-        LOGGER.info(f"Author README sync complete: {stats['synced']}/{stats['total']} synced")
+        LOGGER.info(f"[README SYNC] Author README sync complete: {stats['synced']}/{stats['total']} synced, {stats['failed']} failed")
         return stats
     
     except Exception as e:
-        LOGGER.error(f"Error syncing all author READMEs: {e}")
+        LOGGER.error(f"[README SYNC] Error syncing all author READMEs: {e}")
+        import traceback
+        LOGGER.error(f"[README SYNC] Traceback: {traceback.format_exc()}")
         return {
             'total': 0,
             'synced': 0,

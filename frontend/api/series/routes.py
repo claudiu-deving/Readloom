@@ -171,3 +171,51 @@ def scan_series(series_id):
     except Exception as e:
         LOGGER.error(f"Error scanning series: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+@series_routes.route('/api/series/sync-readme', methods=['POST'])
+def sync_series_readme():
+    """Sync all book series README files with database.
+    
+    Query parameters:
+        merge (bool): If true, merge with existing README data instead of overwriting.
+    """
+    try:
+        from backend.features.readme_sync import sync_all_series_readmes
+        
+        merge_with_existing = request.args.get('merge', 'false').lower() == 'true'
+        
+        stats = sync_all_series_readmes(content_type='BOOK', merge_with_existing=merge_with_existing)
+        
+        return jsonify({
+            "success": True,
+            "message": f"Synced {stats['synced']} book README files",
+            "stats": stats
+        }), 200
+    except Exception as e:
+        LOGGER.error(f"Error syncing book READMEs: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@series_routes.route('/api/series/sync-readme-manga', methods=['POST'])
+def sync_manga_readme():
+    """Sync all manga series README files with database.
+    
+    Query parameters:
+        merge (bool): If true, merge with existing README data instead of overwriting.
+    """
+    try:
+        from backend.features.readme_sync import sync_all_series_readmes
+        
+        merge_with_existing = request.args.get('merge', 'false').lower() == 'true'
+        
+        stats = sync_all_series_readmes(content_type='MANGA', merge_with_existing=merge_with_existing)
+        
+        return jsonify({
+            "success": True,
+            "message": f"Synced {stats['synced']} manga README files",
+            "stats": stats
+        }), 200
+    except Exception as e:
+        LOGGER.error(f"Error syncing manga READMEs: {e}")
+        return jsonify({"error": str(e)}), 500

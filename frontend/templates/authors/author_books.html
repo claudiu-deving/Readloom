@@ -20,30 +20,35 @@
         <div class="col-12">
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="card-title mb-0">{{ author.name }}'s Books</h5>
+                    <h5 class="card-title mb-0">{{ author.name }}'s Books <span class="badge bg-secondary">{{ books|length }}</span></h5>
                     <a href="/authors/{{ author.id }}" class="btn btn-sm btn-outline-primary">
                         <i class="fas fa-user"></i> Author Profile
                     </a>
                 </div>
                 <div class="card-body">
                     {% if books %}
-                        <div class="row">
+                        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4">
                             {% for book in books %}
-                                <div class="col-md-4 col-lg-3 mb-4">
+                                <div class="col">
                                     <div class="card h-100">
-                                        <div class="card-header">
-                                            <h6 class="card-title mb-0">{{ book.title }}</h6>
-                                        </div>
+                                        {% if book.cover_url %}
+                                            <img src="{{ book.cover_url }}" class="card-img-top book-cover" alt="{{ book.title }}" style="height: 320px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 320px;">
+                                                <i class="fas fa-book-open fa-3x text-muted"></i>
+                                            </div>
+                                        {% endif %}
                                         <div class="card-body">
-                                            <p class="card-text small">{{ book.description|truncate(150) if book.description else 'No description available.' }}</p>
+                                            <h5 class="card-title">{{ book.title }}</h5>
+                                            <p class="card-text text-muted">{{ book.author }}</p>
                                         </div>
                                         <div class="card-footer">
-                                            <div class="d-flex justify-content-between">
-                                                <a href="/books/{{ book.id }}" class="btn btn-sm btn-outline-primary">
-                                                    <i class="fas fa-eye"></i> View
+                                            <div class="d-grid gap-2">
+                                                <a href="/books/{{ book.id }}" class="btn btn-sm btn-primary">
+                                                    <i class="fas fa-eye me-1"></i> View Book
                                                 </a>
                                                 <a href="/books/{{ book.id }}/read" class="btn btn-sm btn-outline-success">
-                                                    <i class="fas fa-book-open"></i> Read
+                                                    <i class="fas fa-book-open me-1"></i> Read
                                                 </a>
                                             </div>
                                         </div>
@@ -53,9 +58,10 @@
                         </div>
                     {% else %}
                         <div class="text-center py-5">
+                            <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
                             <p class="mb-3">No books found for this author in your collection.</p>
                             <a href="/books/search?query={{ author.name }}" class="btn btn-primary">
-                                <i class="fas fa-search"></i> Search for Books by {{ author.name }}
+                                <i class="fas fa-search me-1"></i> Search for Books by {{ author.name }}
                             </a>
                         </div>
                     {% endif %}
@@ -64,4 +70,15 @@
         </div>
     </div>
 </div>
+
+<style>
+    .book-cover {
+        height: 320px;
+        object-fit: cover;
+    }
+    
+    .card {
+        min-height: 450px;
+    }
+</style>
 {% endblock %}

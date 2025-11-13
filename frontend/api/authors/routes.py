@@ -262,3 +262,27 @@ def import_authors_batch_endpoint():
     except Exception as e:
         LOGGER.error(f"Error importing authors batch: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+@authors_routes.route('/api/authors/sync-readme', methods=['POST'])
+def sync_author_readme_endpoint():
+    """Sync all author README files with database.
+    
+    Query parameters:
+        merge (bool): If true, merge with existing README data instead of overwriting.
+    """
+    try:
+        from backend.features.author_readme_sync import sync_all_author_readmes
+        
+        merge_with_existing = request.args.get('merge', 'false').lower() == 'true'
+        
+        stats = sync_all_author_readmes(merge_with_existing=merge_with_existing)
+        
+        return jsonify({
+            "success": True,
+            "message": f"Synced {stats['synced']} author README files",
+            "stats": stats
+        }), 200
+    except Exception as e:
+        LOGGER.error(f"Error syncing author READMEs: {e}")
+        return jsonify({"error": str(e)}), 500

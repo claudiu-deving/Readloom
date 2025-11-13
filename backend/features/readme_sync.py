@@ -117,3 +117,54 @@ def sync_series_to_readme(series_id: int) -> bool:
         import traceback
         LOGGER.error(traceback.format_exc())
         return False
+
+
+def sync_all_series_readmes(content_type: str = None, merge_with_existing: bool = False) -> dict:
+    """Sync README.txt files for all series in the database.
+    
+    Args:
+        content_type (str, optional): Filter by content type (BOOK, MANGA, COMIC). If None, syncs all.
+        merge_with_existing (bool, optional): If True, merge with existing README data. Defaults to False.
+    
+    Returns:
+        dict: Statistics about the sync operation.
+    """
+    try:
+        # Query series based on content type
+        if content_type:
+            series_list = execute_query(
+                "SELECT id FROM series WHERE content_type = ?",
+                (content_type,)
+            )
+        else:
+            series_list = execute_query("SELECT id FROM series")
+        
+        stats = {
+            'total': len(series_list),
+            'synced': 0,
+            'failed': 0,
+            'errors': []
+        }
+        
+        for series in series_list:
+            series_id = series['id']
+            try:
+                if sync_series_to_readme(series_id):
+                    stats['synced'] += 1
+                else:
+                    stats['failed'] += 1
+            except Exception as e:
+                stats['failed'] += 1
+                stats['errors'].append(f"Series {series_id}: {str(e)}")
+        
+        LOGGER.info(f"Series README sync complete: {stats['synced']}/{stats['total']} synced")
+        return stats
+    
+    except Exception as e:
+        LOGGER.error(f"Error syncing all series READMEs: {e}")
+        return {
+            'total': 0,
+            'synced': 0,
+            'failed': 0,
+            'errors': [str(e)]
+        }
