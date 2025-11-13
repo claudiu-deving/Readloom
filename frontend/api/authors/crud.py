@@ -97,7 +97,7 @@ def update_author(author_id, data):
 
 
 def delete_author(author_id):
-    """Delete an author.
+    """Delete an author and all associated books.
     
     Args:
         author_id (int): Author ID.
@@ -110,8 +110,24 @@ def delete_author(author_id):
         if not author:
             return {"error": "Author not found"}, 404
         
+        # Get all series/books associated with this author
+        author_books = execute_query(
+            "SELECT series_id FROM author_books WHERE author_id = ?", 
+            (author_id,)
+        )
+        
+        # Delete all series/books associated with this author
+        for book in author_books:
+            series_id = book['series_id']
+            execute_query("DELETE FROM series WHERE id = ?", (series_id,), commit=True)
+        
+        # Delete author_books associations
+        execute_query("DELETE FROM author_books WHERE author_id = ?", (author_id,), commit=True)
+        
+        # Delete the author
         execute_query("DELETE FROM authors WHERE id = ?", (author_id,), commit=True)
-        return {"success": True, "message": "Author deleted successfully"}, 200
+        
+        return {"success": True, "message": "Author and all associated books deleted successfully"}, 200
     except Exception as e:
         LOGGER.error(f"Error deleting author: {e}")
         return {"error": str(e)}, 500

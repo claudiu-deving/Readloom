@@ -34,14 +34,14 @@
                         {% for author in authors %}
                             <tr>
                                 <td>
-                                    <a href="{{ url_for('ui.author_view', author_id=author.id) }}">{{ author.name }}</a>
+                                    <a href="#" class="view-author-details" data-author-id="{{ author.id }}">{{ author.name }}</a>
                                 </td>
                                 <td>{{ author.book_count }}</td>
                                 <td>
                                     <div class="btn-group btn-group-sm">
-                                        <a href="{{ url_for('ui.author_view', author_id=author.id) }}" class="btn btn-outline-primary">
+                                        <button class="btn btn-outline-primary view-author-details" data-author-id="{{ author.id }}">
                                             <i class="fas fa-eye"></i>
-                                        </a>
+                                        </button>
                                         <button class="btn btn-outline-secondary edit-author" data-author-id="{{ author.id }}" data-author-name="{{ author.name }}">
                                             <i class="fas fa-edit"></i>
                                         </button>
@@ -104,6 +104,46 @@
     </div>
 </div>
 
+<!-- Author Details Modal -->
+<div class="modal fade" id="authorDetailsModal" tabindex="-1" aria-labelledby="authorDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header d-flex justify-content-between align-items-center">
+                <h5 class="modal-title" id="authorDetailsModalLabel">Author Details</h5>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="btnEditAuthorDetails" title="Edit Author">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="btnDeleteAuthorDetails" title="Delete Author">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <img id="authorDetailsPhoto" src="/static/img/no-cover.png" alt="Author Photo" class="img-fluid rounded">
+                    </div>
+                    <div class="col-md-8">
+                        <h4 id="authorDetailsName"></h4>
+                        <p id="authorDetailsBio" class="text-muted"></p>
+                        <div id="authorDetailsStats" class="mb-3">
+                            <p><strong>Books in Collection:</strong> <span id="authorDetailsBookCount">0</span></p>
+                        </div>
+                        <div id="authorDetailsMessage" class="alert alert-info" style="display: none;">
+                            No books by this author in your library
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Delete Author Confirmation Modal -->
 <div class="modal fade" id="deleteAuthorModal" tabindex="-1" aria-labelledby="deleteAuthorModalLabel" aria-hidden="true">
     <div class="modal-dialog">
@@ -114,7 +154,7 @@
             </div>
             <div class="modal-body">
                 <p>Are you sure you want to delete the author <strong id="deleteAuthorName"></strong>?</p>
-                <p class="text-danger">This action cannot be undone.</p>
+                <p class="text-danger">This action cannot be undone. All books by this author will also be deleted, but README files will be preserved.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -332,6 +372,99 @@
                     showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to delete author');
                 }
             });
+        });
+        
+        // Show author details modal when clicking on author name or view button
+        $(document).on('click', '.view-author-details, .author-name-link', function(e) {
+            e.preventDefault();
+            const authorId = $(this).data('author-id');
+            
+            // Fetch author details
+            $.ajax({
+                url: `/api/authors/${authorId}`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const author = response.author;
+                        
+                        // Populate modal
+                        $('#authorDetailsName').text(author.name);
+                        $('#authorDetailsBio').text(author.biography || author.description || 'No biography available');
+                        $('#authorDetailsPhoto').attr('src', author.photo_url || '/static/img/no-cover.png');
+                        $('#authorDetailsBookCount').text(author.book_count || 0);
+                        
+                        // Show/hide no books message
+                        if (author.book_count === 0) {
+                            $('#authorDetailsMessage').show();
+                        } else {
+                            $('#authorDetailsMessage').hide();
+                        }
+                        
+                        // Store author ID for edit/delete buttons
+                        $('#btnEditAuthorDetails').data('author-id', author.id).data('author-name', author.name);
+                        $('#btnDeleteAuthorDetails').data('author-id', author.id).data('author-name', author.name);
+                        
+                        // Show modal
+                        const detailsModal = new bootstrap.Modal(document.getElementById('authorDetailsModal'));
+                        detailsModal.show();
+                    } else {
+                        showToast('error', 'Error', response.error || 'Failed to load author details');
+                    }
+                },
+                error: function(xhr) {
+                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to load author details');
+                }
+            });
+        });
+        
+        // Edit author from details modal
+        $('#btnEditAuthorDetails').on('click', function() {
+            const authorId = $(this).data('author-id');
+            
+            // Close details modal
+            bootstrap.Modal.getInstance(document.getElementById('authorDetailsModal')).hide();
+            
+            // Fetch author data and open edit modal
+            $.ajax({
+                url: `/api/authors/${authorId}`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        const author = response.author;
+                        
+                        // Fill form
+                        $('#authorId').val(author.id);
+                        $('#authorName').val(author.name);
+                        $('#authorDescription').val(author.description || '');
+                        
+                        // Update modal title
+                        $('#authorModalLabel').text('Edit Author');
+                        
+                        // Show modal
+                        const authorModal = new bootstrap.Modal(document.getElementById('authorModal'));
+                        authorModal.show();
+                    }
+                }
+            });
+        });
+        
+        // Delete author from details modal
+        $('#btnDeleteAuthorDetails').on('click', function() {
+            const authorId = $(this).data('author-id');
+            const authorName = $(this).data('author-name');
+            
+            // Close details modal
+            bootstrap.Modal.getInstance(document.getElementById('authorDetailsModal')).hide();
+            
+            // Set author name in confirmation modal
+            $('#deleteAuthorName').text(authorName);
+            
+            // Store author ID for delete confirmation
+            $('#confirmDeleteAuthorBtn').data('author-id', authorId);
+            
+            // Show delete confirmation modal
+            const deleteModal = new bootstrap.Modal(document.getElementById('deleteAuthorModal'));
+            deleteModal.show();
         });
     });
 </script>

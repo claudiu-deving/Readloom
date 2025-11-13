@@ -76,9 +76,17 @@
 <div class="modal fade" id="authorModal" tabindex="-1" aria-labelledby="authorModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header d-flex justify-content-between align-items-center">
                 <h5 class="modal-title" id="authorModalLabel">Author Details</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-circle" id="btnEditAuthorModal" title="Edit Author">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger rounded-circle" id="btnDeleteAuthorModal" title="Delete Author">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
             </div>
             <div class="modal-body" id="authorModalBody">
                 <!-- Content will be loaded here -->
@@ -271,21 +279,19 @@ function showAuthorDetail(authorId) {
             
             let booksHtml = '';
             if (books.length > 0) {
-                booksHtml = '<h6 class="mt-4 mb-3">Books in your library:</h6><div class="row">';
+                booksHtml = '<h6 class="mt-4 mb-3">Books in your library:</h6><div class="list-group">';
                 books.forEach(book => {
-                    const coverUrl = book.cover_url ? processImageUrl(book.cover_url) : 'https://via.placeholder.com/150x200?text=' + encodeURIComponent(book.title);
+                    const coverUrl = book.cover_url ? processImageUrl(book.cover_url) : 'https://via.placeholder.com/80x120?text=' + encodeURIComponent(book.title);
                     booksHtml += `
-                        <div class="col-md-4 col-lg-3 mb-3">
-                            <div class="card h-100" style="border: none; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                                <img src="${coverUrl}" class="card-img-top" alt="${book.title}" style="height: 180px; object-fit: cover;">
-                                <div class="card-body p-2">
-                                    <h6 class="card-title small mb-2" style="font-size: 0.85rem; line-height: 1.3;">${book.title}</h6>
-                                    <p class="card-text small text-muted mb-0" style="font-size: 0.75rem;">
-                                        ${book.content_type}<br>
-                                        Vol: ${book.volumes || 0} | Ch: ${book.chapters || 0}
-                                    </p>
-                                </div>
+                        <div class="list-group-item d-flex align-items-center gap-3 p-2" style="border: 1px solid #dee2e6;">
+                            <img src="${coverUrl}" alt="${book.title}" style="width: 60px; height: 90px; object-fit: cover; border-radius: 4px;">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1" style="font-size: 0.95rem;">${book.title}</h6>
+                                <p class="mb-0 small text-muted">${book.content_type} • Vol: ${book.volumes || 0} | Ch: ${book.chapters || 0}</p>
                             </div>
+                            <a href="/books/${book.id}" class="btn btn-sm btn-outline-primary" title="View Book Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
                         </div>
                     `;
                 });
@@ -346,6 +352,11 @@ function showAuthorDetail(authorId) {
             `;
             
             $('#authorModalBody').html(modalBody);
+            
+            // Store author ID for edit/delete buttons
+            $('#btnEditAuthorModal').data('author-id', author.id).data('author-name', author.name);
+            $('#btnDeleteAuthorModal').data('author-id', author.id).data('author-name', author.name);
+            
             const modal = new bootstrap.Modal(document.getElementById('authorModal'));
             modal.show();
         },
@@ -371,6 +382,63 @@ function fetchAuthorReleasedCount(authorId, authorName) {
         }
     });
 }
+
+// Edit author button click
+$('#btnEditAuthorModal').on('click', function() {
+    const authorId = $(this).data('author-id');
+    const authorName = $(this).data('author-name');
+    
+    // Close the modal
+    bootstrap.Modal.getInstance(document.getElementById('authorModal')).hide();
+    
+    // Redirect to author detail page for editing
+    window.location.href = `/authors/${authorId}`;
+});
+
+// Delete author button click
+$('#btnDeleteAuthorModal').on('click', function() {
+    const authorId = $(this).data('author-id');
+    const authorName = $(this).data('author-name');
+    
+    // Show confirmation
+    if (confirm(`Are you sure you want to delete the author "${authorName}"? This will also delete all their books. README files will be preserved.`)) {
+        // Disable button and show loading state
+        const $btn = $(this);
+        const originalText = $btn.html();
+        $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>');
+        
+        // Delete author
+        $.ajax({
+            url: `/api/authors/${authorId}`,
+            method: 'DELETE',
+            success: function(response) {
+                // Reset button
+                $btn.prop('disabled', false).html(originalText);
+                
+                if (response.success) {
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('authorModal')).hide();
+                    
+                    // Show success message
+                    showSuccess('Author deleted successfully');
+                    
+                    // Reload the page after a short delay
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1500);
+                } else {
+                    showError(response.error || 'Failed to delete author');
+                }
+            },
+            error: function(xhr) {
+                // Reset button
+                $btn.prop('disabled', false).html(originalText);
+                
+                showError(xhr.responseJSON?.error || 'Failed to delete author');
+            }
+        });
+    }
+});
 
 function enrichAllAuthors() {
     // Disable button and show loading state

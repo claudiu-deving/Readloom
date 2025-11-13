@@ -25,7 +25,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Folder path tracked in database for internal use only (not in README)
   - UTF-8 encoding for international characters
 
+- **Author Edit and Delete Buttons in Modals**:
+  - Added Edit and Delete buttons to author details modal in book search
+  - Added Edit and Delete buttons to Author Details modal in Authors Library page
+  - Buttons positioned in modal header (top right) next to close button
+  - Edit button (blue pencil icon) redirects to author detail page for editing
+  - Delete button (red trash icon) removes author and all associated books (README files preserved)
+  - Buttons only appear when viewing authors from library (not from search results)
+  - Confirmation dialog before deleting author
+  - Loading state during deletion with spinner
+  - Success/error notifications after action
+  - Author details modal shows biography, photo, and book count
+  - Click author name or view button to open details modal
+
 ### Fixed
+- **Book Import Error When Adding Books with Authors**:
+  - Fixed "'bool' object does not support item assignment" error when importing books
+  - Issue was caused by overwriting `result` variable with boolean from `sync_author_readme()`
+  - Changed to use separate `readme_result` variable for author README sync
+  - Books and authors are now properly added to collection without errors
+  - Files: `frontend/api_enhanced_book_import.py` (line 217)
+
+- **Author Deletion Now Cascades to Books**:
+  - Fixed issue where deleting an author left orphaned books in the app
+  - When an author is deleted, all associated books/series are now deleted as well
+  - Deletes author_books associations before deleting the author
+  - README files are preserved (not deleted) as per requirements
+  - Provides success message after deletion
+  - Files: `frontend/api/authors/crud.py` (updated `delete_author()` function)
+
 - **Unicode Encoding in README Files**:
   - Fixed `UnicodeEncodeError` when updating book metadata with special Unicode characters
   - README.txt files now use UTF-8 encoding for both read and write operations

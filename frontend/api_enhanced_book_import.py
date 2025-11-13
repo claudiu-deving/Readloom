@@ -214,8 +214,8 @@ def import_book_with_author_folder(provider, book_id):
                         
                         # Sync author README with the specific folder path
                         LOGGER.info(f"Syncing author README for {author_name} (ID: {author_db_id}) to {author_folder_path}")
-                        result = sync_author_readme(author_db_id, str(author_folder_path))
-                        if result:
+                        readme_result = sync_author_readme(author_db_id, str(author_folder_path))
+                        if readme_result:
                             LOGGER.info(f"Created README.md for author {author_name} in {author_folder_path}")
                         else:
                             LOGGER.warning(f"sync_author_readme returned False for author {author_name}")
