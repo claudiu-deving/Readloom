@@ -26,16 +26,21 @@
     <div class="card-body">
         <form id="bookSearchForm" class="mb-4">
             <div class="row g-3 align-items-center">
-                <div class="col-md-4">
-                    <input type="text" class="form-control" id="searchQuery" placeholder="Enter book title or author name..." required>
+                <div class="col-md-5">
+                    <input type="text" class="form-control" id="searchQuery" placeholder="Enter book title..." required>
                 </div>
+                <!-- Title/Author dropdown hidden - Title search only -->
+                <!--
                 <div class="col-md-2">
                     <select class="form-select" id="searchTypeSelect">
                         <option value="title">Title</option>
                         <option value="author">Author</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                -->
+                <!-- Hidden input to set search type to title by default -->
+                <input type="hidden" id="searchTypeSelect" value="title">
+                <div class="col-md-4">
                     <select class="form-select" id="searchProvider">
                         <option value="">All Providers</option>
                         <!-- Providers will be populated dynamically -->
@@ -168,15 +173,8 @@
 {% block scripts %}
 <script>
     $(document).ready(function() {
-        // Update placeholder based on search type
-        $('#searchTypeSelect').on('change', function() {
-            const searchType = $(this).val();
-            if (searchType === 'author') {
-                $('#searchQuery').attr('placeholder', 'Enter author name...');
-            } else {
-                $('#searchQuery').attr('placeholder', 'Enter book title...');
-            }
-        });
+        // Search type is now fixed to 'title' - no need for change listener
+        // The #searchTypeSelect is a hidden input with value="title"
         
         // Load providers
         console.log('Loading providers for books search...');

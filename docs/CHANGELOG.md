@@ -41,6 +41,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Authors appear in Authors Library immediately after import
   - Files: `backend/features/ebook_files.py` (added author sync to discovery functions)
 
+### Changed
+- **Book Search UI Simplification**:
+  - Hidden the Title/Author search type dropdown in book search
+  - Title search is now the only option (default and fixed)
+  - Updated placeholder text to "Enter book title..."
+  - Adjusted column widths for better layout without dropdown
+  - Removed search type change listener from JavaScript
+
 ## [0.2.3] - 2025-11-13
 
 ### Added
