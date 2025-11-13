@@ -52,16 +52,26 @@ def get_popular_authors(limit=5):
         return []
 
 
-def get_recent_books(limit=6):
-    """Get recent books."""
+def get_recent_books(limit=None):
+    """Get recent books. If limit is None, returns all books."""
     try:
-        books = execute_query("""
-            SELECT s.*
-            FROM series s
-            WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')
-            ORDER BY s.created_at DESC
-            LIMIT ?
-        """, (limit,))
+        if limit:
+            query = """
+                SELECT s.*
+                FROM series s
+                WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')
+                ORDER BY s.created_at DESC
+                LIMIT ?
+            """
+            books = execute_query(query, (limit,))
+        else:
+            query = """
+                SELECT s.*
+                FROM series s
+                WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')
+                ORDER BY s.created_at DESC
+            """
+            books = execute_query(query)
         return books
     except Exception as e:
         LOGGER.error(f"Error getting recent books: {e}")
@@ -74,7 +84,7 @@ def books_home():
     """Books home page."""
     book_collections = get_book_collections()
     popular_authors = get_popular_authors(5)
-    recent_books = get_recent_books(6)
+    recent_books = get_recent_books()  # Get all books
     
     return render_template(
         'books/home.html',

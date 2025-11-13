@@ -290,7 +290,7 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         
         # Create the README file with standardized format
         LOGGER.info(f"Creating README file in: {series_dir.name}")
-        with open(readme_path, 'w') as f:
+        with open(readme_path, 'w', encoding='utf-8') as f:
             # Required fields
             f.write(f"Series: {series_title}\n")
             f.write(f"ID: {series_id}\n")
@@ -385,7 +385,7 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
         return metadata
     
     try:
-        with open(readme_path, 'r') as f:
+        with open(readme_path, 'r', encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
                 if not line or line.startswith('#'):

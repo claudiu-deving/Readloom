@@ -5,7 +5,22 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.4] - 2025-11-13
+
+### Added
+- **Dynamic Book Library Display**:
+  - "My Books" section now displays ALL books in the library (no hard limit)
+  - Responsive grid layout that auto-wraps into multiple rows
+  - Shows 6 books per row on desktop, responsive on smaller screens
+  - Book count badge displays total number of books
+
+### Fixed
+- **Unicode Encoding in README Files**:
+  - Fixed `UnicodeEncodeError` when updating book metadata with special Unicode characters
+  - README.txt files now use UTF-8 encoding for both read and write operations
+  - Supports em-dashes, special characters, and international characters
+  - Resolves Windows cp1252 encoding limitations
+  - Files: `backend/base/helpers.py` (`ensure_readme_file()` and `read_metadata_from_readme()`)
 
 ## [0.2.3] - 2025-11-13
 
