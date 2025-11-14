@@ -42,10 +42,14 @@
                                             <i class="fas fa-filter"></i>
                                         </button>
                                     </div>
+                                    <select class="form-select" id="bookLibraryFilter" style="width: 150px;">
+                                        <option value="">All Libraries</option>
+                                    </select>
                                     <select class="form-select" id="bookSortBy" style="width: 150px;">
                                         <option value="author">Sort by Author</option>
                                         <option value="title">Sort by Title</option>
                                         <option value="release_date">Sort by Release Date</option>
+                                        <option value="library">Sort by Library</option>
                                     </select>
                                 </div>
                             </div>
@@ -56,11 +60,15 @@
                                             <div class="col">
                                                 <div class="card h-100">
                                                     {% if book.cover_url %}
-                                                        <img src="{{ book.cover_url }}" class="card-img-top book-cover" alt="{{ book.title }}">
+                                                        <a href="{{ url_for('ui.book_view', book_id=book.id) }}" style="text-decoration: none; cursor: pointer; display: block;">
+                                                            <img src="{{ book.cover_url }}" class="card-img-top book-cover" alt="{{ book.title }}" style="cursor: pointer;">
+                                                        </a>
                                                     {% else %}
-                                                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
-                                                            <i class="fas fa-book-open fa-3x text-muted"></i>
-                                                        </div>
+                                                        <a href="{{ url_for('ui.book_view', book_id=book.id) }}" style="text-decoration: none; cursor: pointer; display: block;">
+                                                            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;">
+                                                                <i class="fas fa-book-open fa-3x text-muted"></i>
+                                                            </div>
+                                                        </a>
                                                     {% endif %}
                                                     <div class="card-body">
                                                         <h5 class="card-title">{{ book.title }}</h5>
@@ -237,11 +245,32 @@
             });
         });
         
+        // Load available libraries/collections
+        function loadLibraryFilter() {
+            $.ajax({
+                url: '/api/collections',
+                method: 'GET',
+                data: { content_type: 'BOOK' },
+                success: function(response) {
+                    if (response.collections && response.collections.length > 0) {
+                        const select = $('#bookLibraryFilter');
+                        response.collections.forEach(function(collection) {
+                            select.append(`<option value="${collection.id}">${collection.name}</option>`);
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    console.error('Error loading collections:', xhr);
+                }
+            });
+        }
+        
         // Books filter and sort functionality
         function loadFilteredBooks() {
             const filterAuthor = $('#bookFilterAuthor').val();
             const filterName = $('#bookFilterName').val();
             const filterYear = $('#bookFilterYear').val();
+            const libraryFilter = $('#bookLibraryFilter').val();
             const sortBy = $('#bookSortBy').val();
             
             $.ajax({
@@ -251,6 +280,7 @@
                     filter_author: filterAuthor,
                     filter_name: filterName,
                     filter_year: filterYear,
+                    library_id: libraryFilter,
                     sort_by: sortBy
                 },
                 success: function(response) {
@@ -280,8 +310,8 @@
             
             books.forEach(function(book) {
                 const coverHtml = book.cover_url 
-                    ? `<img src="${book.cover_url}" class="card-img-top book-cover" alt="${book.title}">`
-                    : `<div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;"><i class="fas fa-book-open fa-3x text-muted"></i></div>`;
+                    ? `<a href="/books/book/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><img src="${book.cover_url}" class="card-img-top book-cover" alt="${book.title}" style="cursor: pointer;"></a>`
+                    : `<a href="/books/book/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;"><i class="fas fa-book-open fa-3x text-muted"></i></div></a>`;
                 
                 const html = `
                     <div class="col">
@@ -307,6 +337,7 @@
         $('#bookFilterAuthorBtn').on('click', loadFilteredBooks);
         $('#bookFilterNameBtn').on('click', loadFilteredBooks);
         $('#bookFilterYearBtn').on('click', loadFilteredBooks);
+        $('#bookLibraryFilter').on('change', loadFilteredBooks);
         $('#bookSortBy').on('change', loadFilteredBooks);
         
         // Allow Enter key to trigger filter
@@ -319,6 +350,9 @@
         $('#bookFilterYear').on('keypress', function(e) {
             if (e.which === 13) loadFilteredBooks();
         });
+        
+        // Load library filter on page load
+        loadLibraryFilter();
     });
 </script>
 

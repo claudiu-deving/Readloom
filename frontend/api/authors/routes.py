@@ -31,24 +31,31 @@ def list_authors():
         page = request.args.get('page', 1, type=int)
         per_page = request.args.get('per_page', 12, type=int)
         
-        # Build query with book counts
+        # Build query with book counts - only return authors with books (not manga authors)
         query = """
             SELECT a.*, COUNT(DISTINCT ab.series_id) as book_count
             FROM authors a
             LEFT JOIN author_books ab ON a.id = ab.author_id
+            LEFT JOIN series s ON ab.series_id = s.id
+            WHERE s.content_type IN ('BOOK', 'NOVEL') OR ab.series_id IS NULL
         """
         
         params = []
         if search:
-            query += " WHERE LOWER(a.name) LIKE LOWER(?)"
+            query += " AND LOWER(a.name) LIKE LOWER(?)"
             params.append(f"%{search}%")
         
-        query += " GROUP BY a.id ORDER BY a.name ASC"
+        query += " GROUP BY a.id HAVING COUNT(DISTINCT CASE WHEN s.content_type IN ('BOOK', 'NOVEL') THEN ab.series_id END) > 0 ORDER BY a.name ASC"
         
-        # Get total count
-        count_query = "SELECT COUNT(DISTINCT a.id) as total FROM authors a"
+        # Get total count - only count authors with books
+        count_query = """
+            SELECT COUNT(DISTINCT a.id) as total FROM authors a
+            LEFT JOIN author_books ab ON a.id = ab.author_id
+            LEFT JOIN series s ON ab.series_id = s.id
+            WHERE s.content_type IN ('BOOK', 'NOVEL')
+        """
         if search:
-            count_query += " WHERE LOWER(a.name) LIKE LOWER(?)"
+            count_query += " AND LOWER(a.name) LIKE LOWER(?)"
         
         count_result = execute_query(count_query, (params[0],) if search else ())
         total = count_result[0]['total'] if count_result else 0

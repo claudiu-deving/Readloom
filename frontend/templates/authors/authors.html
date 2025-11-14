@@ -214,8 +214,8 @@ function displayAuthors(authors) {
         const html = `
             <div class="col">
                 <div class="card h-100 author-card" style="cursor: pointer; overflow: hidden;" data-author-id="${author.id}">
-                    <!-- Author Photo/Cover -->
-                    <div style="height: 220px; overflow: hidden; background-color: #f0f0f0;">
+                    <!-- Author Photo/Cover - Hidden -->
+                    <div style="height: 220px; overflow: hidden; background-color: #f0f0f0; display: none;">
                         <img src="${coverUrl}" class="w-100 h-100" alt="${author.name}" style="object-fit: cover;">
                     </div>
                     

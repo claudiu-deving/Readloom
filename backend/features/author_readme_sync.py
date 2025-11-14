@@ -130,8 +130,7 @@ def ensure_author_readme_file(
             
             # Source URL - use DB value if available, otherwise keep existing
             source_url_value = source_url or existing_data.get('source_url', '')
-            if source_url_value:
-                f.write(f"Source: {source_url_value}\n")
+            f.write(f"Source: {source_url_value}\n")
             
             # Notable Works
             if notable_works and len(notable_works) > 0:
@@ -294,23 +293,65 @@ def sync_author_readme(author_id: int, author_folder_path: str = None, merge_wit
             return False
         
         # Determine author folder path
+        author_dir = None
         if author_folder_path:
             author_dir = Path(author_folder_path) if not isinstance(author_folder_path, Path) else author_folder_path
             LOGGER.info(f"Using provided author folder path: {author_dir}")
         else:
-            # Get or create author folder in default location
-            from backend.base.helpers import get_ebook_storage_dir, get_safe_folder_name
+            # Try to derive folder from any associated series (book folder parent).
+            # Older schemas may not have folder_path/custom_path columns, so guard this.
+            series_paths = []
+            try:
+                series_paths = execute_query(
+                    """SELECT s.folder_path, s.custom_path FROM series s
+                           INNER JOIN author_books ab ON ab.series_id = s.id
+                           WHERE ab.author_id = ?
+                           ORDER BY s.updated_at DESC, s.created_at DESC
+                           LIMIT 1""",
+                    (author_id,)
+                )
+            except Exception as e:
+                LOGGER.info(f"Series folder lookup skipped (schema may not have folder_path/custom_path): {e}")
+
+            candidate_path = None
+            if series_paths:
+                series_row = series_paths[0]
+                candidate_path = series_row.get('folder_path') or series_row.get('custom_path')
+                if candidate_path:
+                    parent_dir = Path(candidate_path).parent
+                    if parent_dir.exists():
+                        author_dir = parent_dir
+                        LOGGER.info(f"Derived author folder from series path: {author_dir}")
             
-            ebook_dir = get_ebook_storage_dir()
-            authors_dir = ebook_dir / "Authors"
-            
-            # Create Authors directory if it doesn't exist
-            if not authors_dir.exists():
-                authors_dir.mkdir(parents=True, exist_ok=True)
-            
-            # Create author-specific directory
-            safe_author_name = get_safe_folder_name(author_name)
-            author_dir = authors_dir / safe_author_name
+            if author_dir is None:
+                # Get or create author folder in the book root folder
+                from backend.base.helpers import get_safe_folder_name
+                from backend.base.helpers_content_service import get_root_folder_path
+                
+                # Try to get the book root folder
+                book_root_path = get_root_folder_path("BOOK")
+                
+                if book_root_path:
+                    authors_dir = Path(book_root_path)
+                    LOGGER.info(f"Using book root folder for author: {authors_dir}")
+                else:
+                    # Fallback to default ebook storage if no book root folder is configured
+                    from backend.base.helpers import get_ebook_storage_dir
+                    ebook_dir = get_ebook_storage_dir()
+                    authors_dir = ebook_dir / "Authors"
+                    LOGGER.warning(f"No book root folder configured, using default ebook storage: {authors_dir}")
+                
+                # Create Authors directory if it doesn't exist
+                if not authors_dir.exists():
+                    authors_dir.mkdir(parents=True, exist_ok=True)
+                
+                # Create author-specific directory under the book root
+                safe_author_name = get_safe_folder_name(author_name)
+                author_dir = authors_dir / safe_author_name
+        
+        if author_dir is None:
+            LOGGER.error(f"Unable to resolve author directory for {author_name}")
+            return False
         
         # Fetch notable works from the author's books
         notable_works = []
@@ -402,13 +443,24 @@ def sync_all_author_readmes(merge_with_existing: bool = False) -> dict:
                 LOGGER.info(f"[README SYNC] Syncing author {author_id} ({author_name})")
                 LOGGER.info(f"[README SYNC] Author folder_path from DB: {author_folder_path}")
                 
-                # Pass the folder_path from database to sync function
-                if sync_author_readme(author_id, author_folder_path=author_folder_path, merge_with_existing=merge_with_existing):
-                    stats['synced'] += 1
-                    LOGGER.info(f"[README SYNC] Successfully synced author {author_id}")
+                # If folder_path exists and is valid, use it; otherwise sync will create default path
+                if author_folder_path and Path(author_folder_path).exists():
+                    LOGGER.info(f"[README SYNC] Using existing folder path: {author_folder_path}")
+                    if sync_author_readme(author_id, author_folder_path=author_folder_path, merge_with_existing=merge_with_existing):
+                        stats['synced'] += 1
+                        LOGGER.info(f"[README SYNC] Successfully synced author {author_id}")
+                    else:
+                        stats['failed'] += 1
+                        LOGGER.warning(f"[README SYNC] Failed to sync author {author_id}")
                 else:
-                    stats['failed'] += 1
-                    LOGGER.warning(f"[README SYNC] Failed to sync author {author_id}")
+                    # Folder path not set, use default path
+                    LOGGER.info(f"[README SYNC] Folder path not set or doesn't exist, using default path")
+                    if sync_author_readme(author_id, author_folder_path=None, merge_with_existing=merge_with_existing):
+                        stats['synced'] += 1
+                        LOGGER.info(f"[README SYNC] Successfully synced author {author_id}")
+                    else:
+                        stats['failed'] += 1
+                        LOGGER.warning(f"[README SYNC] Failed to sync author {author_id}")
             except Exception as e:
                 stats['failed'] += 1
                 error_msg = f"Author {author_id}: {str(e)}"

@@ -17,7 +17,7 @@ def get_manga_series_count():
         int: Number of manga series.
     """
     try:
-        result = execute_query("SELECT COUNT(*) as count FROM series WHERE content_type = 'manga'")
+        result = execute_query("SELECT COUNT(*) as count FROM series WHERE UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')")
         return result[0]["count"] if result else 0
     except Exception as e:
         LOGGER.error(f"Error getting manga series count: {e}")
@@ -31,7 +31,7 @@ def get_books_count():
         int: Number of books.
     """
     try:
-        result = execute_query("SELECT COUNT(*) as count FROM series WHERE content_type = 'book'")
+        result = execute_query("SELECT COUNT(*) as count FROM series WHERE UPPER(content_type) IN ('BOOK', 'NOVEL')")
         return result[0]["count"] if result else 0
     except Exception as e:
         LOGGER.error(f"Error getting books count: {e}")
