@@ -5,6 +5,60 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.6] - 2025-11-15
+
+### Added
+- **Book & Manga Card UX Improvements**:
+  - Book and Manga library cards now treat the cover area as a clickable link
+  - Clicking the cover (or placeholder) and the existing "View" button both navigate to the detail page
+  - Title/author text remains non-clickable so text is still selectable
+  - Applied to both initial page load and dynamically rendered filtered grids
+
+- **Root-Level Tools Cleanup**:
+  - Moved maintenance/diagnostic scripts out of the project root into a dedicated `tools/` folder
+  - Scripts moved: `check_manga_route.py`, `check_scan_results.py`, `check_tables.py`, `clean_database.py`,
+    `cleanup_authors.py`, `create_authors_tables.py`, `enrich_descriptions.py`, `query_trending.py`
+  - Moved `DATABASE_AND_README_STRUCTURE.md` into `docs/technical/` for better documentation organization
+  - Keeps repository root clean without impacting runtime behavior
+
+### Fixed
+- **Author README & Folder Path Sync (Fresh Start Safe)**:
+  - `sync_author_readme()` now always resolves the author directory correctly when starting from a fresh database
+  - If a series folder path exists, the author folder is derived from the parent of the series folder
+    (e.g., `C:\Data\Author Name\Book Name` → author folder `C:\Data\Author Name`)
+  - If no series path is available or extended schema columns are missing, falls back to the configured BOOK root
+    and creates `{BookRoot}/{AuthorName}`
+  - On successful sync, `authors.folder_path` is updated in the database, ensuring README sync no longer writes to
+    the internal default ebook storage path
+  - Guarded against older schemas where `series.folder_path` / `series.custom_path` may not exist
+  - Files: `backend/features/author_readme_sync.py`
+
+- **Author Creation/Re‑use Ensures README & Folder Path**:
+  - Central `get_or_create_author()` helper now triggers `sync_author_readme()` for both existing and newly-created authors
+    when `create_readme=True`
+  - Guarantees that importing books via the Books tab (search/import flow) will also:
+    - Create or update the author folder under the correct BOOK root
+    - Write or refresh the author `README.md`
+    - Persist `authors.folder_path` in the database
+  - Aligns author folder creation with the book import folder structure (`{BookRoot}/{Author}/{BookTitle}`)
+  - Files: `backend/features/authors_sync.py`, `backend/features/author_readme_sync.py`
+
+- **Author README Sync Import Issues**:
+  - Fixed incorrect imports introduced during earlier iterations (`get_root_folders` from `backend.base.helpers`)
+    that caused the Author README sync API to fail entirely
+  - Switched to the proper `get_root_folder_path()` helper in `backend.base.helpers_content_service`
+  - Simplified `sync_all_author_readmes()` to rely on the improved `sync_author_readme()` logic and default
+    folder resolution instead of trying to manually walk root folders with a non-existent helper
+  - Files: `backend/features/author_readme_sync.py`, `backend/base/helpers_content_service.py`
+
+### Changed
+- **Consistent Author Folder Semantics**:
+  - Documented and enforced that author folders represent the parent of book folders:
+    - Books: `{BookRoot}/{AuthorName}/{BookTitle}`
+    - Authors: `{BookRoot}/{AuthorName}`
+  - All new logic for resolving author directories and updating `authors.folder_path` follows this convention,
+    making fresh setups and re‑imports consistent across platforms (Windows/macOS/Linux)
+
 ## [0.2.5] - 2025-11-14
 
 ### Added

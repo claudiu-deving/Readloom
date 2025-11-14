@@ -43,11 +43,15 @@
                                             <div class="col">
                                                 <div class="card h-100">
                                                     {% if series.cover_url %}
-                                                        <img src="{{ series.cover_url }}" class="card-img-top manga-cover" alt="{{ series.title }}">
+                                                        <a href="{{ url_for('ui.series_view', series_id=series.id) }}" style="text-decoration: none; cursor: pointer; display: block;">
+                                                            <img src="{{ series.cover_url }}" class="card-img-top manga-cover" alt="{{ series.title }}" style="cursor: pointer;">
+                                                        </a>
                                                     {% else %}
-                                                        <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;">
-                                                            <i class="fas fa-book-open fa-3x text-muted"></i>
-                                                        </div>
+                                                        <a href="{{ url_for('ui.series_view', series_id=series.id) }}" style="text-decoration: none; cursor: pointer; display: block;">
+                                                            <div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;">
+                                                                <i class="fas fa-book-open fa-3x text-muted"></i>
+                                                            </div>
+                                                        </a>
                                                     {% endif %}
                                                     <div class="card-body">
                                                         <h5 class="card-title">{{ series.title }}</h5>
@@ -291,8 +295,8 @@
             
             manga.forEach(function(series) {
                 const coverHtml = series.cover_url 
-                    ? `<img src="${series.cover_url}" class="card-img-top manga-cover" alt="${series.title}">`
-                    : `<div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;"><i class="fas fa-book-open fa-3x text-muted"></i></div>`;
+                    ? `<a href="/manga/series/${series.id}" style="text-decoration: none; cursor: pointer; display: block;"><img src="${series.cover_url}?t=${Date.now()}" class="card-img-top manga-cover" alt="${series.title}" style="cursor: pointer;"></a>`
+                    : `<a href="/manga/series/${series.id}" style="text-decoration: none; cursor: pointer; display: block;"><div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;"><i class="fas fa-book-open fa-3x text-muted"></i></div></a>`;
                 
                 const html = `
                     <div class="col">

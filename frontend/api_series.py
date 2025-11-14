@@ -21,30 +21,44 @@ api_series_bp = Blueprint('api_series', __name__)
 def get_all_series():
     """Get all series.
     
+    Query parameters:
+        content_type: Filter by content type (book, manga)
+        search: Search by title or author
+        isbn: Search by ISBN (for books only)
+    
     Returns:
         Response: All series.
     """
     try:
-        # Get content type filter
+        # Get query parameters
         content_type = request.args.get('content_type', None)
+        search = request.args.get('search', None)
+        isbn = request.args.get('isbn', None)
         
-        # Use content_type for filtering
+        # Build base query
+        query = "SELECT * FROM series WHERE 1=1"
+        params = []
+        
+        # Apply content type filter
         if content_type == 'book':
-            series = execute_query("""
-                SELECT * FROM series 
-                WHERE UPPER(content_type) IN ('BOOK', 'NOVEL')
-                ORDER BY title
-            """)
+            query += " AND UPPER(content_type) IN ('BOOK', 'NOVEL')"
         elif content_type == 'manga':
-            series = execute_query("""
-                SELECT * FROM series 
-                WHERE UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
-                ORDER BY title
-            """)
-        else:
-            series = execute_query("""
-                SELECT * FROM series ORDER BY title
-            """)
+            query += " AND UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')"
+        
+        # Apply search filter
+        if search:
+            query += " AND (LOWER(title) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?))"
+            search_term = f"%{search}%"
+            params.extend([search_term, search_term])
+        
+        # Apply ISBN filter (books only)
+        if isbn:
+            query += " AND isbn = ?"
+            params.append(isbn)
+        
+        query += " ORDER BY title"
+        
+        series = execute_query(query, tuple(params)) if params else execute_query(query)
         
         return jsonify({"series": series})
     except Exception as e:

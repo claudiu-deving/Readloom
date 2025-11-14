@@ -486,33 +486,39 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
             f.write(f"ID: {series_id}\n")
             f.write(f"Type: {content_type}\n")
             
-            # Provider information
-            if metadata_source:
-                f.write(f"Provider: {metadata_source}\n")
-            if metadata_id:
-                f.write(f"MetadataID: {metadata_id}\n")
+            # Provider information - always write, even if empty
+            f.write(f"Provider: {metadata_source or ''}\n")
+            f.write(f"MetadataID: {metadata_id or ''}\n")
             
-            # Optional metadata fields
-            if author:
-                f.write(f"Author: {author}\n")
-            if publisher:
-                f.write(f"Publisher: {publisher}\n")
-            if isbn:
-                f.write(f"ISBN: {isbn}\n")
+            # Optional metadata fields - always write, even if empty
+            f.write(f"Author: {author or ''}\n")
+            f.write(f"Publisher: {publisher or ''}\n")
+            f.write(f"ISBN: {isbn or ''}\n")
+            
+            # Genres
             if genres:
                 # Convert list to comma-separated string
                 genres_str = ",".join(genres) if isinstance(genres, list) else genres
                 f.write(f"Genres: {genres_str}\n")
-            if cover_url:
-                f.write(f"CoverURL: {cover_url}\n")
-            if published_date:
-                f.write(f"PublishedDate: {published_date}\n")
+            else:
+                f.write("Genres: \n")
+            
+            # Cover URL - always write, even if empty
+            f.write(f"CoverURL: {cover_url or ''}\n")
+            
+            # Published Date - always write, even if empty
+            f.write(f"PublishedDate: {published_date or ''}\n")
+            
+            # Subjects
             if subjects:
                 # Convert list to comma-separated string
                 subjects_str = ",".join(subjects) if isinstance(subjects, list) else subjects
                 f.write(f"Subjects: {subjects_str}\n")
-            if description:
-                f.write(f"Description: {description}\n")
+            else:
+                f.write("Subjects: \n")
+            
+            # Description - always write, even if empty
+            f.write(f"Description: {description or ''}\n")
             
             # Timestamp
             f.write(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")

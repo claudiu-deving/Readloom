@@ -43,6 +43,15 @@ def get_or_create_author(author_name: str, enrich: bool = True, create_readme: b
         if author:
             author_id = author[0]['id']
             LOGGER.debug(f"Found existing author '{author_name}' (ID: {author_id})")
+
+            # Ensure README/folder structure exists when requested
+            if create_readme:
+                try:
+                    from backend.features.author_readme_sync import sync_author_readme
+                    sync_author_readme(author_id)
+                except Exception as e:
+                    LOGGER.warning(f"Failed to sync README.md for existing author {author_name}: {e}")
+
             return author_id
         
         # Create new author
