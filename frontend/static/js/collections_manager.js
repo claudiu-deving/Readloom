@@ -161,6 +161,13 @@ $(document).on('show.bs.modal', '#linkRootFolderModal', function () {
                 select.append(`<option value="${f.id}">${label}</option>`);
             });
         }
+        
+        // Ensure select is interactive
+        select.css({
+            'pointer-events': 'auto',
+            'position': 'relative',
+            'z-index': '1051'
+        });
     }).fail(function() {
         showError('Failed to load root folders.');
     });
@@ -183,7 +190,16 @@ $(document).on('click', '#confirmLinkRootFolderBtn', function () {
         method: 'POST',
         success: function(response) {
             if (response.success) {
-                $('#linkRootFolderModal').modal('hide');
+                // Properly close the modal and clean up backdrop
+                const modalElement = document.getElementById('linkRootFolderModal');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+                if (modal) {
+                    modal.hide();
+                }
+                // Remove any lingering backdrop
+                $('.modal-backdrop').remove();
+                $('body').removeClass('modal-open');
+                
                 loadCollectionRootFolders(window.selectedCollectionId);
                 showSuccess('Root folder linked to collection successfully');
             } else {
@@ -197,6 +213,16 @@ $(document).on('click', '#confirmLinkRootFolderBtn', function () {
             btn.prop('disabled', false).text(original);
         }
     });
+});
+
+// Clean up modal backdrop when modal is hidden
+$(document).on('hidden.bs.modal', '#linkRootFolderModal', function () {
+    // Remove any lingering backdrops
+    $('.modal-backdrop').remove();
+    // Ensure body doesn't have modal-open class if no modals are open
+    if ($('.modal.show').length === 0) {
+        $('body').removeClass('modal-open');
+    }
 });
 
 /**

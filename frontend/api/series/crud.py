@@ -226,10 +226,13 @@ def update_series(series_id, data):
         dict: Updated series data or error.
     """
     try:
-        # Check if series exists
-        series = execute_query("SELECT id FROM series WHERE id = ?", (series_id,))
+        # Check if series exists and get current data
+        series = execute_query("SELECT id, title, content_type FROM series WHERE id = ?", (series_id,))
         if not series:
             return {"error": "Series not found"}, 404
+        
+        old_title = series[0]['title']
+        content_type = series[0]['content_type']
         
         # Build update query
         update_fields = []
@@ -262,6 +265,14 @@ def update_series(series_id, data):
             FROM series
             WHERE id = ?
         """, (series_id,))
+        
+        # If title was changed, rename the folder
+        if "title" in data and data["title"] != old_title:
+            try:
+                from backend.base.helpers import rename_series_folder
+                rename_series_folder(series_id, old_title, data["title"], content_type)
+            except Exception as e:
+                LOGGER.warning(f"Failed to rename series folder for series {series_id}: {e}")
         
         # Sync README.txt with updated metadata
         try:

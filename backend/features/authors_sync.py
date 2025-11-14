@@ -83,6 +83,8 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
     If author_name is None, fetches it from the series.
     Automatically fetches author metadata (photo, biography) from AI provider.
     
+    NOTE: Manga authors are NOT synced to the authors table (only books).
+    
     Args:
         series_id: ID of the series
         author_name: Optional author name. If None, fetches from series.
@@ -91,6 +93,14 @@ def sync_author_for_series(series_id: int, author_name: str = None) -> bool:
         bool: True if successful, False otherwise.
     """
     try:
+        # Check if this is a manga - if so, skip author sync
+        series_info = execute_query("SELECT content_type FROM series WHERE id = ?", (series_id,))
+        if series_info:
+            content_type = series_info[0].get('content_type', '').upper()
+            if content_type in ('MANGA', 'MANHWA', 'MANHUA', 'COMIC'):
+                LOGGER.debug(f"Skipping author sync for manga series {series_id} (content_type: {content_type})")
+                return False
+        
         # Get author name from series if not provided
         if not author_name:
             series = execute_query("SELECT author FROM series WHERE id = ?", (series_id,))

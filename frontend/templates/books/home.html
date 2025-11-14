@@ -23,6 +23,31 @@
                         <div class="card">
                             <div class="card-header d-flex justify-content-between align-items-center">
                                 <h6 class="card-title mb-0">My Books <span class="badge bg-secondary">{{ recent_books|length }}</span></h6>
+                                <div class="d-flex gap-2">
+                                    <div class="input-group" style="width: 200px;">
+                                        <input type="text" class="form-control" id="bookFilterAuthor" placeholder="Filter by author...">
+                                        <button class="btn btn-outline-secondary" type="button" id="bookFilterAuthorBtn">
+                                            <i class="fas fa-filter"></i>
+                                        </button>
+                                    </div>
+                                    <div class="input-group" style="width: 200px;">
+                                        <input type="text" class="form-control" id="bookFilterName" placeholder="Filter by title...">
+                                        <button class="btn btn-outline-secondary" type="button" id="bookFilterNameBtn">
+                                            <i class="fas fa-filter"></i>
+                                        </button>
+                                    </div>
+                                    <div class="input-group" style="width: 150px;">
+                                        <input type="text" class="form-control" id="bookFilterYear" placeholder="Year (YYYY)">
+                                        <button class="btn btn-outline-secondary" type="button" id="bookFilterYearBtn">
+                                            <i class="fas fa-filter"></i>
+                                        </button>
+                                    </div>
+                                    <select class="form-select" id="bookSortBy" style="width: 150px;">
+                                        <option value="author">Sort by Author</option>
+                                        <option value="title">Sort by Title</option>
+                                        <option value="release_date">Sort by Release Date</option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="card-body">
                                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="recentBooksGrid">
@@ -210,6 +235,89 @@
                     `);
                 }
             });
+        });
+        
+        // Books filter and sort functionality
+        function loadFilteredBooks() {
+            const filterAuthor = $('#bookFilterAuthor').val();
+            const filterName = $('#bookFilterName').val();
+            const filterYear = $('#bookFilterYear').val();
+            const sortBy = $('#bookSortBy').val();
+            
+            $.ajax({
+                url: '/api/series/books/filtered',
+                method: 'GET',
+                data: {
+                    filter_author: filterAuthor,
+                    filter_name: filterName,
+                    filter_year: filterYear,
+                    sort_by: sortBy
+                },
+                success: function(response) {
+                    if (response.success && response.books) {
+                        renderBooksGrid(response.books);
+                    }
+                },
+                error: function(xhr) {
+                    console.error('Error loading filtered books:', xhr);
+                }
+            });
+        }
+        
+        function renderBooksGrid(books) {
+            const grid = $('#recentBooksGrid');
+            grid.empty();
+            
+            if (books.length === 0) {
+                grid.html(`
+                    <div class="col-12 text-center py-4">
+                        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                        <p>No books found matching your filters</p>
+                    </div>
+                `);
+                return;
+            }
+            
+            books.forEach(function(book) {
+                const coverHtml = book.cover_url 
+                    ? `<img src="${book.cover_url}" class="card-img-top book-cover" alt="${book.title}">`
+                    : `<div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;"><i class="fas fa-book-open fa-3x text-muted"></i></div>`;
+                
+                const html = `
+                    <div class="col">
+                        <div class="card h-100">
+                            ${coverHtml}
+                            <div class="card-body">
+                                <h5 class="card-title">${book.title}</h5>
+                                <p class="card-text text-muted">${book.author || 'Unknown'}</p>
+                            </div>
+                            <div class="card-footer">
+                                <a href="/books/book/${book.id}" class="btn btn-primary btn-sm w-100">
+                                    <i class="fas fa-book-open me-1"></i> View Book
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.append(html);
+            });
+        }
+        
+        // Event listeners for filter and sort
+        $('#bookFilterAuthorBtn').on('click', loadFilteredBooks);
+        $('#bookFilterNameBtn').on('click', loadFilteredBooks);
+        $('#bookFilterYearBtn').on('click', loadFilteredBooks);
+        $('#bookSortBy').on('change', loadFilteredBooks);
+        
+        // Allow Enter key to trigger filter
+        $('#bookFilterAuthor').on('keypress', function(e) {
+            if (e.which === 13) loadFilteredBooks();
+        });
+        $('#bookFilterName').on('keypress', function(e) {
+            if (e.which === 13) loadFilteredBooks();
+        });
+        $('#bookFilterYear').on('keypress', function(e) {
+            if (e.which === 13) loadFilteredBooks();
         });
     });
 </script>

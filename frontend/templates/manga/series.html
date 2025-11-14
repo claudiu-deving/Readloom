@@ -1156,6 +1156,68 @@
             });
         }
         
+        // Save series button click handler
+        $('#save-series-btn').click(function() {
+            // Collect form data
+            const updateData = {
+                title: $('#series-title').val(),
+                author: $('#series-author').val(),
+                publisher: $('#series-publisher').val(),
+                status: $('#series-status').val(),
+                description: $('#series-description').val(),
+                cover_url: $('#series-cover-url').val(),
+                content_type: $('#series-content-type').val(),
+                custom_path: $('#series-custom-path').val()
+            };
+            
+            // Validate required fields
+            if (!updateData.title) {
+                showToast('Error', 'Title is required', 'danger');
+                return;
+            }
+            
+            // Show loading state
+            const $btn = $(this);
+            const originalText = $btn.html();
+            $btn.html('<i class="fas fa-spinner fa-spin me-1"></i> Saving...');
+            $btn.prop('disabled', true);
+            
+            // Send PUT request to update series
+            $.ajax({
+                url: `/api/series/${seriesId}`,
+                method: 'PUT',
+                contentType: 'application/json',
+                data: JSON.stringify(updateData),
+                success: function(response) {
+                    showToast('Success', 'Series updated successfully', 'success');
+                    
+                    // Update local series data
+                    seriesData = response;
+                    
+                    // Close modal
+                    const seriesModal = bootstrap.Modal.getInstance(document.getElementById('seriesModal'));
+                    if (seriesModal) {
+                        seriesModal.hide();
+                    }
+                    
+                    // Reload series data to reflect changes
+                    setTimeout(() => loadSeriesData(), 500);
+                    
+                    // Reset button
+                    $btn.html(originalText);
+                    $btn.prop('disabled', false);
+                },
+                error: function(xhr) {
+                    const errorMsg = xhr.responseJSON?.error || 'Failed to update series';
+                    showToast('Error', errorMsg, 'danger');
+                    
+                    // Reset button
+                    $btn.html(originalText);
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+        
         // Call loadSeriesData on page load
         loadSeriesData();
         

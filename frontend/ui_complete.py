@@ -104,17 +104,25 @@ def get_recent_books(limit=None):
         return []
 
 
-def get_recent_series(limit=10):
-    """Get recent manga series."""
+def get_recent_series(limit=None):
+    """Get recent manga series. If limit is None, returns all manga."""
     try:
         # Use content_type to filter manga
-        series = execute_query("""
-            SELECT s.*
-            FROM series s
-            WHERE UPPER(s.content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
-            ORDER BY s.created_at DESC
-            LIMIT ?
-        """, (limit,))
+        if limit:
+            series = execute_query("""
+                SELECT s.*
+                FROM series s
+                WHERE UPPER(s.content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
+                ORDER BY s.created_at DESC
+                LIMIT ?
+            """, (limit,))
+        else:
+            series = execute_query("""
+                SELECT s.*
+                FROM series s
+                WHERE UPPER(s.content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
+                ORDER BY s.created_at DESC
+            """)
         return series
     except Exception as e:
         LOGGER.error(f"Error getting recent series: {e}")
@@ -469,8 +477,8 @@ def manga_home():
     # Get manga collections
     manga_collections = get_manga_collections()
     
-    # Get recent series
-    recent_series = get_recent_series(10)
+    # Get recent series (all manga, no limit)
+    recent_series = get_recent_series()
     
     return render_template(
         'manga/home.html',

@@ -66,9 +66,12 @@ def update_author(author_id, data):
         dict: Updated author or error.
     """
     try:
-        author = execute_query("SELECT id FROM authors WHERE id = ?", (author_id,))
+        # Get current author data
+        author = execute_query("SELECT id, name FROM authors WHERE id = ?", (author_id,))
         if not author:
             return {"error": "Author not found"}, 404
+        
+        old_name = author[0]['name']
         
         update_fields = []
         params = []
@@ -88,6 +91,14 @@ def update_author(author_id, data):
             SET {", ".join(update_fields)}
             WHERE id = ?
         """, tuple(params), commit=True)
+        
+        # If name was changed, rename the folder
+        if "name" in data and data["name"] != old_name:
+            try:
+                from backend.base.helpers import rename_author_folder
+                rename_author_folder(author_id, old_name, data["name"])
+            except Exception as e:
+                LOGGER.warning(f"Failed to rename author folder for author {author_id}: {e}")
         
         updated = execute_query("SELECT * FROM authors WHERE id = ?", (author_id,))
         return updated[0] if updated else {"error": "Failed to retrieve updated author"}, 200

@@ -21,8 +21,20 @@
                 <div class="row mb-4">
                     <div class="col-12">
                         <div class="card">
-                            <div class="card-header">
-                                <h6 class="card-title mb-0">Recent Series</h6>
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="card-title mb-0">Manga Library</h6>
+                                <div class="d-flex gap-2">
+                                    <div class="input-group" style="width: 250px;">
+                                        <input type="text" class="form-control" id="mangaFilterName" placeholder="Filter by name...">
+                                        <button class="btn btn-outline-secondary" type="button" id="mangaFilterBtn">
+                                            <i class="fas fa-filter"></i>
+                                        </button>
+                                    </div>
+                                    <select class="form-select" id="mangaSortBy" style="width: 150px;">
+                                        <option value="name">Sort by Name</option>
+                                        <option value="release_date">Sort by Release Date</option>
+                                    </select>
+                                </div>
                             </div>
                             <div class="card-body">
                                 <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-5 row-cols-xxl-6 g-4" id="recentSeriesGrid">
@@ -238,6 +250,77 @@
                     `);
                 }
             });
+        });
+        
+        // Manga filter and sort functionality
+        function loadFilteredManga() {
+            const filterName = $('#mangaFilterName').val();
+            const sortBy = $('#mangaSortBy').val();
+            
+            $.ajax({
+                url: '/api/series/manga/filtered',
+                method: 'GET',
+                data: {
+                    filter_name: filterName,
+                    sort_by: sortBy
+                },
+                success: function(response) {
+                    if (response.success && response.manga) {
+                        renderMangaGrid(response.manga);
+                    }
+                },
+                error: function(xhr) {
+                    console.error('Error loading filtered manga:', xhr);
+                }
+            });
+        }
+        
+        function renderMangaGrid(manga) {
+            const grid = $('#recentSeriesGrid');
+            grid.empty();
+            
+            if (manga.length === 0) {
+                grid.html(`
+                    <div class="col-12 text-center py-4">
+                        <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                        <p>No manga found matching your filters</p>
+                    </div>
+                `);
+                return;
+            }
+            
+            manga.forEach(function(series) {
+                const coverHtml = series.cover_url 
+                    ? `<img src="${series.cover_url}" class="card-img-top manga-cover" alt="${series.title}">`
+                    : `<div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px;"><i class="fas fa-book-open fa-3x text-muted"></i></div>`;
+                
+                const html = `
+                    <div class="col">
+                        <div class="card h-100">
+                            ${coverHtml}
+                            <div class="card-body">
+                                <h5 class="card-title">${series.title}</h5>
+                                <p class="card-text text-muted">${series.author || 'Unknown'}</p>
+                            </div>
+                            <div class="card-footer">
+                                <a href="/manga/series/${series.id}" class="btn btn-primary btn-sm w-100">
+                                    <i class="fas fa-book-open me-1"></i> View Series
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.append(html);
+            });
+        }
+        
+        // Event listeners for filter and sort
+        $('#mangaFilterBtn').on('click', loadFilteredManga);
+        $('#mangaSortBy').on('change', loadFilteredManga);
+        $('#mangaFilterName').on('keypress', function(e) {
+            if (e.which === 13) {  // Enter key
+                loadFilteredManga();
+            }
         });
     });
 </script>

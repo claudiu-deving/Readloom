@@ -219,3 +219,107 @@ def sync_manga_readme():
     except Exception as e:
         LOGGER.error(f"Error syncing manga READMEs: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+@series_routes.route('/api/series/manga/filtered', methods=['GET'])
+def get_filtered_manga():
+    """Get filtered and sorted manga series.
+    
+    Query parameters:
+        sort_by: 'name' (default) or 'release_date'
+        filter_name: Filter by manga name (partial match)
+    """
+    try:
+        from backend.internals.db import execute_query
+        
+        sort_by = request.args.get('sort_by', 'name').lower()
+        filter_name = request.args.get('filter_name', '').strip()
+        
+        # Build query
+        query = """
+            SELECT id, title, author, publisher, cover_url, status, published_date, created_at
+            FROM series
+            WHERE UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
+        """
+        params = []
+        
+        # Add name filter if provided
+        if filter_name:
+            query += " AND LOWER(title) LIKE LOWER(?)"
+            params.append(f"%{filter_name}%")
+        
+        # Add sorting
+        if sort_by == 'release_date':
+            query += " ORDER BY published_date DESC, title ASC"
+        else:  # default to name
+            query += " ORDER BY title ASC"
+        
+        manga = execute_query(query, tuple(params))
+        
+        return jsonify({
+            "success": True,
+            "manga": manga if manga else [],
+            "count": len(manga) if manga else 0
+        }), 200
+    except Exception as e:
+        LOGGER.error(f"Error getting filtered manga: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@series_routes.route('/api/series/books/filtered', methods=['GET'])
+def get_filtered_books():
+    """Get filtered and sorted books.
+    
+    Query parameters:
+        sort_by: 'author' (default), 'title', or 'release_date'
+        filter_author: Filter by author name (partial match)
+        filter_name: Filter by book title (partial match)
+        filter_year: Filter by release year (YYYY)
+    """
+    try:
+        from backend.internals.db import execute_query
+        
+        sort_by = request.args.get('sort_by', 'author').lower()
+        filter_author = request.args.get('filter_author', '').strip()
+        filter_name = request.args.get('filter_name', '').strip()
+        filter_year = request.args.get('filter_year', '').strip()
+        
+        # Build query
+        query = """
+            SELECT DISTINCT s.id, s.title, s.author, s.publisher, s.cover_url, s.status, s.published_date, s.created_at
+            FROM series s
+            WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL')
+        """
+        params = []
+        
+        # Add filters
+        if filter_author:
+            query += " AND LOWER(s.author) LIKE LOWER(?)"
+            params.append(f"%{filter_author}%")
+        
+        if filter_name:
+            query += " AND LOWER(s.title) LIKE LOWER(?)"
+            params.append(f"%{filter_name}%")
+        
+        if filter_year:
+            query += " AND strftime('%Y', s.published_date) = ?"
+            params.append(filter_year)
+        
+        # Add sorting
+        if sort_by == 'title':
+            query += " ORDER BY s.title ASC"
+        elif sort_by == 'release_date':
+            query += " ORDER BY s.published_date DESC, s.title ASC"
+        else:  # default to author
+            query += " ORDER BY s.author ASC, s.title ASC"
+        
+        books = execute_query(query, tuple(params))
+        
+        return jsonify({
+            "success": True,
+            "books": books if books else [],
+            "count": len(books) if books else 0
+        }), 200
+    except Exception as e:
+        LOGGER.error(f"Error getting filtered books: {e}")
+        return jsonify({"error": str(e)}), 500

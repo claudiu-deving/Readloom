@@ -162,6 +162,57 @@
             border-radius: 6px;
         }
         
+        /* Fix modal backdrop issues */
+        .modal.fade {
+            transition: opacity 0.15s linear !important;
+        }
+        
+        .modal-backdrop {
+            z-index: 1040 !important;
+            opacity: 0.5 !important;
+            animation: none !important;
+        }
+        
+        .modal {
+            z-index: 1050 !important;
+        }
+        
+        /* Prevent multiple backdrops from stacking */
+        body.modal-open {
+            overflow: hidden !important;
+        }
+        
+        /* Disable Popper.js for modals */
+        .modal [data-bs-popper] {
+            position: static !important;
+        }
+        
+        /* Fix form-select in modals */
+        .modal .form-select {
+            position: relative !important;
+            z-index: 1051 !important;
+            pointer-events: auto !important;
+            transition: none !important;
+        }
+        
+        /* Ensure dropdown works properly in modals */
+        .modal .dropdown-menu {
+            position: fixed !important;
+            z-index: 1060 !important;
+        }
+        
+        /* Prevent modal from having animation issues */
+        .modal.show {
+            animation: none !important;
+        }
+        
+        /* Fix select element appearance */
+        select.form-select {
+            appearance: auto;
+            -webkit-appearance: auto;
+            -moz-appearance: auto;
+        }
+        
         @media (max-width: 768px) {
             .sidebar {
                 margin-left: calc(-1 * var(--sidebar-width));
@@ -301,7 +352,7 @@
             
             <div class="sidebar-footer">
                 <div class="version-info">
-                    <small>v0.2.4</small>
+                    <small>v0.2.5</small>
                 </div>
             </div>
         </nav>

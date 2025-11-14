@@ -5,6 +5,43 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.5] - 2025-11-14
+
+### Added
+- **Manga Authors Exclusion**:
+  - Manga/Manhwa/Manhua/Comic authors are NO LONGER added to the Authors table
+  - Only BOOK and NOVEL content types sync authors to the Authors library
+  - Prevents cluttering the Authors library with manga creators
+
+- **Filter & Sort for Manga Library**:
+  - Filter by manga name (partial match, case-insensitive)
+  - Sort options: By Name (A-Z) or By Release Date (newest first)
+  - Real-time filtering with Enter key support
+  - Dynamic grid rendering with filtered results
+
+- **Filter & Sort for Books Library**:
+  - Filter by Author (partial match, case-insensitive)
+  - Filter by Title (partial match, case-insensitive)
+  - Filter by Release Year (YYYY format)
+  - Sort options: By Author (A-Z), By Title (A-Z), or By Release Date (newest first)
+  - Multiple simultaneous filters for advanced searching
+  - Real-time filtering with Enter key support
+  - Dynamic grid rendering with filtered results
+
+- **Folder Renaming on Title/Name Update**:
+  - Series folders automatically rename when manga/book title changes
+  - Author folders automatically rename when author name changes
+  - Handles special characters by converting to safe folder names
+  - Gracefully merges folder contents if target folder already exists
+  - Respects custom paths (skips rename for user-managed folders)
+  - Non-blocking operation (rename failures don't prevent database updates)
+
+<!-- ### Fixed
+- Modal backdrop issue when editing series multiple times (backdrop now properly closes)
+- Dropdown jitter and dark filter issues in "Link Root Folder to Collection" modal
+- Mouse hover state causing modal flickering and unresponsive UI
+- Dropdown interaction issues when modal is active -->
+
 ## [0.2.4] - 2025-11-13
 
 ### Added

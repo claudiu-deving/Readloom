@@ -241,6 +241,196 @@ def get_safe_folder_name(name: str) -> str:
     return safe_name
 
 
+def rename_series_folder(series_id: int, old_title: str, new_title: str, content_type: str) -> bool:
+    """Rename a series folder when the title changes.
+    
+    Args:
+        series_id (int): The series ID.
+        old_title (str): The old series title.
+        new_title (str): The new series title.
+        content_type (str): The content type (MANGA, BOOK, COMIC).
+        
+    Returns:
+        bool: True if rename was successful or not needed, False if error occurred.
+    """
+    from backend.base.logging import LOGGER
+    from backend.internals.db import execute_query
+    from backend.internals.settings import Settings
+    import shutil
+    
+    try:
+        # Get safe folder names
+        old_safe_name = get_safe_folder_name(old_title)
+        new_safe_name = get_safe_folder_name(new_title)
+        
+        # If names are the same, no need to rename
+        if old_safe_name == new_safe_name:
+            LOGGER.info(f"Series {series_id}: old and new safe names are identical, no rename needed")
+            return True
+        
+        # Check for custom path first
+        custom_path = execute_query("SELECT custom_path FROM series WHERE id = ?", (series_id,))
+        if custom_path and custom_path[0].get('custom_path'):
+            LOGGER.info(f"Series {series_id} has custom path, skipping automatic rename")
+            return True
+        
+        # Get all root folders to search for the series folder
+        settings = Settings().get_settings()
+        root_folders = settings.root_folders if settings.root_folders else []
+        
+        # Try to find and rename the folder
+        renamed = False
+        for root_folder in root_folders:
+            root_path = Path(root_folder['path'])
+            old_folder = root_path / old_safe_name
+            new_folder = root_path / new_safe_name
+            
+            if old_folder.exists() and old_folder.is_dir():
+                try:
+                    # Check if target folder already exists
+                    if new_folder.exists():
+                        LOGGER.info(f"Target folder already exists: {new_folder}")
+                        # Merge contents from old folder to new folder
+                        for item in old_folder.iterdir():
+                            src = item
+                            dst = new_folder / item.name
+                            
+                            if src.is_dir():
+                                # If destination dir exists, merge recursively
+                                if dst.exists():
+                                    LOGGER.info(f"Merging directory: {src} -> {dst}")
+                                    shutil.copytree(src, dst, dirs_exist_ok=True)
+                                else:
+                                    shutil.move(str(src), str(dst))
+                            else:
+                                # For files, overwrite if exists
+                                if dst.exists():
+                                    dst.unlink()
+                                shutil.move(str(src), str(dst))
+                        
+                        # Remove the now-empty old folder
+                        try:
+                            old_folder.rmdir()
+                            LOGGER.info(f"Removed empty old folder: {old_folder}")
+                        except Exception as e:
+                            LOGGER.warning(f"Could not remove old folder {old_folder}: {e}")
+                        
+                        LOGGER.info(f"Successfully merged series folder contents: {old_folder} -> {new_folder}")
+                    else:
+                        # Target doesn't exist, simple rename
+                        old_folder.rename(new_folder)
+                        LOGGER.info(f"Successfully renamed series folder: {old_folder} -> {new_folder}")
+                    
+                    renamed = True
+                    break
+                except Exception as e:
+                    LOGGER.error(f"Error renaming/merging series folder {old_folder}: {e}")
+                    import traceback
+                    LOGGER.error(traceback.format_exc())
+                    continue
+        
+        if not renamed:
+            LOGGER.warning(f"Could not find series folder for '{old_title}' (safe name: '{old_safe_name}') to rename")
+        
+        return True  # Return True even if folder wasn't found (might be using custom path)
+    except Exception as e:
+        LOGGER.error(f"Error in rename_series_folder: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return False
+
+
+def rename_author_folder(author_id: int, old_name: str, new_name: str) -> bool:
+    """Rename an author folder when the name changes.
+    
+    Args:
+        author_id (int): The author ID.
+        old_name (str): The old author name.
+        new_name (str): The new author name.
+        
+    Returns:
+        bool: True if rename was successful or not needed, False if error occurred.
+    """
+    from backend.base.logging import LOGGER
+    from backend.internals.settings import Settings
+    import shutil
+    
+    try:
+        # Get safe folder names
+        old_safe_name = get_safe_folder_name(old_name)
+        new_safe_name = get_safe_folder_name(new_name)
+        
+        # If names are the same, no need to rename
+        if old_safe_name == new_safe_name:
+            LOGGER.info(f"Author {author_id}: old and new safe names are identical, no rename needed")
+            return True
+        
+        # Get all root folders to search for the author folder
+        settings = Settings().get_settings()
+        root_folders = settings.root_folders if settings.root_folders else []
+        
+        # Try to find and rename the folder
+        renamed = False
+        for root_folder in root_folders:
+            root_path = Path(root_folder['path'])
+            old_folder = root_path / old_safe_name
+            new_folder = root_path / new_safe_name
+            
+            if old_folder.exists() and old_folder.is_dir():
+                try:
+                    # Check if target folder already exists
+                    if new_folder.exists():
+                        LOGGER.info(f"Target author folder already exists: {new_folder}")
+                        # Merge contents from old folder to new folder
+                        for item in old_folder.iterdir():
+                            src = item
+                            dst = new_folder / item.name
+                            
+                            if src.is_dir():
+                                # If destination dir exists, merge recursively
+                                if dst.exists():
+                                    LOGGER.info(f"Merging directory: {src} -> {dst}")
+                                    shutil.copytree(src, dst, dirs_exist_ok=True)
+                                else:
+                                    shutil.move(str(src), str(dst))
+                            else:
+                                # For files, overwrite if exists
+                                if dst.exists():
+                                    dst.unlink()
+                                shutil.move(str(src), str(dst))
+                        
+                        # Remove the now-empty old folder
+                        try:
+                            old_folder.rmdir()
+                            LOGGER.info(f"Removed empty old author folder: {old_folder}")
+                        except Exception as e:
+                            LOGGER.warning(f"Could not remove old author folder {old_folder}: {e}")
+                        
+                        LOGGER.info(f"Successfully merged author folder contents: {old_folder} -> {new_folder}")
+                    else:
+                        # Target doesn't exist, simple rename
+                        old_folder.rename(new_folder)
+                        LOGGER.info(f"Successfully renamed author folder: {old_folder} -> {new_folder}")
+                    
+                    renamed = True
+                    break
+                except Exception as e:
+                    LOGGER.error(f"Error renaming/merging author folder {old_folder}: {e}")
+                    import traceback
+                    LOGGER.error(traceback.format_exc())
+                    continue
+        
+        if not renamed:
+            LOGGER.warning(f"Could not find author folder for '{old_name}' (safe name: '{old_safe_name}') to rename")
+        
+        return True  # Return True even if folder wasn't found
+    except Exception as e:
+        LOGGER.error(f"Error in rename_author_folder: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return False
+
+
 def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, content_type: str, 
                        metadata_source: str = None, metadata_id: str = None,
                        author: str = None, publisher: str = None, isbn: str = None, 
