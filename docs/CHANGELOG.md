@@ -131,6 +131,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - API endpoint: `/api/authors/sync-readme?merge=true/false`
   - Files: `backend/features/author_readme_sync.py`, `frontend/api/authors/routes.py`, `frontend/templates/settings.html`
 
+- **Manga Library Layout Improvements**:
+  - Updated "Recent Series" header to show "My Manga" with series count badge
+  - Matches book library layout for consistency
+  - Responsive grid layout already in place (1-6 columns based on screen size)
+  - Files: `frontend/templates/manga/home.html`
+
 - **Author Edit and Delete Buttons in Modals**:
   - Added Edit and Delete buttons to author details modal in book search
   - Added Edit and Delete buttons to Author Details modal in Authors Library page
