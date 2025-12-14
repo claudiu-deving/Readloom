@@ -5,6 +5,23 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Dropdown Arrow Display Issue**:
+  - Fixed duplicate dropdown arrows appearing in all select elements (browser native + Bootstrap custom)
+  - Modified CSS `appearance` property from `auto` to `none` for `select.form-select` elements
+  - All dropdowns now display only the larger Bootstrap arrow for consistent styling
+  - Files: `frontend/templates/base.html`
+
+### Added
+- **Collection Default Status Info Message**:
+  - Added informative message under "Set as default collection" checkbox in Add Collection modal
+  - Added same message to Edit Collection modal
+  - Message informs users that setting a new default collection will remove default status from previous default
+  - Improves UX by clarifying that only one collection can be default at a time
+  - Files: `frontend/templates/settings.html`
+
 ## [0.2.6] - 2025-11-15
 
 ### Added
