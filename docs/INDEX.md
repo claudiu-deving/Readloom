@@ -13,6 +13,8 @@ Everything you need to install and configure Readloom:
 ### [Features](features/)
 Learn about Readloom's capabilities:
 - Collections and organization
+- Book status and reading tracking (rating, progress, notes)
+- AI-powered book recommendations
 - E-book management
 - Calendar and release tracking
 - Notifications and integrations

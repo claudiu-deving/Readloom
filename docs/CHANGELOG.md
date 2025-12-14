@@ -5,7 +5,7 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [Unreleased] - 2025-12-14
 
 ### Fixed
 - **Dropdown Arrow Display Issue**:
@@ -69,6 +69,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Much more visible and prominent than the previous thin bar design
   - Updated JavaScript filters to work with new progress bar structure
 
+- **Book Recommendations System (#186)** - Task 2.1 & 2.2:
+  - **Task 2.1 (Category-only)**: Implemented category-based recommendations
+    - Created API endpoint: `GET /api/books/<id>/recommendations/category`
+    - Finds books with matching genres/categories
+    - Returns up to 10 unique recommendations (excluding current book)
+  
+  - **Task 2.2 (AI-powered)**: Implemented AI-powered recommendations with fallback
+    - Created API endpoint: `GET /api/books/<id>/recommendations/ai`
+    - Uses AI provider to generate book recommendations based on:
+      - Book title, author, genres/subjects
+      - User's star rating of the book
+    - AI generates list of recommended book titles and authors
+    - Searches metadata providers for those books
+    - Tries original book's metadata provider first, then falls back to others
+    - Returns up to 10 recommendations from metadata providers
+    - Falls back to category-only recommendations if AI fails
+    - Supports all AI providers (Groq, Gemini, DeepSeek, Ollama)
+  
+  - **UI & Display**:
+    - Added "Recommended for You" card on book detail pages
+    - Displays recommendation cards with cover image, title, author, and rating
+    - Each recommendation links to the book detail page
+    - Shows different empty state messages based on recommendation method
+    - Created JavaScript module for loading and displaying recommendations
+    - Files: `frontend/api/series/routes.py`, `frontend/templates/books/book.html`, `frontend/static/js/book-recommendations.js`
+
 ### Fixed
 - **Book Status API Endpoints**:
   - Moved book status endpoints from old monolithic `api.py` to modular `frontend/api/series/routes.py`
@@ -88,6 +114,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Endpoints now work with any series record, not just those marked as books
   - Ensures compatibility with databases that may not have the `is_book` column yet
   - Allows book status tracking to work independently of content_type classification
+
+- **Book Recommendations - Fixed Genre/Subject Column**:
+  - Fixed API endpoint to use `subjects` column instead of non-existent `genres` column
+  - Genres are stored in the `subjects` column as comma-separated strings
+  - Updated recommendation queries to search the correct column
+  - Recommendations now properly match books by shared subjects/genres
+
+- **AI Recommendations - Fixed Provider API Calls**:
+  - Updated AI recommendation generation to use correct provider APIs
+  - Groq: Uses `client.chat.completions.create()`
+  - Gemini: Uses `client.generate_content()`
+  - DeepSeek: Uses `client.chat.completions.create()`
+  - Ollama: Uses `client.generate()`
+  - Added proper error handling for each provider type
+  - AI recommendations now work correctly with all supported providers
+
+- **Recommendations UI - Modal Display for Book Details**:
+  - Changed "View Details" button to "Book Details"
+  - Clicking "Book Details" now opens a modal instead of navigating away
+  - Modal displays comprehensive book information matching search results:
+    - Cover image with fallback placeholder
+    - Author name
+    - Star rating with visual stars
+    - Publisher information
+    - Publication date
+    - ISBN number
+    - Subjects/genres as badges
+    - Full book description
+    - Metadata source
+  - Consistent with search results modal behavior
+  - Prevents 404 errors from trying to navigate to metadata provider IDs
+  - Fixed button click handlers using proper event delegation
+  - Enhanced metadata extraction to handle various provider formats
+
+- **Recommendations Caching System**:
+  - Implemented recommendation caching to prevent redundant AI calls
+  - Recommendations are cached with a hash of book details (subjects, rating, notes, progress)
+  - Cache is automatically invalidated when book details change
+  - AI is only called when book details are modified (rating, notes, progress, etc.)
+  - Reduces API calls and provides consistent results across page refreshes
+  - Created `recommendation_cache` table to store cached results
+  - Returns `cached: true/false` flag in API response to indicate cache status
+
+- **AI Prompt Enhancement**:
+  - Updated AI prompt to consider user's notes/description
+  - AI now factors in: genres, star rating, reading progress, and user notes
+  - More personalized recommendations based on user's own thoughts about the book
+  - Helps AI understand user preferences beyond just metadata
+
+- **Recommendation Modal - Metadata API Integration**:
+  - Recommendation modal now fetches full book details from metadata API
+  - Uses same `/api/metadata/manga/{provider}/{id}` endpoint as search results
+  - Displays complete book information: publisher, date, ISBN, genres, description
+  - Handles both `genres` (array) and `subjects` (string) formats
+  - Fallback to cached data if metadata API call fails
+  - Consistent user experience between search and recommendations
+
+- **Recommendation Cards - Layout Improvements**:
+  - Recommendations now display as proper cards matching the Books tab layout
+  - Fixed cover image display: uses 2:3 aspect ratio (proper book proportions, not square)
+  - Cover images use `object-fit: cover` for proper scaling without stretching
+  - Book titles truncated with "..." if they exceed 30 characters
+  - Responsive grid layout: 1 col (mobile), 2 cols (tablet), 3 cols (desktop), 5 cols (large), 6 cols (extra-large)
+  - Compact card design: minimal padding and spacing to reduce wasted space
+  - Description in modal now has scrollable container with max-height of 200px
+  - Consistent card styling with Books library for better UX
+  - Smaller button text ("Details" instead of "Book Details") to fit compact design
 
 ## [0.2.6] - 2025-11-15
 
