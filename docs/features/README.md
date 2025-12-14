@@ -5,6 +5,8 @@ Readloom provides comprehensive features for managing your manga, comics, and bo
 ## Core Features
 
 - **[Collections](COLLECTIONS.md)** - Organize content into flexible collections
+- **[Book Status & Reading Tracking](BOOK_STATUS.md)** - Rate books, track progress, add notes
+- **[Book Recommendations](RECOMMENDATIONS.md)** - Get personalized recommendations with AI
 - **[E-books Management](EBOOKS.md)** - Manage digital files and formats
 - **[Folder Structure](FOLDER_STRUCTURE.md)** - Understand how files are organized
 - **[Calendar & Releases](CALENDAR.md)** - Track upcoming releases

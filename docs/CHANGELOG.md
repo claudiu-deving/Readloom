@@ -5,6 +5,210 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.7] - 2025-12-14
+
+### Added
+- **Collection Form Validation (#185)** - Task 3.1, 3.2, 3.3:
+  - **Task 3.1 (Add required indicators)**:
+    - Added red asterisk (*) to "Name" and "Content Type" labels in Add/Edit Collection modals
+    - Clearly indicates which fields are required
+    - Files: `frontend/templates/settings.html`
+  
+  - **Task 3.2 (Inline required error messages)**:
+    - Replaced toast notifications with inline error messages beneath form fields
+    - Error messages display directly under the input field with red text
+    - Form fields get Bootstrap `is-invalid` styling when errors occur
+    - Client-side validation prevents form submission with empty required fields
+    - Errors are cleared when modals are opened (fresh start)
+    - Files: `frontend/templates/settings.html`, `frontend/static/js/collections_manager.js`
+  
+  - **Task 3.3 (Inline duplicate name/type errors)**:
+    - API errors for duplicate collection name/type combinations now display inline
+    - Duplicate errors show under the Name field instead of as toast notifications
+    - Other API errors still use toast notifications for visibility
+    - Improved error detection with keyword matching ("already exists", "duplicate")
+    - Files: `frontend/static/js/collections_manager.js`
+  
+  - **Implementation details**:
+    - Added `showCollectionError()` function to display inline errors
+    - Added `clearCollectionErrors()` function to clear errors
+    - Enhanced `saveCollection()` and `updateCollection()` functions with validation
+    - Added error message containers in form HTML
+    - Modal open events clear errors for fresh start
+
+- **Collection Default Status Info Message**:
+  - Added informative message under "Set as default collection" checkbox in Add Collection modal
+  - Added same message to Edit Collection modal
+  - Message informs users that setting a new default collection will remove default status from previous default
+  - Improves UX by clarifying that only one collection can be default at a time
+  - Files: `frontend/templates/settings.html`
+
+- **Book Status Page (#187)** - Task 1.1:
+  - Created dedicated "Reading Status" card on book detail pages
+  - Added interactive 5-star rating system with visual feedback
+  - Added reading progress tracking with 5 preset levels (0%, 25%, 50%, 75%, 100%)
+  - Added "Your Notes" textarea for custom user descriptions
+  - Implemented Save and Reset buttons for status management
+  - Created database migration to add columns: `user_description`, `star_rating`, `reading_progress`
+  - Created API endpoints: `PUT /api/books/<id>/status` and `GET /api/books/<id>/status`
+  - Created JavaScript module for interactive star rating and form handling
+  - Files: `backend/migrations/0021_add_book_status_tracking.py`, `frontend/templates/books/book.html`, `frontend/static/js/book-status.js`, `frontend/api.py`
+
+- **Star Rating System Enhancements (#187)** - Task 1.2:
+  - Added star rating display on book library cards (shows current rating or "Not rated yet")
+  - Implemented rating filter dropdown in books library (All Ratings, 5 Stars, 4+ Stars, 3+ Stars, 2+ Stars, 1+ Stars, Unrated)
+  - Added "Sort by Rating" option to library sorting dropdown
+  - Created JavaScript module for dynamic filtering and sorting by rating
+  - Books can be filtered by minimum rating threshold
+  - Highest-rated books appear first when sorting by rating
+  - Empty state message displays when no books match filter criteria
+  - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`, `frontend/templates/books_layout.html`
+
+- **Reading Status Tracking Enhancements (#187)** - Task 1.3:
+  - Added reading progress bar overlay on book cover images (visual progress indicator at bottom of cover)
+  - Progress bar appears as a thin colored bar at the bottom of each book cover
+  - Implemented reading progress filter dropdown (All Progress, Completed 100%, In Progress 75%+, Half-way 50%+, Started 25%+, Not Started)
+  - Added "Sort by Progress" option to library sorting dropdown
+  - Books can be filtered by minimum progress threshold
+  - Books with highest reading progress appear first when sorting by progress
+  - Progress bar uses cyan/info color (#0dcaf0) with semi-transparent background
+  - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`
+
+- **UI Enhancement - Progress Bar Positioning**:
+  - Moved reading progress bar from card body to book cover overlay
+  - Progress bar now displays as a thin bar at the bottom of the book cover image
+  - Cleaner card layout with progress indicator integrated into cover design
+  - Better visual hierarchy - progress is immediately visible without scrolling card content
+
+- **UI Enhancement - Progress Bar Floating Island Style**:
+  - Redesigned progress bar as a floating island element with rounded corners
+  - Progress bar now displays as a 28px tall rounded container at the bottom of book covers
+  - Added gradient background (cyan to bright blue) for better visibility
+  - Displays percentage text inside the progress bar with text shadow for readability
+  - Added semi-transparent dark background (75% opacity) with blur effect for depth
+  - Added box shadow for floating effect and visual separation from cover
+  - Much more visible and prominent than the previous thin bar design
+  - Updated JavaScript filters to work with new progress bar structure
+
+- **Book Recommendations System (#186)** - Task 2.1 & 2.2:
+  - **Task 2.1 (Category-only)**: Implemented category-based recommendations
+    - Created API endpoint: `GET /api/books/<id>/recommendations/category`
+    - Finds books with matching genres/categories
+    - Returns up to 10 unique recommendations (excluding current book)
+  
+  - **Task 2.2 (AI-powered)**: Implemented AI-powered recommendations with fallback
+    - Created API endpoint: `GET /api/books/<id>/recommendations/ai`
+    - Uses AI provider to generate book recommendations based on:
+      - Book title, author, genres/subjects
+      - User's star rating of the book
+    - AI generates list of recommended book titles and authors
+    - Searches metadata providers for those books
+    - Tries original book's metadata provider first, then falls back to others
+    - Returns up to 10 recommendations from metadata providers
+    - Falls back to category-only recommendations if AI fails
+    - Supports all AI providers (Groq, Gemini, DeepSeek, Ollama)
+  
+  - **UI & Display**:
+    - Added "Recommended for You" card on book detail pages
+    - Displays recommendation cards with cover image, title, author, and rating
+    - Each recommendation links to the book detail page
+    - Shows different empty state messages based on recommendation method
+    - Created JavaScript module for loading and displaying recommendations
+    - Files: `frontend/api/series/routes.py`, `frontend/templates/books/book.html`, `frontend/static/js/book-recommendations.js`
+
+### Fixed
+- **Dropdown Arrow Display Issue**:
+  - Fixed duplicate dropdown arrows appearing in all select elements (browser native + Bootstrap custom)
+  - Modified CSS `appearance` property from `auto` to `none` for `select.form-select` elements
+  - All dropdowns now display only the larger Bootstrap arrow for consistent styling
+  - Files: `frontend/templates/base.html`
+
+- **Book Status API Endpoints**:
+  - Moved book status endpoints from old monolithic `api.py` to modular `frontend/api/series/routes.py`
+  - Endpoints now properly registered in the series API blueprint
+  - Fixed 404 errors when saving/retrieving book status
+  - Endpoints: `PUT /api/books/<id>/status`, `GET /api/books/<id>/status`
+
+- **Book Status Database Columns**:
+  - Created migration `0021_add_book_status_tracking.py` to add columns to series table
+  - Migration adds `user_description` (TEXT), `star_rating` (REAL), `reading_progress` (INTEGER) columns
+  - Migration runs automatically at app startup via the migration system
+  - Follows the same pattern as all other database migrations
+  - Fixed database errors when trying to save book status
+
+- **Book Status API - Removed is_book Constraint**:
+  - Removed `is_book = 1` constraint from book status endpoints
+  - Endpoints now work with any series record, not just those marked as books
+  - Ensures compatibility with databases that may not have the `is_book` column yet
+  - Allows book status tracking to work independently of content_type classification
+
+- **Book Recommendations - Fixed Genre/Subject Column**:
+  - Fixed API endpoint to use `subjects` column instead of non-existent `genres` column
+  - Genres are stored in the `subjects` column as comma-separated strings
+  - Updated recommendation queries to search the correct column
+  - Recommendations now properly match books by shared subjects/genres
+
+- **AI Recommendations - Fixed Provider API Calls**:
+  - Updated AI recommendation generation to use correct provider APIs
+  - Groq: Uses `client.chat.completions.create()`
+  - Gemini: Uses `client.generate_content()`
+  - DeepSeek: Uses `client.chat.completions.create()`
+  - Ollama: Uses `client.generate()`
+  - Added proper error handling for each provider type
+  - AI recommendations now work correctly with all supported providers
+
+- **Recommendations UI - Modal Display for Book Details**:
+  - Changed "View Details" button to "Book Details"
+  - Clicking "Book Details" now opens a modal instead of navigating away
+  - Modal displays comprehensive book information matching search results:
+    - Cover image with fallback placeholder
+    - Author name
+    - Star rating with visual stars
+    - Publisher information
+    - Publication date
+    - ISBN number
+    - Subjects/genres as badges
+    - Full book description
+    - Metadata source
+  - Consistent with search results modal behavior
+  - Prevents 404 errors from trying to navigate to metadata provider IDs
+  - Fixed button click handlers using proper event delegation
+  - Enhanced metadata extraction to handle various provider formats
+
+- **Recommendations Caching System**:
+  - Implemented recommendation caching to prevent redundant AI calls
+  - Recommendations are cached with a hash of book details (subjects, rating, notes, progress)
+  - Cache is automatically invalidated when book details change
+  - AI is only called when book details are modified (rating, notes, progress, etc.)
+  - Reduces API calls and provides consistent results across page refreshes
+  - Created `recommendation_cache` table to store cached results
+  - Returns `cached: true/false` flag in API response to indicate cache status
+
+- **AI Prompt Enhancement**:
+  - Updated AI prompt to consider user's notes/description
+  - AI now factors in: genres, star rating, reading progress, and user notes
+  - More personalized recommendations based on user's own thoughts about the book
+  - Helps AI understand user preferences beyond just metadata
+
+- **Recommendation Modal - Metadata API Integration**:
+  - Recommendation modal now fetches full book details from metadata API
+  - Uses same `/api/metadata/manga/{provider}/{id}` endpoint as search results
+  - Displays complete book information: publisher, date, ISBN, genres, description
+  - Handles both `genres` (array) and `subjects` (string) formats
+  - Fallback to cached data if metadata API call fails
+  - Consistent user experience between search and recommendations
+
+- **Recommendation Cards - Layout Improvements**:
+  - Recommendations now display as proper cards matching the Books tab layout
+  - Fixed cover image display: uses 2:3 aspect ratio (proper book proportions, not square)
+  - Cover images use `object-fit: cover` for proper scaling without stretching
+  - Book titles truncated with "..." if they exceed 30 characters
+  - Responsive grid layout: 1 col (mobile), 2 cols (tablet), 3 cols (desktop), 5 cols (large), 6 cols (extra-large)
+  - Compact card design: minimal padding and spacing to reduce wasted space
+  - Description in modal now has scrollable container with max-height of 200px
+  - Consistent card styling with Books library for better UX
+  - Smaller button text ("Details" instead of "Book Details") to fit compact design
+
 ## [0.2.6] - 2025-11-15
 
 ### Added

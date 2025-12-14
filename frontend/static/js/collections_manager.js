@@ -484,8 +484,23 @@ function saveCollection() {
     const isDefault = $('#collectionIsDefault').is(':checked');
     const contentType = $('#collectionContentType').val();
     
+    // Clear previous errors
+    clearCollectionErrors('add');
+    
+    // Validate required fields
+    let hasErrors = false;
+    
     if (!name) {
-        showError('Collection name is required');
+        showCollectionError('add', 'collectionName', 'Collection name is required');
+        hasErrors = true;
+    }
+    
+    if (!contentType) {
+        showCollectionError('add', 'collectionContentType', 'Content type is required');
+        hasErrors = true;
+    }
+    
+    if (hasErrors) {
         return;
     }
     
@@ -510,6 +525,7 @@ function saveCollection() {
                 $('#collectionName').val('');
                 $('#collectionDescription').val('');
                 $('#collectionIsDefault').prop('checked', false);
+                clearCollectionErrors('add');
                 
                 // Close modal
                 $('#addCollectionModal').modal('hide');
@@ -521,12 +537,34 @@ function saveCollection() {
                 showSuccess('Collection created successfully');
             } else {
                 console.error('Error creating collection:', response);
-                showError('Failed to create collection: ' + (response.error || 'Unknown error'));
+                
+                // Handle API errors
+                if (response.error) {
+                    // Check if it's a duplicate name/type error
+                    if (response.error.includes('already exists') || response.error.includes('duplicate')) {
+                        showCollectionError('add', 'collectionName', response.error);
+                    } else {
+                        showError('Failed to create collection: ' + response.error);
+                    }
+                } else {
+                    showError('Failed to create collection: Unknown error');
+                }
             }
         },
         error: function(xhr, status, error) {
             console.error('Error creating collection:', error);
-            showError('Failed to create collection: ' + error);
+            
+            // Handle HTTP error responses
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                const errorMsg = xhr.responseJSON.error;
+                if (errorMsg.includes('already exists') || errorMsg.includes('duplicate')) {
+                    showCollectionError('add', 'collectionName', errorMsg);
+                } else {
+                    showError('Failed to create collection: ' + errorMsg);
+                }
+            } else {
+                showError('Failed to create collection: ' + error);
+            }
         },
         complete: function() {
             // Reset button
@@ -560,8 +598,23 @@ function updateCollection() {
     const isDefault = $('#editCollectionIsDefault').is(':checked');
     const contentType = $('#editCollectionContentType').val();
     
+    // Clear previous errors
+    clearCollectionErrors('edit');
+    
+    // Validate required fields
+    let hasErrors = false;
+    
     if (!name) {
-        showError('Collection name is required');
+        showCollectionError('edit', 'editCollectionName', 'Collection name is required');
+        hasErrors = true;
+    }
+    
+    if (!contentType) {
+        showCollectionError('edit', 'editCollectionContentType', 'Content type is required');
+        hasErrors = true;
+    }
+    
+    if (hasErrors) {
         return;
     }
     
@@ -584,6 +637,7 @@ function updateCollection() {
             if (response.success) {
                 // Close modal
                 $('#editCollectionModal').modal('hide');
+                clearCollectionErrors('edit');
                 
                 // Reload collections
                 loadCollections();
@@ -592,12 +646,34 @@ function updateCollection() {
                 showSuccess('Collection updated successfully');
             } else {
                 console.error('Error updating collection:', response);
-                showError('Failed to update collection: ' + (response.error || 'Unknown error'));
+                
+                // Handle API errors
+                if (response.error) {
+                    // Check if it's a duplicate name/type error
+                    if (response.error.includes('already exists') || response.error.includes('duplicate')) {
+                        showCollectionError('edit', 'editCollectionName', response.error);
+                    } else {
+                        showError('Failed to update collection: ' + response.error);
+                    }
+                } else {
+                    showError('Failed to update collection: Unknown error');
+                }
             }
         },
         error: function(xhr, status, error) {
             console.error('Error updating collection:', error);
-            showError('Failed to update collection: ' + error);
+            
+            // Handle HTTP error responses
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                const errorMsg = xhr.responseJSON.error;
+                if (errorMsg.includes('already exists') || errorMsg.includes('duplicate')) {
+                    showCollectionError('edit', 'editCollectionName', errorMsg);
+                } else {
+                    showError('Failed to update collection: ' + errorMsg);
+                }
+            } else {
+                showError('Failed to update collection: ' + error);
+            }
         },
         complete: function() {
             // Reset button
@@ -872,4 +948,54 @@ $(document).ready(function() {
     $('#updateRootFolderBtn').click(function() {
         updateRootFolder();
     });
+});
+
+/**
+ * Show inline error message for a collection form field
+ * @param {string} formType - 'add' or 'edit'
+ * @param {string} fieldId - The ID of the input field
+ * @param {string} message - The error message to display
+ */
+function showCollectionError(formType, fieldId, message) {
+    const $field = $(`#${fieldId}`);
+    const $errorDiv = $(`#${fieldId}Error`);
+    
+    // Add error styling to the field
+    $field.addClass('is-invalid');
+    
+    // Display the error message
+    $errorDiv.text(message).show();
+}
+
+/**
+ * Clear all error messages for a collection form
+ * @param {string} formType - 'add' or 'edit'
+ */
+function clearCollectionErrors(formType) {
+    if (formType === 'add') {
+        // Clear Add Collection form errors
+        $('#collectionName').removeClass('is-invalid');
+        $('#collectionContentType').removeClass('is-invalid');
+        $('#collectionNameError').text('').hide();
+        $('#collectionContentTypeError').text('').hide();
+    } else if (formType === 'edit') {
+        // Clear Edit Collection form errors
+        $('#editCollectionName').removeClass('is-invalid');
+        $('#editCollectionContentType').removeClass('is-invalid');
+        $('#editCollectionNameError').text('').hide();
+        $('#editCollectionContentTypeError').text('').hide();
+    }
+}
+
+/**
+ * Clear errors when modal is opened (fresh start)
+ */
+$(document).on('show.bs.modal', '#addCollectionModal', function() {
+    clearCollectionErrors('add');
+    // Reset form fields
+    $('#addCollectionForm')[0].reset();
+});
+
+$(document).on('show.bs.modal', '#editCollectionModal', function() {
+    clearCollectionErrors('edit');
 });
