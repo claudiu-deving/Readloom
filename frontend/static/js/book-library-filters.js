@@ -6,6 +6,7 @@
 $(document).ready(function() {
     // Initialize filter handlers
     initializeRatingFilter();
+    initializeProgressFilter();
     initializeSortingOptions();
 });
 
@@ -16,6 +17,16 @@ function initializeRatingFilter() {
     $('#bookRatingFilter').on('change', function() {
         const selectedRating = $(this).val();
         filterBooksByRating(selectedRating);
+    });
+}
+
+/**
+ * Initialize progress filter
+ */
+function initializeProgressFilter() {
+    $('#bookProgressFilter').on('change', function() {
+        const selectedProgress = $(this).val();
+        filterBooksByProgress(selectedProgress);
     });
 }
 
@@ -71,6 +82,47 @@ function filterBooksByRating(minRating) {
 }
 
 /**
+ * Filter books by reading progress
+ */
+function filterBooksByProgress(minProgress) {
+    const bookCards = $('#recentBooksGrid .col');
+    
+    bookCards.each(function() {
+        const card = $(this);
+        const progressBar = card.find('.progress-bar');
+        
+        if (minProgress === '') {
+            // Show all
+            card.show();
+        } else if (minProgress === '0') {
+            // Show not started only
+            const progressText = progressBar.text();
+            if (progressText.includes('Not started')) {
+                card.show();
+            } else {
+                card.hide();
+            }
+        } else {
+            // Show books with progress >= minProgress
+            const ariaValue = progressBar.attr('aria-valuenow');
+            if (ariaValue) {
+                const bookProgress = parseInt(ariaValue);
+                if (bookProgress >= parseInt(minProgress)) {
+                    card.show();
+                } else {
+                    card.hide();
+                }
+            } else {
+                card.hide();
+            }
+        }
+    });
+    
+    // Show empty state if all books are hidden
+    updateEmptyState();
+}
+
+/**
  * Sort books by specified criteria
  */
 function sortBooks(sortBy) {
@@ -96,6 +148,9 @@ function sortBooks(sortBy) {
             
             case 'rating':
                 return compareRating(cardA, cardB);
+            
+            case 'progress':
+                return compareProgress(cardA, cardB);
             
             case 'release_date':
                 // If release_date data is available in cards, use it
@@ -140,6 +195,23 @@ function compareRating(cardA, cardB) {
     
     // Descending order (highest rating first)
     return ratingB - ratingA;
+}
+
+/**
+ * Compare reading progress (descending order - highest first)
+ */
+function compareProgress(cardA, cardB) {
+    const getProgress = function(card) {
+        const progressBar = card.find('.progress-bar');
+        const ariaValue = progressBar.attr('aria-valuenow');
+        return ariaValue ? parseInt(ariaValue) : 0;
+    };
+    
+    const progressA = getProgress(cardA);
+    const progressB = getProgress(cardB);
+    
+    // Descending order (highest progress first)
+    return progressB - progressA;
 }
 
 /**

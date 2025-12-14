@@ -43,6 +43,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Empty state message displays when no books match filter criteria
   - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`, `frontend/templates/books_layout.html`
 
+- **Reading Status Tracking Enhancements (#187)** - Task 1.3:
+  - Added reading progress bar display on book library cards (visual progress indicator with percentage)
+  - Shows "Not started" for books with 0% progress, actual percentage for books in progress
+  - Implemented reading progress filter dropdown (All Progress, Completed 100%, In Progress 75%+, Half-way 50%+, Started 25%+, Not Started)
+  - Added "Sort by Progress" option to library sorting dropdown
+  - Books can be filtered by minimum progress threshold
+  - Books with highest reading progress appear first when sorting by progress
+  - Progress bars use color coding: blue (in progress), gray (not started)
+  - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`
+
 ## [0.2.6] - 2025-11-15
 
 ### Added

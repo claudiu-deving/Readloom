@@ -54,11 +54,20 @@
                                         <option value="1">⭐ 1+ Stars</option>
                                         <option value="0">Unrated</option>
                                     </select>
+                                    <select class="form-select" id="bookProgressFilter" style="width: 150px;">
+                                        <option value="">All Progress</option>
+                                        <option value="100">✓ Completed (100%)</option>
+                                        <option value="75">In Progress (75%+)</option>
+                                        <option value="50">Half-way (50%+)</option>
+                                        <option value="25">Started (25%+)</option>
+                                        <option value="0">Not Started</option>
+                                    </select>
                                     <select class="form-select" id="bookSortBy" style="width: 150px;">
                                         <option value="author">Sort by Author</option>
                                         <option value="title">Sort by Title</option>
                                         <option value="release_date">Sort by Release Date</option>
                                         <option value="rating">Sort by Rating</option>
+                                        <option value="progress">Sort by Progress</option>
                                         <option value="library">Sort by Library</option>
                                     </select>
                                 </div>
@@ -83,6 +92,7 @@
                                                     <div class="card-body">
                                                         <h5 class="card-title">{{ book.title }}</h5>
                                                         <p class="card-text text-muted">{{ book.author }}</p>
+                                                        <!-- Star Rating Display -->
                                                         {% if book.star_rating and book.star_rating > 0 %}
                                                             <div class="mb-2">
                                                                 <div class="star-rating-display">
@@ -95,6 +105,25 @@
                                                         {% else %}
                                                             <div class="mb-2">
                                                                 <span class="small text-muted">Not rated yet</span>
+                                                            </div>
+                                                        {% endif %}
+                                                        
+                                                        <!-- Reading Progress Display -->
+                                                        {% if book.reading_progress and book.reading_progress > 0 %}
+                                                            <div class="mb-2">
+                                                                <div class="progress" style="height: 20px;">
+                                                                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ book.reading_progress }}%;" aria-valuenow="{{ book.reading_progress }}" aria-valuemin="0" aria-valuemax="100">
+                                                                        <small class="text-white" style="font-weight: 600;">{{ book.reading_progress }}%</small>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        {% else %}
+                                                            <div class="mb-2">
+                                                                <div class="progress" style="height: 20px;">
+                                                                    <div class="progress-bar bg-secondary" role="progressbar" style="width: 100%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                                                                        <small class="text-white" style="font-weight: 600;">Not started</small>
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         {% endif %}
                                                     </div>
