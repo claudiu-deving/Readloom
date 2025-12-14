@@ -323,3 +323,104 @@ def get_filtered_books():
     except Exception as e:
         LOGGER.error(f"Error getting filtered books: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+# Book Status Endpoints
+@series_routes.route('/api/books/<int:book_id>/status', methods=['PUT'])
+def update_book_status(book_id):
+    """Update book status (star rating, reading progress, user description).
+    
+    Args:
+        book_id (int): The book ID (series ID with is_book=1)
+    
+    Returns:
+        Response: Success or error response
+    """
+    try:
+        from backend.internals.db import execute_query
+        
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({"error": "No data provided"}), 400
+        
+        # Extract fields
+        star_rating = data.get('star_rating', 0)
+        reading_progress = data.get('reading_progress', 0)
+        user_description = data.get('user_description', '')
+        
+        # Validate star rating (0-5)
+        if not isinstance(star_rating, (int, float)) or star_rating < 0 or star_rating > 5:
+            return jsonify({"error": "Star rating must be between 0 and 5"}), 400
+        
+        # Validate reading progress (0, 25, 50, 75, 100)
+        valid_progress = [0, 25, 50, 75, 100]
+        if reading_progress not in valid_progress:
+            return jsonify({"error": f"Reading progress must be one of {valid_progress}"}), 400
+        
+        # Update the series record
+        execute_query("""
+            UPDATE series 
+            SET star_rating = ?, reading_progress = ?, user_description = ?
+            WHERE id = ?
+        """, (star_rating, reading_progress, user_description, book_id), commit=True)
+        
+        LOGGER.info(f"Updated book status for book {book_id}: rating={star_rating}, progress={reading_progress}%")
+        
+        return jsonify({
+            "success": True,
+            "message": "Book status updated successfully",
+            "data": {
+                "book_id": book_id,
+                "star_rating": star_rating,
+                "reading_progress": reading_progress,
+                "user_description": user_description
+            }
+        }), 200
+    
+    except Exception as e:
+        LOGGER.error(f"Error updating book status: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return jsonify({"error": f"Failed to update book status: {str(e)}"}), 500
+
+
+@series_routes.route('/api/books/<int:book_id>/status', methods=['GET'])
+def get_book_status(book_id):
+    """Get book status (star rating, reading progress, user description).
+    
+    Args:
+        book_id (int): The book ID (series ID with is_book=1)
+    
+    Returns:
+        Response: Book status data or error response
+    """
+    try:
+        from backend.internals.db import execute_query
+        
+        result = execute_query("""
+            SELECT id, star_rating, reading_progress, user_description
+            FROM series 
+            WHERE id = ?
+        """, (book_id,))
+        
+        if not result:
+            return jsonify({"error": "Book not found"}), 404
+        
+        book = result[0]
+        
+        return jsonify({
+            "success": True,
+            "data": {
+                "book_id": book['id'],
+                "star_rating": book['star_rating'] or 0,
+                "reading_progress": book['reading_progress'] or 0,
+                "user_description": book['user_description'] or ''
+            }
+        }), 200
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting book status: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return jsonify({"error": f"Failed to get book status: {str(e)}"}), 500

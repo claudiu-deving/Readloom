@@ -89,26 +89,31 @@ function filterBooksByProgress(minProgress) {
     
     bookCards.each(function() {
         const card = $(this);
-        const progressBar = card.find('.progress-bar');
+        // Get progress from the progress bar floating island (the inner progress div)
+        const progressBar = card.find('div[style*="background: linear-gradient"]');
         
         if (minProgress === '') {
             // Show all
             card.show();
         } else if (minProgress === '0') {
-            // Show not started only
-            const progressText = progressBar.text();
-            if (progressText.includes('Not started')) {
+            // Show not started only (no progress bar)
+            if (progressBar.length === 0) {
                 card.show();
             } else {
                 card.hide();
             }
         } else {
             // Show books with progress >= minProgress
-            const ariaValue = progressBar.attr('aria-valuenow');
-            if (ariaValue) {
-                const bookProgress = parseInt(ariaValue);
-                if (bookProgress >= parseInt(minProgress)) {
-                    card.show();
+            if (progressBar.length > 0) {
+                const widthStyle = progressBar.attr('style');
+                const match = widthStyle.match(/width:\s*(\d+)%/);
+                if (match) {
+                    const bookProgress = parseInt(match[1]);
+                    if (bookProgress >= parseInt(minProgress)) {
+                        card.show();
+                    } else {
+                        card.hide();
+                    }
                 } else {
                     card.hide();
                 }
@@ -202,9 +207,13 @@ function compareRating(cardA, cardB) {
  */
 function compareProgress(cardA, cardB) {
     const getProgress = function(card) {
-        const progressBar = card.find('.progress-bar');
-        const ariaValue = progressBar.attr('aria-valuenow');
-        return ariaValue ? parseInt(ariaValue) : 0;
+        const progressBar = card.find('div[style*="background: linear-gradient"]');
+        if (progressBar.length > 0) {
+            const widthStyle = progressBar.attr('style');
+            const match = widthStyle.match(/width:\s*(\d+)%/);
+            return match ? parseInt(match[1]) : 0;
+        }
+        return 0;
     };
     
     const progressA = getProgress(cardA);

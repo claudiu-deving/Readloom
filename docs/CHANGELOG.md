@@ -44,14 +44,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`, `frontend/templates/books_layout.html`
 
 - **Reading Status Tracking Enhancements (#187)** - Task 1.3:
-  - Added reading progress bar display on book library cards (visual progress indicator with percentage)
-  - Shows "Not started" for books with 0% progress, actual percentage for books in progress
+  - Added reading progress bar overlay on book cover images (visual progress indicator at bottom of cover)
+  - Progress bar appears as a thin colored bar at the bottom of each book cover
   - Implemented reading progress filter dropdown (All Progress, Completed 100%, In Progress 75%+, Half-way 50%+, Started 25%+, Not Started)
   - Added "Sort by Progress" option to library sorting dropdown
   - Books can be filtered by minimum progress threshold
   - Books with highest reading progress appear first when sorting by progress
-  - Progress bars use color coding: blue (in progress), gray (not started)
+  - Progress bar uses cyan/info color (#0dcaf0) with semi-transparent background
   - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`
+
+- **UI Enhancement - Progress Bar Positioning**:
+  - Moved reading progress bar from card body to book cover overlay
+  - Progress bar now displays as a thin bar at the bottom of the book cover image
+  - Cleaner card layout with progress indicator integrated into cover design
+  - Better visual hierarchy - progress is immediately visible without scrolling card content
+
+- **UI Enhancement - Progress Bar Floating Island Style**:
+  - Redesigned progress bar as a floating island element with rounded corners
+  - Progress bar now displays as a 28px tall rounded container at the bottom of book covers
+  - Added gradient background (cyan to bright blue) for better visibility
+  - Displays percentage text inside the progress bar with text shadow for readability
+  - Added semi-transparent dark background (75% opacity) with blur effect for depth
+  - Added box shadow for floating effect and visual separation from cover
+  - Much more visible and prominent than the previous thin bar design
+  - Updated JavaScript filters to work with new progress bar structure
+
+### Fixed
+- **Book Status API Endpoints**:
+  - Moved book status endpoints from old monolithic `api.py` to modular `frontend/api/series/routes.py`
+  - Endpoints now properly registered in the series API blueprint
+  - Fixed 404 errors when saving/retrieving book status
+  - Endpoints: `PUT /api/books/<id>/status`, `GET /api/books/<id>/status`
+
+- **Book Status Database Columns**:
+  - Created migration `0021_add_book_status_tracking.py` to add columns to series table
+  - Migration adds `user_description` (TEXT), `star_rating` (REAL), `reading_progress` (INTEGER) columns
+  - Migration runs automatically at app startup via the migration system
+  - Follows the same pattern as all other database migrations
+  - Fixed database errors when trying to save book status
+
+- **Book Status API - Removed is_book Constraint**:
+  - Removed `is_book = 1` constraint from book status endpoints
+  - Endpoints now work with any series record, not just those marked as books
+  - Ensures compatibility with databases that may not have the `is_book` column yet
+  - Allows book status tracking to work independently of content_type classification
 
 ## [0.2.6] - 2025-11-15
 
