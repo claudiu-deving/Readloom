@@ -22,6 +22,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improves UX by clarifying that only one collection can be default at a time
   - Files: `frontend/templates/settings.html`
 
+- **Book Status Page (#187)** - Task 1.1:
+  - Created dedicated "Reading Status" card on book detail pages
+  - Added interactive 5-star rating system with visual feedback
+  - Added reading progress tracking with 5 preset levels (0%, 25%, 50%, 75%, 100%)
+  - Added "Your Notes" textarea for custom user descriptions
+  - Implemented Save and Reset buttons for status management
+  - Created database migration to add columns: `user_description`, `star_rating`, `reading_progress`
+  - Created API endpoints: `PUT /api/books/<id>/status` and `GET /api/books/<id>/status`
+  - Created JavaScript module for interactive star rating and form handling
+  - Files: `backend/migrations/0021_add_book_status_tracking.py`, `frontend/templates/books/book.html`, `frontend/static/js/book-status.js`, `frontend/api.py`
+
+- **Star Rating System Enhancements (#187)** - Task 1.2:
+  - Added star rating display on book library cards (shows current rating or "Not rated yet")
+  - Implemented rating filter dropdown in books library (All Ratings, 5 Stars, 4+ Stars, 3+ Stars, 2+ Stars, 1+ Stars, Unrated)
+  - Added "Sort by Rating" option to library sorting dropdown
+  - Created JavaScript module for dynamic filtering and sorting by rating
+  - Books can be filtered by minimum rating threshold
+  - Highest-rated books appear first when sorting by rating
+  - Empty state message displays when no books match filter criteria
+  - Files: `frontend/templates/books/home.html`, `frontend/static/js/book-library-filters.js`, `frontend/templates/books_layout.html`
+
 ## [0.2.6] - 2025-11-15
 
 ### Added

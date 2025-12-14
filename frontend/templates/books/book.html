@@ -106,6 +106,70 @@
     </div>
 </div>
 
+<!-- Book Status Card -->
+<div class="card mb-4" id="book-status-card">
+    <div class="card-header">
+        <h5 class="mb-0">Reading Status</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <!-- Star Rating -->
+                <div class="mb-4">
+                    <label class="form-label"><strong>Star Rating</strong></label>
+                    <div class="d-flex align-items-center gap-2">
+                        <div id="star-rating-display" class="star-rating">
+                            {% for i in range(5) %}
+                                <i class="fas fa-star {% if book.star_rating and i < book.star_rating|int %}text-warning{% else %}text-muted{% endif %} star-icon" data-rating="{{ i + 1 }}" style="cursor: pointer; font-size: 1.5rem;"></i>
+                            {% endfor %}
+                        </div>
+                        <span id="rating-value" class="badge bg-info">{{ book.star_rating|default(0)|int }}/5</span>
+                    </div>
+                    <small class="form-text text-muted mt-2">Click on stars to rate this book</small>
+                </div>
+                
+                <!-- Reading Progress -->
+                <div class="mb-4">
+                    <label class="form-label"><strong>Reading Progress</strong></label>
+                    <div class="btn-group w-100" role="group">
+                        <input type="radio" class="btn-check" name="reading-progress" id="progress-0" value="0" {% if not book.reading_progress or book.reading_progress == 0 %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="progress-0">0%</label>
+                        
+                        <input type="radio" class="btn-check" name="reading-progress" id="progress-25" value="25" {% if book.reading_progress == 25 %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="progress-25">25%</label>
+                        
+                        <input type="radio" class="btn-check" name="reading-progress" id="progress-50" value="50" {% if book.reading_progress == 50 %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="progress-50">50%</label>
+                        
+                        <input type="radio" class="btn-check" name="reading-progress" id="progress-75" value="75" {% if book.reading_progress == 75 %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="progress-75">75%</label>
+                        
+                        <input type="radio" class="btn-check" name="reading-progress" id="progress-100" value="100" {% if book.reading_progress == 100 %}checked{% endif %}>
+                        <label class="btn btn-outline-primary" for="progress-100">100%</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <!-- Custom Description -->
+                <div class="mb-4">
+                    <label for="user-description" class="form-label"><strong>Your Notes</strong></label>
+                    <textarea class="form-control" id="user-description" rows="6" placeholder="Add your personal notes about this book...">{{ book.user_description|default('') }}</textarea>
+                    <small class="form-text text-muted mt-2">Share your thoughts, favorite quotes, or reading notes</small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Save Button -->
+        <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-secondary" id="reset-status-btn">Reset</button>
+            <button type="button" class="btn btn-primary" id="save-status-btn">
+                <i class="fas fa-save me-1"></i> Save Status
+            </button>
+        </div>
+    </div>
+</div>
+
 <!-- E-book Management Card -->
 <div class="card mb-4" id="ebook-management-card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -844,4 +908,8 @@
         fetchBookFolderPath({{ book.id }}, '{{ book.title }}', '{{ book.content_type or "BOOK" }}');
     });
 </script>
+
+<!-- Book Status Management -->
+<script src="{{ url_for('static', filename='js/book-status.js') }}"></script>
+
 {% endblock %}

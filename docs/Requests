@@ -1,0 +1,23 @@
+1. Create status page for books #187
+Create status page for books. Include:
+
+    Short custom (user) description
+    Star rating
+    Reading status : 0% - 25% - 50% - 75% - 100%
+
+2. Create recomandations #186
+ Based on the star rating recomand other books. Include book category in the recomandations.
+ 2.1 Surface similar books using category only #191
+ 2.2 Provide weighted recommendations that combine ratings and categories #192
+
+ 3. Add collection form error #185
+ Name form field:
+
+    Add star after label name (ex: Name*) to display that the field is required
+    If create button is clicked but the content of the required fields is not present then display error not as a toast (see img1) but as a a error message under the field
+    If the name of the collection and the type already exists display error under the field
+Collections Manager (Add/Edit Collection form)
+
+3.1 Add “required” indicators (*) to the relevant form labels #193
+3.2 Show inline “required” error messages beneath the inputs #194
+3.3 Display inline duplicate name/type errors returned by the API #195

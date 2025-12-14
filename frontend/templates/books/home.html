@@ -45,10 +45,20 @@
                                     <select class="form-select" id="bookLibraryFilter" style="width: 150px;">
                                         <option value="">All Libraries</option>
                                     </select>
+                                    <select class="form-select" id="bookRatingFilter" style="width: 150px;">
+                                        <option value="">All Ratings</option>
+                                        <option value="5">⭐⭐⭐⭐⭐ 5 Stars</option>
+                                        <option value="4">⭐⭐⭐⭐ 4+ Stars</option>
+                                        <option value="3">⭐⭐⭐ 3+ Stars</option>
+                                        <option value="2">⭐⭐ 2+ Stars</option>
+                                        <option value="1">⭐ 1+ Stars</option>
+                                        <option value="0">Unrated</option>
+                                    </select>
                                     <select class="form-select" id="bookSortBy" style="width: 150px;">
                                         <option value="author">Sort by Author</option>
                                         <option value="title">Sort by Title</option>
                                         <option value="release_date">Sort by Release Date</option>
+                                        <option value="rating">Sort by Rating</option>
                                         <option value="library">Sort by Library</option>
                                     </select>
                                 </div>
@@ -73,6 +83,20 @@
                                                     <div class="card-body">
                                                         <h5 class="card-title">{{ book.title }}</h5>
                                                         <p class="card-text text-muted">{{ book.author }}</p>
+                                                        {% if book.star_rating and book.star_rating > 0 %}
+                                                            <div class="mb-2">
+                                                                <div class="star-rating-display">
+                                                                    {% for i in range(5) %}
+                                                                        <i class="fas fa-star {% if i < book.star_rating|int %}text-warning{% else %}text-muted{% endif %}" style="font-size: 0.9rem;"></i>
+                                                                    {% endfor %}
+                                                                    <span class="ms-1 small text-muted">({{ book.star_rating|int }}/5)</span>
+                                                                </div>
+                                                            </div>
+                                                        {% else %}
+                                                            <div class="mb-2">
+                                                                <span class="small text-muted">Not rated yet</span>
+                                                            </div>
+                                                        {% endif %}
                                                     </div>
                                                     <div class="card-footer">
                                                         <a href="{{ url_for('ui.book_view', book_id=book.id) }}" class="btn btn-primary btn-sm w-100">
