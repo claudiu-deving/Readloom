@@ -562,20 +562,22 @@
             <div class="modal-body">
                 <form id="addCollectionForm">
                     <div class="mb-3">
-                        <label for="collectionName" class="form-label">Name</label>
+                        <label for="collectionName" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="collectionName" required>
+                        <div class="invalid-feedback d-block" id="collectionNameError"></div>
                     </div>
                     <div class="mb-3">
                         <label for="collectionDescription" class="form-label">Description</label>
                         <textarea class="form-control" id="collectionDescription" rows="3"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label for="collectionContentType" class="form-label">Content Type</label>
+                        <label for="collectionContentType" class="form-label">Content Type <span class="text-danger">*</span></label>
                         <select class="form-select" id="collectionContentType">
                             <option value="MANGA">Manga</option>
                             <option value="COMIC">Comic</option>
                             <option value="BOOK">Book</option>
                         </select>
+                        <div class="invalid-feedback d-block" id="collectionContentTypeError"></div>
                     </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="collectionIsDefault">
@@ -606,20 +608,22 @@
                 <form id="editCollectionForm">
                     <input type="hidden" id="editCollectionId">
                     <div class="mb-3">
-                        <label for="editCollectionName" class="form-label">Name</label>
+                        <label for="editCollectionName" class="form-label">Name <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="editCollectionName" required>
+                        <div class="invalid-feedback d-block" id="editCollectionNameError"></div>
                     </div>
                     <div class="mb-3">
                         <label for="editCollectionDescription" class="form-label">Description</label>
                         <textarea class="form-control" id="editCollectionDescription" rows="3"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label for="editCollectionContentType" class="form-label">Content Type</label>
+                        <label for="editCollectionContentType" class="form-label">Content Type <span class="text-danger">*</span></label>
                         <select class="form-select" id="editCollectionContentType">
                             <option value="MANGA">Manga</option>
                             <option value="COMIC">Comic</option>
                             <option value="BOOK">Book</option>
                         </select>
+                        <div class="invalid-feedback d-block" id="editCollectionContentTypeError"></div>
                     </div>
                     <div class="mb-3 form-check">
                         <input type="checkbox" class="form-check-input" id="editCollectionIsDefault">

@@ -7,14 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased] - 2025-12-14
 
-### Fixed
-- **Dropdown Arrow Display Issue**:
-  - Fixed duplicate dropdown arrows appearing in all select elements (browser native + Bootstrap custom)
-  - Modified CSS `appearance` property from `auto` to `none` for `select.form-select` elements
-  - All dropdowns now display only the larger Bootstrap arrow for consistent styling
-  - Files: `frontend/templates/base.html`
-
 ### Added
+- **Collection Form Validation (#185)** - Task 3.1, 3.2, 3.3:
+  - **Task 3.1 (Add required indicators)**:
+    - Added red asterisk (*) to "Name" and "Content Type" labels in Add/Edit Collection modals
+    - Clearly indicates which fields are required
+    - Files: `frontend/templates/settings.html`
+  
+  - **Task 3.2 (Inline required error messages)**:
+    - Replaced toast notifications with inline error messages beneath form fields
+    - Error messages display directly under the input field with red text
+    - Form fields get Bootstrap `is-invalid` styling when errors occur
+    - Client-side validation prevents form submission with empty required fields
+    - Errors are cleared when modals are opened (fresh start)
+    - Files: `frontend/templates/settings.html`, `frontend/static/js/collections_manager.js`
+  
+  - **Task 3.3 (Inline duplicate name/type errors)**:
+    - API errors for duplicate collection name/type combinations now display inline
+    - Duplicate errors show under the Name field instead of as toast notifications
+    - Other API errors still use toast notifications for visibility
+    - Improved error detection with keyword matching ("already exists", "duplicate")
+    - Files: `frontend/static/js/collections_manager.js`
+  
+  - **Implementation details**:
+    - Added `showCollectionError()` function to display inline errors
+    - Added `clearCollectionErrors()` function to clear errors
+    - Enhanced `saveCollection()` and `updateCollection()` functions with validation
+    - Added error message containers in form HTML
+    - Modal open events clear errors for fresh start
+
 - **Collection Default Status Info Message**:
   - Added informative message under "Set as default collection" checkbox in Add Collection modal
   - Added same message to Edit Collection modal
@@ -96,6 +117,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Files: `frontend/api/series/routes.py`, `frontend/templates/books/book.html`, `frontend/static/js/book-recommendations.js`
 
 ### Fixed
+- **Dropdown Arrow Display Issue**:
+  - Fixed duplicate dropdown arrows appearing in all select elements (browser native + Bootstrap custom)
+  - Modified CSS `appearance` property from `auto` to `none` for `select.form-select` elements
+  - All dropdowns now display only the larger Bootstrap arrow for consistent styling
+  - Files: `frontend/templates/base.html`
+
 - **Book Status API Endpoints**:
   - Moved book status endpoints from old monolithic `api.py` to modular `frontend/api/series/routes.py`
   - Endpoints now properly registered in the series API blueprint
