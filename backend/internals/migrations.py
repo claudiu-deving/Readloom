@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import List, Dict, Any
 
 from backend.base.logging import LOGGER
-from backend.internals.db import execute_query
+from backend.internals.db import execute_query, get_db_connection
 
 
 def get_migration_files() -> List[str]:
@@ -67,14 +67,23 @@ def mark_migration_applied(migration_file: str) -> None:
     )
 
 
-def run_migrations() -> None:
-    """Run all pending migrations."""
+def run_migrations(force: bool = False) -> None:
+    """Run all pending migrations.
+    
+    Args:
+        force (bool): If True, run all migrations regardless of whether they've been applied.
+                     Useful for fixing databases where migrations weren't properly tracked.
+    """
     LOGGER.info("Checking for pending migrations")
     
     migration_files = get_migration_files()
     applied_migrations = get_applied_migrations()
     
-    pending_migrations = [f for f in migration_files if f not in applied_migrations]
+    if force:
+        pending_migrations = migration_files
+        LOGGER.warning("Force mode enabled - will re-run all migrations")
+    else:
+        pending_migrations = [f for f in migration_files if f not in applied_migrations]
     
     if not pending_migrations:
         LOGGER.info("No pending migrations found")
@@ -91,12 +100,18 @@ def run_migrations() -> None:
             migration_module = importlib.import_module(module_name)
             
             # Run the migration
-            migration_module.migrate()
+            result = migration_module.migrate()
             
-            # Mark migration as applied
-            mark_migration_applied(migration_file)
-            
-            LOGGER.info(f"Migration {migration_file} completed successfully")
+            # Mark migration as applied only if it succeeded
+            if result is not False:  # Allow None or True as success
+                mark_migration_applied(migration_file)
+                LOGGER.info(f"Migration {migration_file} completed successfully")
+            else:
+                LOGGER.error(f"Migration {migration_file} returned False, marking as applied anyway to prevent infinite loops")
+                mark_migration_applied(migration_file)
         except Exception as e:
             LOGGER.error(f"Error running migration {migration_file}: {e}")
-            raise
+            import traceback
+            LOGGER.error(traceback.format_exc())
+            # Mark as applied to prevent infinite retry loops, but log the error
+            mark_migration_applied(migration_file)

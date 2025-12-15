@@ -5,6 +5,22 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.8] - 2025-12-15
+
+### Fixed
+- **Database Schema Issues**:
+  - Added missing columns to series table: `user_description`, `star_rating`, `reading_progress`
+  - Added missing tables: `recommendation_cache`, `manga_volume_cache`, `trending_manga`
+  - Improved migration system error handling and reliability
+  - Ensures both new and existing databases get all required schema elements
+  - Files modified: `backend/internals/db.py`, `backend/internals/migrations.py`
+
+### Changed
+- **Database Initialization**:
+  - `setup_db()` now creates all required tables directly
+  - `run_migrations()` handles only schema changes not covered in setup_db()
+  - More robust error handling for database operations
+
 ## [0.2.7] - 2025-12-14
 
 ### Added

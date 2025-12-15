@@ -228,6 +228,39 @@ def setup_db() -> None:
                     LOGGER.info("subjects column already exists; skipping add")
                 else:
                     raise
+        
+        # Add user_description if missing
+        if 'user_description' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN user_description TEXT", commit=True)
+                LOGGER.info("Added user_description column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("user_description column already exists; skipping add")
+                else:
+                    raise
+        
+        # Add star_rating if missing
+        if 'star_rating' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN star_rating REAL DEFAULT 0", commit=True)
+                LOGGER.info("Added star_rating column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("star_rating column already exists; skipping add")
+                else:
+                    raise
+        
+        # Add reading_progress if missing
+        if 'reading_progress' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN reading_progress INTEGER DEFAULT 0", commit=True)
+                LOGGER.info("Added reading_progress column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("reading_progress column already exists; skipping add")
+                else:
+                    raise
     except Exception as e:
         LOGGER.error(f"Error checking/adding columns to series table: {e}")
         import traceback
@@ -360,6 +393,48 @@ def setup_db() -> None:
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (author_id) REFERENCES authors (id) ON DELETE CASCADE,
         FOREIGN KEY (series_id) REFERENCES series (id) ON DELETE CASCADE
+    )
+    """, commit=True)
+    
+    # Create recommendation_cache table
+    execute_query("""
+    CREATE TABLE IF NOT EXISTS recommendation_cache (
+        book_id INTEGER PRIMARY KEY,
+        recommendations TEXT NOT NULL,
+        method TEXT NOT NULL,
+        book_hash TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """, commit=True)
+    
+    # Create manga_volume_cache table
+    execute_query("""
+    CREATE TABLE IF NOT EXISTS manga_volume_cache (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        manga_title TEXT NOT NULL,
+        manga_title_normalized TEXT NOT NULL,
+        volumes_data TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(manga_title_normalized)
+    )
+    """, commit=True)
+    
+    # Create trending_manga table
+    execute_query("""
+    CREATE TABLE IF NOT EXISTS trending_manga (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        anilist_id INTEGER NOT NULL UNIQUE,
+        title TEXT NOT NULL,
+        description TEXT,
+        cover_url TEXT,
+        rank INTEGER,
+        popularity INTEGER,
+        score REAL,
+        status TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """, commit=True)
     
