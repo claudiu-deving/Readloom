@@ -367,8 +367,14 @@
                             </div>
                             <div class="mb-3">
                                 <label for="seriesCustomPath" class="form-label">Custom Folder Path (optional)</label>
-                                <input type="text" class="form-control" id="seriesCustomPath" value="{{ book.folder_path or '' }}">
+                                <div class="input-group">
+                                    <input type="text" class="form-control" id="seriesCustomPath" value="{{ book.folder_path or '' }}">
+                                    <button class="btn btn-outline-secondary" type="button" id="browse-book-custom-path-btn">
+                                        <i class="fas fa-folder-open"></i> Browse
+                                    </button>
+                                </div>
                                 <div class="form-text">Leave empty to use default collection path</div>
+                                <input type="file" id="book-custom-path-picker" style="display: none;" webkitdirectory directory multiple>
                             </div>
                         </div>
                     </div>
@@ -526,6 +532,32 @@
 {% block scripts %}
 {{ super() }}
 <script>
+    // Helper function to show toast notifications - defined immediately in global scope
+    function showToast(type, title, message) {
+        const bgColor = type === 'error' ? 'danger' : type;
+        const toastHtml = `
+            <div class="toast align-items-center text-white bg-${bgColor}" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="d-flex">
+                    <div class="toast-body">
+                        <strong>${title}</strong>: ${message}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            </div>
+        `;
+        
+        const $toast = $(toastHtml);
+        $('#toast-container').append($toast);
+        
+        const toast = new bootstrap.Toast($toast[0]);
+        toast.show();
+        
+        // Remove the toast element after it's hidden
+        $toast.on('hidden.bs.toast', function() {
+            $(this).remove();
+        });
+    }
+    
     $(document).ready(function() {
         // Auto-select file type based on file extension
         $('#ebookFile').on('change', function() {
@@ -859,13 +891,18 @@
         });
         
         // Delete book
-        $('#confirmDeleteBtn').on('click', function() {
-            const deleteFiles = $('#deleteFiles').is(':checked');
+        $('#confirmDeleteBtn').on('click', function(e) {
+            e.preventDefault();
+            console.log('Delete button clicked');
             
-            // Disable button and show loading state
+            const deleteFiles = $('#deleteFiles').is(':checked');
             const $btn = $(this);
             const originalText = $btn.html();
+            
+            // Disable button and show loading state
             $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Deleting...');
+            
+            console.log('Sending DELETE request for book {{ book.id }}');
             
             // Delete book
             $.ajax({
@@ -875,39 +912,62 @@
                 data: JSON.stringify({
                     delete_files: deleteFiles
                 }),
+                timeout: 10000,
                 success: function(response) {
-                    if (response.success) {
-                        // Close the modal
-                        const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteBookModal'));
-                        if (deleteModal) {
-                            deleteModal.hide();
-                        }
-                        
-                        // Show success message
-                        showToast('success', 'Success', 'Book deleted successfully');
-                        
-                        // Smart redirect: go back to referrer or books home
-                        setTimeout(() => {
-                            const referrer = sessionStorage.getItem('bookPageReferrer');
-                            if (referrer && referrer.includes(window.location.hostname)) {
-                                // Redirect to the referrer page (where user came from)
-                                window.location.href = referrer;
-                            } else {
-                                // Fallback to books home
-                                window.location.href = "{{ url_for('ui.books_home') if 'books_home' in url_for_map else '/books' }}";
-                            }
-                        }, 1000);
-                    } else {
-                        // Reset button
-                        $btn.prop('disabled', false).html(originalText);
-                        showToast('error', 'Error', response.message || 'Failed to delete book');
+                    console.log('Delete successful:', response);
+                    
+                    // Show success message
+                    const toastHtml = `
+                        <div class="toast align-items-center text-white bg-success" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="d-flex">
+                                <div class="toast-body">
+                                    <strong>Success</strong>: Book deleted successfully
+                                </div>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    `;
+                    const $toast = $(toastHtml);
+                    $('#toast-container').append($toast);
+                    const toast = new bootstrap.Toast($toast[0]);
+                    toast.show();
+                    
+                    // Close the modal
+                    const modalElement = document.getElementById('deleteBookModal');
+                    if (modalElement) {
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+                        modal.hide();
                     }
+                    
+                    // Redirect to books home
+                    console.log('Redirecting to books home');
+                    setTimeout(() => {
+                        window.location.href = "{{ url_for('ui.books_home') }}";
+                    }, 1000);
                 },
-                error: function(xhr) {
+                error: function(xhr, status, error) {
+                    console.error('Delete failed:', status, error, xhr);
+                    
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to delete book');
+                    const errorMsg = xhr.responseJSON?.error || error || 'Failed to delete book';
+                    
+                    // Show error message
+                    const toastHtml = `
+                        <div class="toast align-items-center text-white bg-danger" role="alert" aria-live="assertive" aria-atomic="true">
+                            <div class="d-flex">
+                                <div class="toast-body">
+                                    <strong>Error</strong>: ${errorMsg}
+                                </div>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                            </div>
+                        </div>
+                    `;
+                    const $toast = $(toastHtml);
+                    $('#toast-container').append($toast);
+                    const toast = new bootstrap.Toast($toast[0]);
+                    toast.show();
                 }
             });
         });

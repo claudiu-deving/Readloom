@@ -14,8 +14,14 @@
                     </div>
                     <div class="mb-3">
                         <label for="rootFolderPath" class="form-label">Path</label>
-                        <input type="text" class="form-control" id="rootFolderPath" required>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="rootFolderPath" required>
+                            <button class="btn btn-outline-secondary" type="button" id="browseFolderBtn">
+                                <i class="fas fa-folder-open"></i> Browse
+                            </button>
+                        </div>
                         <small class="form-text text-muted">Enter the full path to the folder (e.g., C:\Manga or /home/user/manga)</small>
+                        <input type="file" id="folder-picker" style="display: none;" webkitdirectory directory multiple>
                     </div>
                     <div class="mb-3">
                         <label for="rootFolderContentType" class="form-label">Content Type</label>
@@ -56,8 +62,14 @@
                     </div>
                     <div class="mb-3">
                         <label for="editRootFolderPath" class="form-label">Path</label>
-                        <input type="text" class="form-control" id="editRootFolderPath" required>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="editRootFolderPath" required>
+                            <button class="btn btn-outline-secondary" type="button" id="editBrowseFolderBtn">
+                                <i class="fas fa-folder-open"></i> Browse
+                            </button>
+                        </div>
                         <small class="form-text text-muted">Enter the full path to the folder (e.g., C:\Manga or /home/user/manga)</small>
+                        <input type="file" id="edit-folder-picker" style="display: none;" webkitdirectory directory multiple>
                     </div>
                     <div class="mb-3">
                         <label for="editRootFolderContentType" class="form-label">Content Type</label>

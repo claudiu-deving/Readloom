@@ -300,10 +300,14 @@
                         <label for="series-custom-path" class="form-label">Custom Path</label>
                         <div class="input-group">
                             <input type="text" class="form-control" id="series-custom-path" placeholder="/path/to/manga/folder or C:\Path\to\manga\folder">
+                            <button class="btn btn-outline-secondary" type="button" id="browse-series-custom-path-btn">
+                                <i class="fas fa-folder-open"></i> Browse
+                            </button>
                             <button class="btn btn-outline-secondary" type="button" id="validate-series-custom-path-btn">Validate</button>
                         </div>
                         <div class="form-text">If your e-books are in a different location than the default, specify the full path here.</div>
                         <div id="series-custom-path-validation-status" class="mt-2"></div>
+                        <input type="file" id="series-custom-path-picker" style="display: none;" webkitdirectory directory multiple>
                         <div class="mt-2">
                             <button type="button" class="btn btn-outline-primary btn-sm" id="create-series-custom-path-btn" style="display: none;" disabled>
                                 <i class="fas fa-folder-plus"></i> Create Folder

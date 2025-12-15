@@ -453,12 +453,15 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
         bool: True if metadata was found and updated, False otherwise.
     """
     try:
-        # Get current series data to preserve existing status if it's valid
+        # Get current series data to preserve existing metadata from README
         current_series = execute_query(
-            "SELECT status FROM series WHERE id = ?",
+            "SELECT status, author, description, cover_url FROM series WHERE id = ?",
             (series_id,)
         )
         current_status = current_series[0]['status'] if current_series else None
+        current_author = current_series[0]['author'] if current_series else None
+        current_description = current_series[0]['description'] if current_series else None
+        current_cover_url = current_series[0]['cover_url'] if current_series else None
         
         if content_type == 'MANGA':
             from backend.features.metadata_providers.anilist import AniListProvider
@@ -487,6 +490,14 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             status = provider_status if (not current_status or current_status == 'Unknown') else current_status
             metadata_id = manga.get('id', '')  # AniList ID
             metadata_source = 'AniList'
+            
+            # Preserve README metadata if it exists (prioritize README over provider data)
+            if current_author and current_author.strip():
+                author = current_author
+            if current_description and current_description.strip():
+                description = current_description
+            if current_cover_url and current_cover_url.strip():
+                cover_url = current_cover_url
             
         elif content_type == 'BOOK':
             from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
@@ -524,6 +535,14 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             status = provider_status if (not current_status or current_status == 'Unknown') else current_status
             metadata_id = book.get('id', '')  # OpenLibrary ID
             metadata_source = 'OpenLibrary'
+            
+            # Preserve README metadata if it exists (prioritize README over provider data)
+            if current_author and current_author.strip():
+                author = current_author
+            if current_description and current_description.strip():
+                description = current_description
+            if current_cover_url and current_cover_url.strip():
+                cover_url = current_cover_url
         else:
             LOGGER.warning(f"Unknown content type: {content_type}")
             return False
@@ -627,6 +646,9 @@ def _process_series_directory(series_dir: Path) -> int:
             # Always start with 'ONGOING' - will be updated by enrich_series_metadata if needed
             status = 'ONGOING'
             
+            # Use series title from README if available, otherwise use directory name
+            series_title = readme_metadata.get('title') or series_dir_name
+            
             # Get user data from README if available
             star_rating = readme_metadata.get('star_rating')
             reading_progress = readme_metadata.get('reading_progress')
@@ -637,18 +659,18 @@ def _process_series_directory(series_dir: Path) -> int:
                    metadata_source, metadata_id, isbn, published_date, subjects, star_rating, reading_progress, 
                    user_description, created_at, updated_at)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
-                (series_dir_name, description, author, publisher, cover_url, status, content_type, 
+                (series_title, description, author, publisher, cover_url, status, content_type, 
                  metadata_source, metadata_id, isbn, published_date, subjects, star_rating, reading_progress, 
                  user_description),
                 commit=True
             )
-            LOGGER.info(f"Created new series: {series_dir_name} ({content_type}) with metadata_id={metadata_id} and README metadata")
+            LOGGER.info(f"Created new series: {series_title} ({content_type}) with metadata_id={metadata_id} and README metadata")
             created_count = 1
             
             # Get the newly created series ID - use a more specific query to avoid duplicates
             new_series = execute_query(
                 "SELECT id FROM series WHERE title = ? AND content_type = ? ORDER BY id DESC LIMIT 1",
-                (series_dir_name, content_type)
+                (series_title, content_type)
             )
             
             if new_series:
@@ -790,20 +812,23 @@ def discover_and_create_series(root_path: Path) -> int:
             
             # Create new series with all metadata from README
             try:
+                # Use series title from README if available, otherwise use directory name
+                series_title = readme_metadata.get('title') or series_dir_name
+                
                 execute_query(
                     """INSERT INTO series (title, description, author, publisher, cover_url, content_type, 
                        metadata_source, metadata_id, isbn, published_date, subjects, created_at, updated_at)
                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
-                    (series_dir_name, description, author, publisher, cover_url, content_type, 
+                    (series_title, description, author, publisher, cover_url, content_type, 
                      metadata_source, metadata_id, isbn, published_date, subjects),
                     commit=True
                 )
-                LOGGER.info(f"Created new series: {series_dir_name} ({content_type}) with metadata_id={metadata_id} and README metadata")
+                LOGGER.info(f"Created new series: {series_title} ({content_type}) with metadata_id={metadata_id} and README metadata")
                 
                 # Get the newly created series ID - use a more specific query to avoid duplicates
                 new_series = execute_query(
                     "SELECT id FROM series WHERE title = ? AND content_type = ? ORDER BY id DESC LIMIT 1",
-                    (series_dir_name, content_type)
+                    (series_title, content_type)
                 )
                 
                 if new_series:

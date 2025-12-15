@@ -65,10 +65,14 @@
                                 <label for="rootFolderPath" class="form-label">Root Folder Path</label>
                                 <div class="input-group">
                                     <input type="text" class="form-control" id="rootFolderPath" required>
+                                    <button class="btn btn-outline-secondary" type="button" id="wizardBrowseFolderBtn">
+                                        <i class="fas fa-folder-open"></i> Browse
+                                    </button>
                                     <button class="btn btn-outline-secondary" type="button" id="wizardValidateFolderBtn">Validate</button>
                                 </div>
                                 <div class="form-text">Enter the full path to the folder where your manga/comics will be stored (e.g., C:\Manga or /home/user/manga)</div>
                                 <div id="wizardFolderValidationStatus" class="mt-2"></div>
+                                <input type="file" id="wizard-folder-picker" style="display: none;" webkitdirectory directory multiple>
                             </div>
                             <div class="mb-3">
                                 <button type="button" class="btn btn-outline-primary" id="wizardCreateFolderBtn" style="display: none;" disabled>

@@ -63,10 +63,15 @@
                         <label for="folder-path" class="form-label">Path</label>
                         <div class="input-group">
                             <input type="text" class="form-control" id="folder-path" placeholder="C:\Manga" required>
+                            <button class="btn btn-outline-secondary" type="button" id="browse-folder-btn">
+                                <i class="fas fa-folder-open"></i> Browse
+                            </button>
                             <button class="btn btn-outline-secondary" type="button" id="validate-folder-btn">Validate</button>
                         </div>
                         <div class="form-text">The full path to the folder where e-books will be stored</div>
                         <div id="folder-validation-status" class="mt-2"></div>
+                        <!-- Hidden file input for folder picker -->
+                        <input type="file" id="folder-picker" style="display: none;" webkitdirectory directory multiple>
                     </div>
                     <div class="mb-3">
                         <button type="button" class="btn btn-outline-primary" id="create-folder-btn" style="display: none;" disabled>
@@ -78,6 +83,58 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary" id="save-root-folder-btn">Add Folder</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Folder Browser Modal -->
+<div class="modal fade" id="folderBrowserModal" tabindex="-1" aria-labelledby="folderBrowserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="folderBrowserModalLabel">Select Folder</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="browser-current-path" readonly>
+                        <button class="btn btn-outline-secondary" type="button" id="browser-home-btn">
+                            <i class="fas fa-home"></i> Home
+                        </button>
+                        <button class="btn btn-outline-secondary" type="button" id="browser-up-btn">
+                            <i class="fas fa-arrow-up"></i> Up
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Windows Drives -->
+                <div id="browser-drives" class="mb-3" style="display: none;">
+                    <label class="form-label">Drives</label>
+                    <div id="drives-list" class="d-flex gap-2 flex-wrap"></div>
+                </div>
+                
+                <!-- Folders List -->
+                <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;">
+                    <div id="browser-folders-list" class="list-group">
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-spinner fa-spin"></i> Loading...
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Selected Path -->
+                <div class="mt-3">
+                    <label class="form-label">Selected Path</label>
+                    <input type="text" class="form-control" id="browser-selected-path" readonly>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="browser-select-btn" disabled>
+                    <i class="fas fa-check"></i> Select Folder
+                </button>
             </div>
         </div>
     </div>
@@ -118,6 +175,46 @@
         
         // Set up folder validation
         setupFolderValidation('folder-path', 'folder-validation-status', 'validate-folder-btn', 'create-folder-btn');
+        
+        // Folder browser variables
+        let currentBrowserPath = null;
+        let selectedBrowserPath = null;
+        
+        // Folder picker button - open the folder browser modal
+        $('#browse-folder-btn').click(function(e) {
+            e.preventDefault();
+            selectedBrowserPath = null;
+            $('#browser-selected-path').val('');
+            $('#browser-select-btn').prop('disabled', true);
+            browseFolders(null);  // Start from home directory
+            $('#folderBrowserModal').modal('show');
+        });
+        
+        // Folder browser - navigate home
+        $('#browser-home-btn').click(function() {
+            browseFolders(null);
+        });
+        
+        // Folder browser - navigate up
+        $('#browser-up-btn').click(function() {
+            if (currentBrowserPath) {
+                const parentPath = currentBrowserPath.substring(0, currentBrowserPath.lastIndexOf('/'));
+                browseFolders(parentPath || '/');
+            }
+        });
+        
+        // Folder browser - select current path
+        $('#browser-select-btn').click(function() {
+            if (selectedBrowserPath) {
+                $('#folder-path').val(selectedBrowserPath);
+                // Set folder name if empty
+                if (!$('#folder-name').val()) {
+                    const folderName = selectedBrowserPath.split('/').pop() || selectedBrowserPath.split('\\').pop();
+                    $('#folder-name').val(folderName);
+                }
+                $('#folderBrowserModal').modal('hide');
+            }
+        });
         
         // Save root folder button
         $('#save-root-folder-btn').click(function() {
@@ -280,6 +377,91 @@
             complete: function() {
                 // Reset button
                 deleteBtn.prop('disabled', false).text(originalText);
+            }
+        });
+    }
+    
+    // Folder browser function
+    function browseFolders(path) {
+        $.ajax({
+            url: '/api/folders/browse',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ path: path }),
+            success: function(data) {
+                if (data.success) {
+                    currentBrowserPath = data.current_path;
+                    $('#browser-current-path').val(data.current_path);
+                    
+                    // Update drives list (Windows only)
+                    if (data.drives && data.drives.length > 0) {
+                        $('#browser-drives').show();
+                        const drivesList = $('#drives-list');
+                        drivesList.empty();
+                        data.drives.forEach(function(drive) {
+                            drivesList.append(
+                                $('<button>')
+                                    .addClass('btn btn-sm btn-outline-secondary')
+                                    .text(drive)
+                                    .click(function(e) {
+                                        e.preventDefault();
+                                        browseFolders(drive);
+                                    })
+                            );
+                        });
+                    } else {
+                        $('#browser-drives').hide();
+                    }
+                    
+                    // Update folders list
+                    const foldersList = $('#browser-folders-list');
+                    foldersList.empty();
+                    
+                    if (data.folders && data.folders.length > 0) {
+                        data.folders.forEach(function(folder) {
+                            const folderItem = $('<button>')
+                                .addClass('list-group-item list-group-item-action text-start')
+                                .html('<i class="fas fa-folder me-2"></i>' + folder.name)
+                                .click(function(e) {
+                                    e.preventDefault();
+                                    browseFolders(folder.path);
+                                });
+                            foldersList.append(folderItem);
+                        });
+                        
+                        // Add option to select current folder
+                        const selectCurrentBtn = $('<button>')
+                            .addClass('list-group-item list-group-item-action text-start bg-light border-top mt-2')
+                            .html('<i class="fas fa-check me-2"></i><strong>Select this folder</strong>')
+                            .click(function(e) {
+                                e.preventDefault();
+                                selectedBrowserPath = data.current_path;
+                                $('#browser-selected-path').val(data.current_path);
+                                $('#browser-select-btn').prop('disabled', false);
+                            });
+                        foldersList.append(selectCurrentBtn);
+                    } else {
+                        foldersList.html('<div class="text-center text-muted py-3">No folders found</div>');
+                        
+                        // Still allow selecting current folder if empty
+                        const selectCurrentBtn = $('<button>')
+                            .addClass('list-group-item list-group-item-action text-start bg-light')
+                            .html('<i class="fas fa-check me-2"></i><strong>Select this folder</strong>')
+                            .click(function(e) {
+                                e.preventDefault();
+                                selectedBrowserPath = data.current_path;
+                                $('#browser-selected-path').val(data.current_path);
+                                $('#browser-select-btn').prop('disabled', false);
+                            });
+                        foldersList.append(selectCurrentBtn);
+                    }
+                } else {
+                    alert('Error browsing folders: ' + data.error);
+                }
+            },
+            error: function(error) {
+                console.error('Error browsing folders:', error);
+                alert('Failed to browse folders');
             }
         });
     }

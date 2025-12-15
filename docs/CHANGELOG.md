@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.8] - 2025-12-15
 
 ### Added
+- **Folder Picker Implementation**:
+  - Browse buttons added to all folder path input locations across the application
+  - Locations: Setup Wizard, Settings (Root Folders), Collections Manager, Collections Modals, Series Detail, Book Detail
+  - Created shared folder browser JavaScript module (`/frontend/static/js/folder-browser.js`)
+  - Backend API endpoints for folder browsing (`/api/folders/browse`, `/api/folders/validate`)
+  - Supports Windows drive listing and filesystem navigation
+  - Files: `frontend/api_folder_browser.py`, `backend/internals/server.py`, multiple template files
+
 - **User Data Persistence in README Files (#196)** - Task 4.1:
   - Star ratings (0-5) now stored in README files as `StarRating: {value}`
   - Reading progress (0-100%) stored as `ReadingProgress: {value}`
@@ -65,10 +73,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Files: `frontend/templates/manga/series.html`
 
 - **Delete Book Modal Not Closing After Deletion**:
-  - Modal now properly closes before redirect
-  - Uses `bootstrap.Modal.getInstance()` to get and hide modal
-  - Adds 1-second delay before redirect to allow modal animation
+  - Fixed modal not closing and user not being redirected to Books tab
+  - Removed incorrect `response.success` check (API returns `{"message": "..."}`)
+  - Fixed `showToast()` scope issue by defining function at global scope with proper hoisting
+  - Changed from `bootstrap.Modal.getInstance()` to `bootstrap.Modal.getOrCreateInstance()` for reliability
+  - Simplified redirect logic to always go to Books home page
+  - Added inline toast creation in AJAX callbacks to avoid scope issues
+  - Added console logging and timeout to AJAX request for better debugging
   - Files: `frontend/templates/books/book.html`
+
+- **Book Series Import Title Bug**:
+  - Fixed books being imported with folder names instead of README series titles
+  - Example: "Game On" by Navessa Allen was incorrectly imported as "Game On Lincoln Pierce"
+  - Root cause: Import logic used `series_dir_name` (folder name) instead of `readme_metadata.get('title')`
+  - Solution: Updated both series creation locations to use series title from README metadata
+  - Files: `backend/features/ebook_files.py` (lines 631, 797)
+
+- **Book Author Metadata Overwrite Bug**:
+  - Fixed author information from README being overwritten by external provider data
+  - Example: "Game On" by Navessa Allen was being imported as "Game On" by Lincoln Pierce (from OpenLibrary)
+  - Root cause: `enrich_series_metadata()` fetched external provider data without checking if README data already existed
+  - Solution: Modified `enrich_series_metadata()` to preserve README metadata (author, description, cover_url)
+  - Only status is now fetched from external providers if not already set in README
+  - Files: `backend/features/ebook_files.py` (lines 456-464, 494-500, 539-545)
 
 - **Digital Format Column Error on Volume Update**:
   - Added automatic column creation with fallback handling
