@@ -35,7 +35,8 @@ def sync_series_to_readme(series_id: int) -> bool:
         series_data = execute_query(
             """SELECT 
                 id, title, description, author, publisher, cover_url, status, 
-                content_type, metadata_source, metadata_id, isbn, published_date, subjects
+                content_type, metadata_source, metadata_id, isbn, published_date, subjects,
+                star_rating, reading_progress, user_description
             FROM series WHERE id = ?""",
             (series_id,)
         )
@@ -106,7 +107,10 @@ def sync_series_to_readme(series_id: int) -> bool:
             cover_url=series.get('cover_url'),
             published_date=series.get('published_date'),
             subjects=subjects_list,  # Use subjects for both
-            description=series.get('description')
+            description=series.get('description'),
+            star_rating=series.get('star_rating'),
+            reading_progress=series.get('reading_progress'),
+            user_description=series.get('user_description')
         )
         
         LOGGER.info(f"Synced README.txt for series {series_id}: {series['title']}")

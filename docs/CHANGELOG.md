@@ -7,7 +7,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.8] - 2025-12-15
 
+### Added
+- **User Data Persistence in README Files (#196)** - Task 4.1:
+  - Star ratings (0-5) now stored in README files as `StarRating: {value}`
+  - Reading progress (0-100%) stored as `ReadingProgress: {value}`
+  - User notes/comments stored as `UserNotes: {text}`
+  - User data automatically syncs to README files when book status is updated
+  - User data is restored from README files during series import
+  - `read_metadata_from_readme()` parses user data fields with proper type conversion
+  - `sync_series_to_readme()` includes user data in README updates
+  - Book status endpoint triggers automatic README sync after updates
+  - Files: `backend/base/helpers.py`, `backend/features/readme_sync.py`, `frontend/api/series/routes.py`, `backend/features/ebook_files.py`
+
+- **Smart Navigation After Deletion**:
+  - **Books**: Redirects back to referrer page (where user came from)
+    - Stores referrer in sessionStorage on book detail page load
+    - Validates referrer is from same domain for security
+    - Falls back to `/books` if no valid referrer
+    - Files: `frontend/templates/books/book.html`
+  
+  - **Manga Series**: Always redirects to `/manga` library after deletion
+    - Consistent experience for manga collection management
+    - Files: `frontend/templates/manga/series.html`
+  
+  - **Authors**: Always redirects to `/authors` page after deletion
+    - Improved UX with toast notifications instead of browser alerts
+    - Shows loading state on delete button during operation
+    - Files: `frontend/templates/authors/author_detail.html`
+
+- **Auto-Refresh After Data Import**:
+  - Page automatically refreshes 1.5 seconds after successful e-book scan
+  - Allows success toast message to display before refresh
+  - User sees confirmation that import completed before page updates
+  - Applies to both book and manga series detail pages
+  - Files: `frontend/templates/books/book.html`, `frontend/templates/manga/series.html`
+
 ### Fixed
+- **Series Import Status Bug (#197)** - Task 4.2:
+  - Fixed imported series defaulting to "Unknown status" (NULL value)
+  - Status field now included in INSERT statement during series import
+  - Status read from README metadata if available, defaults to 'ONGOING'
+  - All imported series now display proper status values (ONGOING, COMPLETED, HIATUS, CANCELLED)
+  - Files: `backend/features/ebook_files.py`
+
+- **Delete Series Modal Content Not Displaying**:
+  - Modal now shows proper confirmation message with series name
+  - Added checkbox for "Also delete e-book files from disk"
+  - Matches design pattern from book deletion modal
+  - Files: `frontend/templates/manga/series.html`
+
+- **Delete Button Not Connected for Manga Series**:
+  - Added complete delete functionality with event handlers
+  - Delete button now properly triggers modal and deletion flow
+  - Shows loading state and success feedback
+  - Files: `frontend/templates/manga/series.html`
+
+- **Delete Book Modal Not Closing After Deletion**:
+  - Modal now properly closes before redirect
+  - Uses `bootstrap.Modal.getInstance()` to get and hide modal
+  - Adds 1-second delay before redirect to allow modal animation
+  - Files: `frontend/templates/books/book.html`
+
+- **Digital Format Column Error on Volume Update**:
+  - Added automatic column creation with fallback handling
+  - Attempts to update column first, creates if missing
+  - Handles race conditions where another process might add column
+  - Retries update after column creation
+  - Files: `frontend/api/volumes/formats.py`
+
 - **Database Schema Issues**:
   - Added missing columns to series table: `user_description`, `star_rating`, `reading_progress`
   - Added missing tables: `recommendation_cache`, `manga_volume_cache`, `trending_manga`
@@ -20,6 +87,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `setup_db()` now creates all required tables directly
   - `run_migrations()` handles only schema changes not covered in setup_db()
   - More robust error handling for database operations
+
+- **Delete User Experience**:
+  - Replaced browser `alert()` dialogs with professional toast notifications
+  - Added loading spinners to delete buttons during operation
+  - Consistent 1-second delay before redirect across all deletion flows
+  - Better error feedback with toast notifications
 
 ## [0.2.7] - 2025-12-14
 

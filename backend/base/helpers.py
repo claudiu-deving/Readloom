@@ -435,7 +435,8 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
                        metadata_source: str = None, metadata_id: str = None,
                        author: str = None, publisher: str = None, isbn: str = None, 
                        genres: list = None, cover_url: str = None, published_date: str = None,
-                       subjects: list = None, description: str = None) -> bool:
+                       subjects: list = None, description: str = None, star_rating: float = None,
+                       reading_progress: int = None, user_description: str = None) -> bool:
     """Ensure a README file exists in the series directory.
 
     Args:
@@ -453,6 +454,9 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         published_date (str, optional): The publication date. Defaults to None.
         subjects (list, optional): List of subjects/tags. Defaults to None.
         description (str, optional): The series/book description. Defaults to None.
+        star_rating (float, optional): User's star rating (0-5). Defaults to None.
+        reading_progress (int, optional): Reading progress percentage (0-100). Defaults to None.
+        user_description (str, optional): User's personal notes/comments. Defaults to None.
 
     Returns:
         bool: True if the README file exists or was created, False otherwise.
@@ -520,6 +524,14 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
             # Description - always write, even if empty
             f.write(f"Description: {description or ''}\n")
             
+            # User tracking data
+            if star_rating is not None:
+                f.write(f"StarRating: {star_rating}\n")
+            if reading_progress is not None:
+                f.write(f"ReadingProgress: {reading_progress}\n")
+            if user_description:
+                f.write(f"UserNotes: {user_description}\n")
+            
             # Timestamp
             f.write(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
             
@@ -572,7 +584,10 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
         'created': None,
         'updated': None,
         'published_date': None,
-        'subjects': None
+        'subjects': None,
+        'star_rating': None,
+        'reading_progress': None,
+        'user_description': None
     }
     
     readme_path = series_dir / "README.txt"
@@ -642,6 +657,20 @@ def read_metadata_from_readme(series_dir: Path) -> dict:
                     elif key == 'Subjects':
                         # Parse comma-separated subjects into list
                         metadata['subjects'] = [s.strip() for s in value.split(',')] if value else None
+                    
+                    # User tracking data
+                    elif key == 'StarRating':
+                        try:
+                            metadata['star_rating'] = float(value) if value else None
+                        except ValueError:
+                            pass
+                    elif key == 'ReadingProgress':
+                        try:
+                            metadata['reading_progress'] = int(value) if value else None
+                        except ValueError:
+                            pass
+                    elif key == 'UserNotes':
+                        metadata['user_description'] = value if value else None
         
         LOGGER.info(f"Read metadata from README: {metadata}")
         return metadata
