@@ -386,6 +386,61 @@ def fix_file_permissions(file_path: Path) -> bool:
         return False
 
 
+def get_status_from_provider(metadata_source: str, metadata_id: str, content_type: str) -> Optional[str]:
+    """Fetch the actual status from metadata provider using metadata_id.
+    
+    Args:
+        metadata_source (str): The metadata provider (e.g., 'AniList', 'OpenLibrary')
+        metadata_id (str): The ID from the metadata provider
+        content_type (str): The content type (MANGA or BOOK)
+        
+    Returns:
+        Optional[str]: The status from provider, or None if not found
+    """
+    try:
+        if not metadata_source or not metadata_id:
+            LOGGER.warning(f"Missing metadata_source or metadata_id: source={metadata_source}, id={metadata_id}")
+            return None
+        
+        LOGGER.info(f"Fetching status from {metadata_source} for metadata_id {metadata_id}")
+        
+        if metadata_source == 'AniList' and content_type == 'MANGA':
+            from backend.features.metadata_providers.anilist import AniListProvider
+            provider = AniListProvider()
+            
+            # Get manga details by ID
+            manga = provider.get_manga_details(str(metadata_id))
+            if manga:
+                status = manga.get('status')
+                LOGGER.info(f"AniList returned status: {status} for metadata_id {metadata_id}")
+                if status and status != 'Unknown':
+                    LOGGER.info(f"Got status '{status}' from AniList for metadata_id {metadata_id}")
+                    return status
+            else:
+                LOGGER.warning(f"No manga details returned from AniList for metadata_id {metadata_id}")
+        
+        elif metadata_source == 'OpenLibrary' and content_type == 'BOOK':
+            from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
+            provider = OpenLibraryProvider()
+            
+            # Get book details by ID
+            book = provider.get_manga_details(str(metadata_id))
+            if book:
+                status = book.get('status')
+                LOGGER.info(f"OpenLibrary returned status: {status} for metadata_id {metadata_id}")
+                if status and status != 'Unknown':
+                    LOGGER.info(f"Got status '{status}' from OpenLibrary for metadata_id {metadata_id}")
+                    return status
+            else:
+                LOGGER.warning(f"No book details returned from OpenLibrary for metadata_id {metadata_id}")
+        
+        LOGGER.warning(f"Could not fetch status from {metadata_source} (content_type={content_type})")
+        return None
+    except Exception as e:
+        LOGGER.error(f"Error fetching status from {metadata_source} for metadata_id {metadata_id}: {e}", exc_info=True)
+        return None
+
+
 def enrich_series_metadata(series_id: int, series_title: str, content_type: str = 'MANGA') -> bool:
     """Enrich series metadata from appropriate metadata provider based on content type.
     
@@ -398,6 +453,13 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
         bool: True if metadata was found and updated, False otherwise.
     """
     try:
+        # Get current series data to preserve existing status if it's valid
+        current_series = execute_query(
+            "SELECT status FROM series WHERE id = ?",
+            (series_id,)
+        )
+        current_status = current_series[0]['status'] if current_series else None
+        
         if content_type == 'MANGA':
             from backend.features.metadata_providers.anilist import AniListProvider
             
@@ -420,7 +482,9 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             description = manga.get('description', '')
             cover_url = manga.get('cover_url', '')
             author = manga.get('author', 'Unknown')
-            status = manga.get('status', 'Unknown')
+            provider_status = manga.get('status', 'Unknown')
+            # Only use provider status if current status is None or 'Unknown'
+            status = provider_status if (not current_status or current_status == 'Unknown') else current_status
             metadata_id = manga.get('id', '')  # AniList ID
             metadata_source = 'AniList'
             
@@ -455,7 +519,9 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             description = book.get('description', '')
             cover_url = book.get('cover_url', '')
             author = book.get('author', 'Unknown')
-            status = book.get('status', 'Unknown')
+            provider_status = book.get('status', 'Unknown')
+            # Only use provider status if current status is None or 'Unknown'
+            status = provider_status if (not current_status or current_status == 'Unknown') else current_status
             metadata_id = book.get('id', '')  # OpenLibrary ID
             metadata_source = 'OpenLibrary'
         else:
@@ -558,8 +624,8 @@ def _process_series_directory(series_dir: Path) -> int:
         
         # Create new series with all metadata from README
         try:
-            # Get status from README metadata if available, default to 'ONGOING'
-            status = readme_metadata.get('status', 'ONGOING')
+            # Always start with 'ONGOING' - will be updated by enrich_series_metadata if needed
+            status = 'ONGOING'
             
             # Get user data from README if available
             star_rating = readme_metadata.get('star_rating')
@@ -607,13 +673,10 @@ def _process_series_directory(series_dir: Path) -> int:
                 except Exception as e:
                     LOGGER.warning(f"Failed to add series to collection: {e}")
                 
-                # Only enrich metadata if we don't have good data from README
-                # Skip enrichment if we have description, author, and cover from README
-                if not (description and author and cover_url):
-                    LOGGER.info(f"Enriching metadata for series {series_id} (missing description, author, or cover)")
-                    enrich_series_metadata(series_id, series_dir_name, content_type)
-                else:
-                    LOGGER.info(f"Series {series_id} has complete metadata from README, skipping provider enrichment")
+                # Always enrich metadata to get the correct status from provider
+                # Even if we have complete metadata from README, we still need the real status
+                LOGGER.info(f"Enriching metadata for series {series_id} to fetch status from provider")
+                enrich_series_metadata(series_id, series_dir_name, content_type)
         except Exception as e:
             LOGGER.error(f"Error creating new series for {series_dir_name}: {e}")
     
@@ -755,13 +818,10 @@ def discover_and_create_series(root_path: Path) -> int:
                         except Exception as e:
                             LOGGER.warning(f"Failed to sync author for series {series_id}: {e}")
                     
-                    # Only enrich metadata if we don't have good data from README
-                    # Skip enrichment if we have description, author, and cover from README
-                    if not (description and author and cover_url):
-                        LOGGER.info(f"Enriching metadata for series {series_id} (missing description, author, or cover)")
-                        enrich_series_metadata(series_id, series_dir_name, content_type)
-                    else:
-                        LOGGER.info(f"Series {series_id} has complete metadata from README, skipping provider enrichment")
+                    # Always enrich metadata to get the correct status from provider
+                    # Even if we have complete metadata from README, we still need the real status
+                    LOGGER.info(f"Enriching metadata for series {series_id} to fetch status from provider")
+                    enrich_series_metadata(series_id, series_dir_name, content_type)
                 
                 created_count += 1
             except Exception as e:
@@ -1092,12 +1152,10 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
                 description = series_title_info[0].get('description')
                 
                 # Only enrich if we're missing important display fields (description, author, cover)
-                # If we have these from README, no need to call external providers
-                if not (description and author and cover_url):
-                    LOGGER.info(f"Enriching metadata for series {series_id}: {series_title} (missing description, author, or cover)")
-                    enrich_series_metadata(series_id, series_title, content_type)
-                else:
-                    LOGGER.info(f"Series {series_id} has complete metadata from README, skipping provider enrichment")
+                # Always enrich metadata to get the correct status from provider
+                # Even if we have complete metadata from README, we still need the real status
+                LOGGER.info(f"Enriching metadata for series {series_id}: {series_title} to fetch status from provider")
+                enrich_series_metadata(series_id, series_title, content_type)
             
             stats['series_processed'] += 1
             LOGGER.info(f"Processing series: {series_title} (ID: {series_id})")

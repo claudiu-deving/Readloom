@@ -45,9 +45,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Series Import Status Bug (#197)** - Task 4.2:
   - Fixed imported series defaulting to "Unknown status" (NULL value)
-  - Status field now included in INSERT statement during series import
-  - Status read from README metadata if available, defaults to 'ONGOING'
-  - All imported series now display proper status values (ONGOING, COMPLETED, HIATUS, CANCELLED)
+  - Series now created with `status = 'ONGOING'` as default
+  - `enrich_series_metadata()` always called during import to fetch real status from provider (AniList for manga, OpenLibrary for books)
+  - Status fetched using metadata_id from README metadata
+  - `enrich_series_metadata()` preserves existing status unless it's None or 'Unknown', allowing provider status to override defaults
+  - All imported series now display proper status values (ONGOING, COMPLETED, ANNOUNCED, CANCELLED) from their respective providers
   - Files: `backend/features/ebook_files.py`
 
 - **Delete Series Modal Content Not Displaying**:
