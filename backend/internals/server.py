@@ -87,7 +87,12 @@ class Server:
         from frontend.api_collections import collections_api
         from frontend.api_folders import folders_api
         from frontend.api_rootfolders import rootfolders_api_bp
-        from frontend.api_folder_browser import folder_browser_api_bp
+        try:
+            from frontend.api_folder_browser import folder_browser_api_bp
+            LOGGER.info("Successfully imported folder_browser_api_bp")
+        except ImportError as e:
+            LOGGER.error(f"Failed to import folder_browser_api_bp: {e}")
+            raise
         from frontend.api_ai_providers import ai_providers_api_bp
         from frontend.api_author_enrichment import author_enrichment_api_bp
         from frontend.api_series import api_series_bp
@@ -112,6 +117,7 @@ class Server:
         self.app.register_blueprint(folders_api)
         self.app.register_blueprint(rootfolders_api_bp)
         self.app.register_blueprint(folder_browser_api_bp)
+        LOGGER.info("Registered folder browser API blueprint")
         self.app.register_blueprint(ai_providers_api_bp, url_prefix='/api')
         self.app.register_blueprint(author_enrichment_api_bp)
         self.app.register_blueprint(api_series_bp)

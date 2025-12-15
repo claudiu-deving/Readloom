@@ -8,13 +8,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.8] - 2025-12-15
 
 ### Added
-- **Folder Picker Implementation**:
-  - Browse buttons added to all folder path input locations across the application
+- **Folder Browser Modal Implementation**:
+  - Interactive folder browser modal for selecting folders across the application
   - Locations: Setup Wizard, Settings (Root Folders), Collections Manager, Collections Modals, Series Detail, Book Detail
-  - Created shared folder browser JavaScript module (`/frontend/static/js/folder-browser.js`)
-  - Backend API endpoints for folder browsing (`/api/folders/browse`, `/api/folders/validate`)
-  - Supports Windows drive listing and filesystem navigation
-  - Files: `frontend/api_folder_browser.py`, `backend/internals/server.py`, multiple template files
+  - Backend API endpoints for folder browsing:
+    - `POST /api/folders/browse` - Lists folders in a directory with support for Windows drives
+    - `POST /api/folders/validate` - Validates folder paths for existence and accessibility
+  - Frontend folder browser modal with:
+    - Current path display and navigation
+    - Up button to navigate to parent directories (fixed path parsing for cross-platform compatibility)
+    - Home button to return to home directory
+    - Windows drive buttons (on Windows systems)
+    - Folder list with clickable items for navigation
+    - Select button to confirm folder choice
+  - Supports both Windows (`\`) and Unix/Mac (`/`) path separators
+  - Event delegation for button handlers ensures proper functionality
+  - Validate buttons hidden in favor of folder browser navigation
+  - Files: `frontend/api_folder_browser.py`, `run_dev.py`, multiple template files
+
+### Fixed
+- **Folder Browser Button Event Handlers**:
+  - Changed from direct jQuery selectors to event delegation (`$(document).on()`)
+  - Ensures buttons work even when modal is added after script execution
+  - Applied to: Up, Home, and Select buttons across all templates
+
+- **Folder Browser Up Button Path Navigation**:
+  - Fixed path parsing logic to use `Math.max()` for finding last separator
+  - Previous logic failed on Unix/Mac systems due to incorrect handling of `-1` return value
+  - Now correctly handles both Windows (`\`) and Unix/Mac (`/`) path separators
+
+- **Root Folder Creation Error Messages**:
+  - Updated duplicate path error message to be user-friendly
+  - Changed from generic "BAD REQUEST" to: "A root folder with this path already exists. Two root folders cannot have the same path."
+  - Fixed error message display in UI by extracting error from API response
+  - Applied to: `frontend/api_rootfolders.py`, `backend/features/collection/collections.py`, `frontend/static/js/collections_manager.js`
+
+- **Folder Browser API Blueprint Registration**:
+  - Added missing import and registration of `folder_browser_api_bp` in `run_dev.py`
+  - Fixed API endpoint returning 400 when path parameter is null by defaulting to home directory
+  - Files: `run_dev.py`, `frontend/api_folder_browser.py`
 
 - **User Data Persistence in README Files (#196)** - Task 4.1:
   - Star ratings (0-5) now stored in README files as `StarRating: {value}`

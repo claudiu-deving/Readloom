@@ -34,7 +34,7 @@ def browse_folders():
     """
     try:
         data = request.json or {}
-        current_path = data.get('path', str(Path.home()))
+        current_path = data.get('path') or str(Path.home())
         
         # Normalize the path
         try:

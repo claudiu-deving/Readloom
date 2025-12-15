@@ -69,9 +69,9 @@ def add_root_folder():
         # Check if path already exists
         for folder in root_folders:
             if folder["path"] == path:
-                return jsonify({"error": "Path already exists"}), 400
+                return jsonify({"error": "A root folder with this path already exists. Two root folders cannot have the same path."}), 400
             if folder["name"] == name:
-                return jsonify({"error": "Name already exists"}), 400
+                return jsonify({"error": "A root folder with this name already exists"}), 400
         
         # Add new root folder
         root_folders.append({"path": path, "name": name})

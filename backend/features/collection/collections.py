@@ -306,7 +306,7 @@ def create_root_folder(path: str, name: str, content_type: str = "MANGA") -> int
     # Check if root folder with this path already exists
     existing = execute_query("SELECT id FROM root_folders WHERE path = ?", (path,))
     if existing:
-        raise InvalidCollectionError(f"Root folder with path '{path}' already exists")
+        raise InvalidCollectionError(f"A root folder with this path already exists. Two root folders cannot have the same path.")
     
     # Check if the directory exists
     if not os.path.exists(path):

@@ -767,7 +767,11 @@ function saveRootFolder() {
         },
         error: function(xhr, status, error) {
             console.error('Error creating root folder:', error);
-            showError('Failed to create root folder: ' + error);
+            let errorMsg = 'Failed to create root folder';
+            if (xhr.responseJSON && xhr.responseJSON.error) {
+                errorMsg = xhr.responseJSON.error;
+            }
+            showError(errorMsg);
         },
         complete: function() {
             // Reset button

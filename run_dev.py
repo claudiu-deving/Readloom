@@ -137,6 +137,7 @@ def run_app():
         from frontend.api_collections import collections_api
         from frontend.api_collection import collection_api
         from frontend.api_folders import folders_api
+        from frontend.api_folder_browser import folder_browser_api_bp
         from frontend.api_authors import authors_api_bp
         from frontend.api_notifications import notifications_api_bp
         from frontend.api_series import api_series_bp
@@ -164,6 +165,7 @@ def run_app():
         app.register_blueprint(collections_api)
         app.register_blueprint(collection_api)
         app.register_blueprint(folders_api)
+        app.register_blueprint(folder_browser_api_bp)
         app.register_blueprint(authors_api_bp)
         app.register_blueprint(notifications_api_bp)
         app.register_blueprint(api_series_bp)

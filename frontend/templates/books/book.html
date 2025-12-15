@@ -1006,8 +1006,162 @@
         
         // Fetch folder path on page load
         fetchBookFolderPath({{ book.id }}, '{{ book.title }}', '{{ book.content_type or "BOOK" }}');
+        
+        // Folder browser functionality
+        let currentBrowsePath = null;
+        let targetInputId = null;
+        
+        function openFolderBrowser(inputId) {
+            targetInputId = inputId;
+            currentBrowsePath = null;
+            const currentValue = $(`#${inputId}`).val();
+            
+            // Start from home directory or current value
+            if (currentValue) {
+                currentBrowsePath = currentValue;
+            }
+            
+            loadFolderBrowserPath(currentBrowsePath);
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('folderBrowserModal')).show();
+        }
+        
+        function loadFolderBrowserPath(path) {
+            $.ajax({
+                url: '/api/folders/browse',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ path: path }),
+                success: function(response) {
+                    if (response.success) {
+                        currentBrowsePath = response.current_path;
+                        $('#folderBrowserCurrentPath').val(currentBrowsePath);
+                        $('#folderBrowserSelectedPath').val(currentBrowsePath);
+                        
+                        // Display drives if available
+                        if (response.drives && response.drives.length > 0) {
+                            $('#folderBrowserDrivesContainer').show();
+                            const drivesHtml = response.drives.map(drive => 
+                                `<button type="button" class="btn btn-outline-secondary folder-drive-btn" data-path="${drive}">${drive}</button>`
+                            ).join('');
+                            $('#folderBrowserDrives').html(drivesHtml);
+                        } else {
+                            $('#folderBrowserDrivesContainer').hide();
+                        }
+                        
+                        // Display folders
+                        if (response.folders && response.folders.length > 0) {
+                            const foldersHtml = response.folders.map(folder => 
+                                `<div class="list-group-item list-group-item-action cursor-pointer folder-item" data-path="${folder.path}">
+                                    <i class="fas fa-folder me-2"></i>${folder.name}
+                                </div>`
+                            ).join('');
+                            $('#folderBrowserList').html(foldersHtml);
+                        } else {
+                            $('#folderBrowserList').html('<div class="text-center text-muted">No folders found</div>');
+                        }
+                    } else {
+                        showToast('error', 'Error', response.error || 'Failed to load folders');
+                    }
+                },
+                error: function(xhr) {
+                    showToast('error', 'Error', 'Failed to browse folders');
+                }
+            });
+        }
+        
+        // Browse button click handler
+        $('#browse-book-custom-path-btn').on('click', function() {
+            openFolderBrowser('seriesCustomPath');
+        });
+        
+        // Folder item click
+        $(document).on('click', '.folder-item', function() {
+            const path = $(this).data('path');
+            loadFolderBrowserPath(path);
+        });
+        
+        // Drive button click
+        $(document).on('click', '.folder-drive-btn', function() {
+            const path = $(this).data('path');
+            loadFolderBrowserPath(path);
+        });
+        
+        // Up button
+        $(document).on('click', '#folderBrowserUpBtn', function() {
+            if (currentBrowsePath) {
+                const lastBackslash = currentBrowsePath.lastIndexOf('\\');
+                const lastForwardSlash = currentBrowsePath.lastIndexOf('/');
+                const lastSeparator = Math.max(lastBackslash, lastForwardSlash);
+                if (lastSeparator > 0) {
+                    const parentPath = currentBrowsePath.substring(0, lastSeparator);
+                    if (parentPath !== currentBrowsePath) {
+                        loadFolderBrowserPath(parentPath);
+                    }
+                }
+            }
+        });
+        
+        $(document).on('click', '#folderBrowserHomeBtn', function() {
+            loadFolderBrowserPath(null);
+        });
+        
+        $(document).on('click', '#folderBrowserSelectBtn', function() {
+            if (targetInputId && currentBrowsePath) {
+                $(`#${targetInputId}`).val(currentBrowsePath);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('folderBrowserModal')).hide();
+            }
+        });
     });
 </script>
+
+<!-- Folder Browser Modal -->
+<div class="modal fade" id="folderBrowserModal" tabindex="-1" aria-labelledby="folderBrowserModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="folderBrowserModalLabel">Select Folder</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Current Path:</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="folderBrowserCurrentPath" readonly>
+                        <button class="btn btn-outline-secondary" type="button" id="folderBrowserUpBtn">
+                            <i class="fas fa-arrow-up"></i> Up
+                        </button>
+                        <button class="btn btn-outline-secondary" type="button" id="folderBrowserHomeBtn">
+                            <i class="fas fa-home"></i> Home
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Windows Drives -->
+                <div id="folderBrowserDrivesContainer" class="mb-3" style="display: none;">
+                    <label class="form-label">Drives:</label>
+                    <div id="folderBrowserDrives" class="btn-group w-100 flex-wrap" role="group"></div>
+                </div>
+                
+                <!-- Folders List -->
+                <div class="mb-3">
+                    <label class="form-label">Folders:</label>
+                    <div id="folderBrowserList" class="list-group" style="height: 300px; overflow-y: auto;">
+                        <div class="text-center text-muted">Loading...</div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Selected Path:</label>
+                    <input type="text" class="form-control" id="folderBrowserSelectedPath" readonly>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="folderBrowserSelectBtn">Select</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Book Status Management -->
 <script src="{{ url_for('static', filename='js/book-status.js') }}"></script>
