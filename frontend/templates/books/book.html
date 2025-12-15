@@ -6,6 +6,14 @@
 <!-- Toast container -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11" id="toast-container"></div>
 
+<!-- Store referrer for smart redirect -->
+<script>
+    // Store the referrer page for smart redirect after deletion
+    if (document.referrer) {
+        sessionStorage.setItem('bookPageReferrer', document.referrer);
+    }
+</script>
+
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
@@ -829,8 +837,10 @@
                     
                     if (response.success) {
                         showToast('success', 'Success', `Scan completed. Found ${response.stats.added} new files.`);
-                        // Reload the page to show the new files
-                        location.reload();
+                        // Reload the page after a short delay to show the new files
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1500);
                     } else {
                         showToast('error', 'Error', response.error || 'Scan failed');
                     }
@@ -866,16 +876,30 @@
                     delete_files: deleteFiles
                 }),
                 success: function(response) {
-                    // Reset button
-                    $btn.prop('disabled', false).html(originalText);
-                    
                     if (response.success) {
+                        // Close the modal
+                        const deleteModal = bootstrap.Modal.getInstance(document.getElementById('deleteBookModal'));
+                        if (deleteModal) {
+                            deleteModal.hide();
+                        }
+                        
                         // Show success message
                         showToast('success', 'Success', 'Book deleted successfully');
                         
-                        // Redirect to books home
-                        window.location.href = "{{ url_for('ui.books_home') if 'books_home' in url_for_map else '#' }}";
+                        // Smart redirect: go back to referrer or books home
+                        setTimeout(() => {
+                            const referrer = sessionStorage.getItem('bookPageReferrer');
+                            if (referrer && referrer.includes(window.location.hostname)) {
+                                // Redirect to the referrer page (where user came from)
+                                window.location.href = referrer;
+                            } else {
+                                // Fallback to books home
+                                window.location.href = "{{ url_for('ui.books_home') if 'books_home' in url_for_map else '/books' }}";
+                            }
+                        }, 1000);
                     } else {
+                        // Reset button
+                        $btn.prop('disabled', false).html(originalText);
                         showToast('error', 'Error', response.message || 'Failed to delete book');
                     }
                 },

@@ -558,12 +558,22 @@ def _process_series_directory(series_dir: Path) -> int:
         
         # Create new series with all metadata from README
         try:
+            # Get status from README metadata if available, default to 'ONGOING'
+            status = readme_metadata.get('status', 'ONGOING')
+            
+            # Get user data from README if available
+            star_rating = readme_metadata.get('star_rating')
+            reading_progress = readme_metadata.get('reading_progress')
+            user_description = readme_metadata.get('user_description')
+            
             execute_query(
-                """INSERT INTO series (title, description, author, publisher, cover_url, content_type, 
-                   metadata_source, metadata_id, isbn, published_date, subjects, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
-                (series_dir_name, description, author, publisher, cover_url, content_type, 
-                 metadata_source, metadata_id, isbn, published_date, subjects),
+                """INSERT INTO series (title, description, author, publisher, cover_url, status, content_type, 
+                   metadata_source, metadata_id, isbn, published_date, subjects, star_rating, reading_progress, 
+                   user_description, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)""",
+                (series_dir_name, description, author, publisher, cover_url, status, content_type, 
+                 metadata_source, metadata_id, isbn, published_date, subjects, star_rating, reading_progress, 
+                 user_description),
                 commit=True
             )
             LOGGER.info(f"Created new series: {series_dir_name} ({content_type}) with metadata_id={metadata_id} and README metadata")

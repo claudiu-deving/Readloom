@@ -6,6 +6,12 @@
 <!-- Toast container -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11" id="toast-container"></div>
 
+<!-- Store manga library URL for smart redirect -->
+<script>
+    // Always redirect to manga library after deletion
+    sessionStorage.setItem('mangaRedirectUrl', '/manga');
+</script>
+
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
@@ -393,11 +399,18 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="deleteModalLabel">Delete Confirmation</h5>
+                <h5 class="modal-title" id="deleteModalLabel">Delete Series</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p id="delete-message"></p>
+                <p>Are you sure you want to delete <strong id="delete-series-name"></strong>?</p>
+                <p class="text-danger"><strong>This action cannot be undone.</strong></p>
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" id="delete-files-switch">
+                    <label class="form-check-label" for="delete-files-switch">
+                        Also delete e-book files from disk
+                    </label>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -604,6 +617,45 @@
                     // Show the modal
                     const seriesModal = new bootstrap.Modal(document.getElementById('seriesModal'));
                     seriesModal.show();
+                });
+            });
+            
+            // Set up delete button
+            $('#delete-series-btn-header').click(function() {
+                // Populate delete modal with series name
+                $('#delete-series-name').text(series.title);
+                // Reset checkbox
+                $('#delete-files-switch').prop('checked', false);
+            });
+            
+            // Handle delete confirmation
+            $('#confirm-delete-btn').click(function() {
+                const deleteFiles = $('#delete-files-switch').is(':checked');
+                const $btn = $(this);
+                const originalText = $btn.text();
+                
+                // Disable button and show loading
+                $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...');
+                
+                $.ajax({
+                    url: `/api/series/${seriesId}?delete_files=${deleteFiles}`,
+                    method: 'DELETE',
+                    success: function(response) {
+                        if (response.success) {
+                            showToast('Success', 'Series deleted successfully', 'success');
+                            // Redirect to manga library
+                            setTimeout(() => {
+                                window.location.href = '/manga';
+                            }, 1000);
+                        } else {
+                            showToast('Error', response.error || 'Failed to delete series', 'danger');
+                            $btn.prop('disabled', false).text(originalText);
+                        }
+                    },
+                    error: function(xhr) {
+                        showToast('Error', xhr.responseJSON?.error || 'Failed to delete series', 'danger');
+                        $btn.prop('disabled', false).text(originalText);
+                    }
                 });
             });
         }
@@ -1259,8 +1311,10 @@
                     console.log('Scan response:', data);
                     if (data.success) {
                         showToast('Success', `Scan completed successfully. ${data.added || 0} files added, ${data.skipped || 0} skipped.`, 'success');
-                        // Reload page to reflect changes
-                        window.location.reload();
+                        // Reload page after a short delay to reflect changes
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1500);
                     } else {
                         showToast('Error', data.error || 'Failed to scan for e-books', 'danger');
                         $btn.html(originalText);

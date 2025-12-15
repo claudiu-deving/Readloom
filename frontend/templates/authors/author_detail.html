@@ -6,6 +6,12 @@
 <!-- Toast container -->
 <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11" id="toast-container"></div>
 
+<!-- Store authors page URL for smart redirect -->
+<script>
+    // Always redirect to authors page after deletion
+    sessionStorage.setItem('authorsRedirectUrl', '/authors');
+</script>
+
 <div class="row mb-4">
     <div class="col-md-12">
         <div class="card">
@@ -138,23 +144,69 @@
         });
         
         document.getElementById('confirm-delete-btn').addEventListener('click', function() {
-            if (confirm('Are you sure you want to delete this author?')) {
-                fetch(`/api/authors/${authorId}`, { method: 'DELETE' })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data.success) {
-                            alert('Author deleted successfully');
+            const $btn = document.getElementById('confirm-delete-btn');
+            const originalText = $btn.textContent;
+            
+            // Disable button and show loading
+            $btn.disabled = true;
+            $btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Deleting...';
+            
+            fetch(`/api/authors/${authorId}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Show success toast
+                        showToast('Success', 'Author deleted successfully', 'success');
+                        // Redirect to authors page after a short delay
+                        setTimeout(() => {
                             window.location.href = '/authors';
-                        } else {
-                            alert('Error: ' + (data.error || 'Failed to delete author'));
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error deleting author:', error);
-                        alert('Failed to delete author');
-                    });
-            }
+                        }, 1000);
+                    } else {
+                        // Reset button
+                        $btn.disabled = false;
+                        $btn.textContent = originalText;
+                        showToast('Error', data.error || 'Failed to delete author', 'danger');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error deleting author:', error);
+                    // Reset button
+                    $btn.disabled = false;
+                    $btn.textContent = originalText;
+                    showToast('Error', 'Failed to delete author', 'danger');
+                });
         });
+        
+        // Helper function to show toast notifications
+        function showToast(title, message, type = 'info') {
+            const toastHtml = `
+                <div class="toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="5000">
+                    <div class="toast-header bg-${type} text-white">
+                        <strong class="me-auto">${title}</strong>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="toast-body">${message}</div>
+                </div>
+            `;
+            
+            // Create toast container if it doesn't exist
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'position-fixed bottom-0 end-0 p-3';
+                container.style.zIndex = '11';
+                document.body.appendChild(container);
+            }
+            
+            // Add toast to container and show it
+            const toastElement = document.createElement('div');
+            toastElement.innerHTML = toastHtml;
+            container.appendChild(toastElement.firstElementChild);
+            
+            const toast = new bootstrap.Toast(container.lastElementChild);
+            toast.show();
+        }
     });
 </script>
 {% endblock %}

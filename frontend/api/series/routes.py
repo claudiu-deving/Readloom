@@ -370,6 +370,14 @@ def update_book_status(book_id):
         
         LOGGER.info(f"Updated book status for book {book_id}: rating={star_rating}, progress={reading_progress}%")
         
+        # Sync updated data to README file
+        try:
+            from backend.features.readme_sync import sync_series_to_readme
+            sync_series_to_readme(book_id)
+            LOGGER.info(f"Synced book status to README for book {book_id}")
+        except Exception as e:
+            LOGGER.warning(f"Failed to sync book status to README: {e}")
+        
         return jsonify({
             "success": True,
             "message": "Book status updated successfully",
