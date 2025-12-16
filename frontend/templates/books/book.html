@@ -75,12 +75,13 @@
                             </div>
                         {% endif %}
                         
-                        {% if book.genres and book.genres|length > 0 %}
+                        {% if book.subjects %}
                             <div class="mb-3">
                                 <strong>Genres:</strong>
                                 <div class="mt-1">
-                                    {% for genre in book.genres %}
-                                        <span class="badge bg-secondary me-1 mb-1">{{ genre }}</span>
+                                    {% set genre_list = book.subjects.split(',') if book.subjects is string else book.subjects %}
+                                    {% for genre in genre_list %}
+                                        <span class="badge bg-secondary me-1 mb-1">{{ genre.strip() }}</span>
                                     {% endfor %}
                                 </div>
                             </div>
@@ -352,7 +353,7 @@
                             </div>
                             <div class="mb-3">
                                 <label for="seriesGenres" class="form-label">Genres (comma-separated)</label>
-                                <input type="text" class="form-control" id="seriesGenres" value="{{ book.genres|join(', ') if book.genres else '' }}">
+                                <input type="text" class="form-control" id="seriesGenres" value="{{ book.subjects or '' }}">
                             </div>
                             <div class="mb-3">
                                 <label for="seriesCollection" class="form-label">Collection</label>
@@ -680,7 +681,7 @@
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    if (response.success) {
+                    if (response.success || response.series) {
                         // Update collection if changed
                         if (collectionId) {
                             $.ajax({
@@ -694,11 +695,13 @@
                                     // Close modal
                                     bootstrap.Modal.getInstance(document.getElementById('editBookModal')).hide();
                                     
-                                    // Show success message
-                                    showToast('success', 'Success', 'Book updated successfully');
+                                    // Show success notification using NotificationManager
+                                    notificationManager.success('Book updated successfully');
                                     
                                     // Reload the page to show the changes
-                                    location.reload();
+                                    setTimeout(() => {
+                                        location.reload();
+                                    }, 1500);
                                 },
                                 error: function() {
                                     // Close modal anyway
@@ -777,47 +780,17 @@
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    if (response.success) {
-                        // Update collection if changed
-                        if (collectionId) {
-                            $.ajax({
-                                url: `/api/collections/${collectionId}/series`,
-                                method: 'POST',
-                                contentType: 'application/json',
-                                data: JSON.stringify({
-                                    series_id: {{ book.id }}
-                                }),
-                                success: function() {
-                                    // Close modal
-                                    bootstrap.Modal.getInstance(document.getElementById('editSeriesModal')).hide();
-                                    
-                                    // Show success message
-                                    showToast('success', 'Success', 'Series updated successfully');
-                                    
-                                    // Reload the page to show the changes
-                                    location.reload();
-                                },
-                                error: function() {
-                                    // Close modal anyway
-                                    bootstrap.Modal.getInstance(document.getElementById('editSeriesModal')).hide();
-                                    
-                                    // Show partial success message
-                                    showToast('warning', 'Warning', 'Series updated but collection assignment failed');
-                                    
-                                    // Reload the page to show the changes
-                                    location.reload();
-                                }
-                            });
-                        } else {
-                            // Close modal
-                            bootstrap.Modal.getInstance(document.getElementById('editSeriesModal')).hide();
-                            
-                            // Show success message
-                            showToast('success', 'Success', 'Series updated successfully');
-                            
-                            // Reload the page to show the changes
+                    if (response.success || response.series) {
+                        // Close modal
+                        bootstrap.Modal.getInstance(document.getElementById('editSeriesModal')).hide();
+                        
+                        // Show success notification using NotificationManager
+                        notificationManager.success('Series updated successfully');
+                        
+                        // Reload the page to show the changes
+                        setTimeout(() => {
                             location.reload();
-                        }
+                        }, 1500);
                     } else {
                         showToast('error', 'Error', response.message || 'Failed to update series');
                     }

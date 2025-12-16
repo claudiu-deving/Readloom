@@ -48,6 +48,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed API endpoint returning 400 when path parameter is null by defaulting to home directory
   - Files: `run_dev.py`, `frontend/api_folder_browser.py`
 
+- **Book Genres Display and Edit Modal Population**:
+  - Fixed genres not displaying in book detail page by using `book.subjects` field directly
+  - Updated edit modal to populate genres field with `book.subjects` instead of empty `book.genres`
+  - Genres now display as badges in book detail page, matching Publisher and Description layout
+  - Genres field in edit modal now pre-populates with existing genre data
+  - Files: `frontend/templates/books/book.html`, `frontend/ui/books.py`
+
+- **Series Update Success Notification**:
+  - Simplified series update flow to remove failing collection assignment call
+  - Series updates now complete successfully without collection assignment errors
+  - Added NotificationManager success notification for better user feedback
+  - Removed confusing "Series updated but collection assignment failed" warning message
+  - Files: `frontend/templates/books/book.html`
+
+- **README Sync for Book Edits**:
+  - Fixed README.txt files not updating when book information is edited
+  - Added custom_path support in sync_series_to_readme() function
+  - Improved error handling for folder lookup during README sync
+  - README files now properly sync when genres, title, author, and other metadata are updated
+  - Files: `backend/features/readme_sync.py`
+
 - **User Data Persistence in README Files (#196)** - Task 4.1:
   - Star ratings (0-5) now stored in README files as `StarRating: {value}`
   - Reading progress (0-100%) stored as `ReadingProgress: {value}`

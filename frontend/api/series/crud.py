@@ -166,7 +166,9 @@ def read_series(series_id):
         series = execute_query("""
             SELECT 
                 id, title, description, author, publisher, cover_url, status, 
-                content_type, metadata_source, metadata_id, created_at, updated_at
+                content_type, metadata_source, metadata_id, isbn, published_date, subjects,
+                star_rating, reading_progress, user_description, custom_path,
+                created_at, updated_at
             FROM series
             WHERE id = ?
         """, (series_id,))
@@ -175,6 +177,13 @@ def read_series(series_id):
             return {"error": "Series not found"}, 404
         
         series_data = series[0]
+        
+        # Convert subjects to genres for frontend compatibility
+        if series_data.get('subjects'):
+            subjects_list = [s.strip() for s in series_data['subjects'].split(',')] if isinstance(series_data['subjects'], str) else series_data['subjects']
+            series_data['genres'] = subjects_list
+        else:
+            series_data['genres'] = []
         
         # Get volumes for this series
         volumes = execute_query("""
@@ -238,7 +247,14 @@ def update_series(series_id, data):
         update_fields = []
         params = []
         
-        for field in ["title", "description", "author", "publisher", "cover_url", "status", "content_type", "metadata_source", "metadata_id", "custom_path"]:
+        # Handle genres -> subjects conversion
+        if "genres" in data:
+            genres = data["genres"]
+            subjects_str = ",".join(genres) if isinstance(genres, list) else genres
+            update_fields.append("subjects = ?")
+            params.append(subjects_str)
+        
+        for field in ["title", "description", "author", "publisher", "cover_url", "status", "content_type", "metadata_source", "metadata_id", "custom_path", "isbn", "published_date"]:
             if field in data:
                 update_fields.append(f"{field} = ?")
                 params.append(data[field])
@@ -261,10 +277,19 @@ def update_series(series_id, data):
         updated_series = execute_query("""
             SELECT 
                 id, title, description, author, publisher, cover_url, status, 
-                content_type, metadata_source, metadata_id, created_at, updated_at
+                content_type, metadata_source, metadata_id, isbn, published_date, subjects,
+                star_rating, reading_progress, user_description, custom_path,
+                created_at, updated_at
             FROM series
             WHERE id = ?
         """, (series_id,))
+        
+        # Convert subjects to genres for frontend compatibility
+        if updated_series and updated_series[0].get('subjects'):
+            subjects_list = [s.strip() for s in updated_series[0]['subjects'].split(',')] if isinstance(updated_series[0]['subjects'], str) else updated_series[0]['subjects']
+            updated_series[0]['genres'] = subjects_list
+        elif updated_series:
+            updated_series[0]['genres'] = []
         
         # If title was changed, rename the folder
         if "title" in data and data["title"] != old_title:
@@ -281,7 +306,10 @@ def update_series(series_id, data):
         except Exception as e:
             LOGGER.warning(f"Failed to sync README for series {series_id}: {e}")
         
-        return updated_series[0] if updated_series else {"error": "Failed to retrieve updated series"}, 200
+        if updated_series:
+            return {"success": True, "series": updated_series[0]}, 200
+        else:
+            return {"error": "Failed to retrieve updated series"}, 500
     except Exception as e:
         LOGGER.error(f"Error updating series: {e}")
         return {"error": str(e)}, 500

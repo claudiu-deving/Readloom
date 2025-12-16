@@ -140,6 +140,17 @@ def book_view(book_id):
     
     book = book[0]
     
+    # Convert subjects to genres for frontend compatibility
+    from backend.base.logging import LOGGER
+    LOGGER.debug(f"Book {book_id} subjects field: {book.get('subjects')}")
+    if book.get('subjects'):
+        subjects_list = [s.strip() for s in book['subjects'].split(',')] if isinstance(book['subjects'], str) else book['subjects']
+        book['genres'] = subjects_list
+        LOGGER.debug(f"Converted subjects to genres: {book['genres']}")
+    else:
+        book['genres'] = []
+        LOGGER.debug(f"No subjects found for book {book_id}")
+    
     # Get author
     author = execute_query("""
         SELECT a.* FROM authors a

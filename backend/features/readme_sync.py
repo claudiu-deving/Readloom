@@ -21,7 +21,7 @@ def sync_series_to_readme(series_id: int) -> bool:
     
     This function:
     1. Fetches series metadata from database
-    2. Finds the series folder in root folders
+    2. Finds the series folder in root folders or uses custom_path
     3. Updates the README.txt file with current metadata
     
     Args:
@@ -36,7 +36,7 @@ def sync_series_to_readme(series_id: int) -> bool:
             """SELECT 
                 id, title, description, author, publisher, cover_url, status, 
                 content_type, metadata_source, metadata_id, isbn, published_date, subjects,
-                star_rating, reading_progress, user_description
+                star_rating, reading_progress, user_description, custom_path
             FROM series WHERE id = ?""",
             (series_id,)
         )
@@ -46,45 +46,58 @@ def sync_series_to_readme(series_id: int) -> bool:
             return False
         
         series = series_data[0]
-        
-        # Get settings to access root folders
-        settings = Settings().get_settings()
-        if not settings.root_folders:
-            LOGGER.warning(f"No root folders configured, cannot sync README for series {series_id}")
-            return False
-        
-        # Find the series folder
-        safe_title = get_safe_folder_name(series['title'])
         series_dir = None
         
-        LOGGER.debug(f"Looking for series folder: {safe_title}")
+        # Check if series has a custom path
+        if series.get('custom_path'):
+            custom_path = Path(series['custom_path'])
+            if custom_path.exists() and custom_path.is_dir():
+                series_dir = custom_path
+                LOGGER.debug(f"Using custom path for series {series_id}: {series_dir}")
         
-        for root_folder in settings.root_folders:
-            root_path = Path(root_folder['path'])
-            LOGGER.debug(f"Checking root folder: {root_path}")
-            
-            # Check direct child
-            potential_dir = root_path / safe_title
-            if potential_dir.exists():
-                series_dir = potential_dir
-                LOGGER.debug(f"Found series folder at: {series_dir}")
-                break
-            
-            # Also check for author/series structure (for books with author folders)
-            for author_dir in root_path.iterdir():
-                if author_dir.is_dir():
-                    potential_dir = author_dir / safe_title
-                    if potential_dir.exists():
-                        series_dir = potential_dir
-                        LOGGER.debug(f"Found series folder in author structure at: {series_dir}")
-                        break
-            
-            if series_dir:
-                break
-        
+        # If no custom path or custom path doesn't exist, search in root folders
         if not series_dir:
-            LOGGER.warning(f"Series folder not found for {series['title']} (ID: {series_id}) - searched in {len(settings.root_folders)} root folders")
-            return False
+            # Get settings to access root folders
+            settings = Settings().get_settings()
+            if not settings.root_folders:
+                LOGGER.warning(f"No root folders configured, cannot sync README for series {series_id}")
+                return False
+            
+            # Find the series folder
+            safe_title = get_safe_folder_name(series['title'])
+            
+            LOGGER.debug(f"Looking for series folder: {safe_title}")
+            
+            for root_folder in settings.root_folders:
+                root_path = Path(root_folder['path'])
+                LOGGER.debug(f"Checking root folder: {root_path}")
+                
+                # Check direct child
+                potential_dir = root_path / safe_title
+                if potential_dir.exists():
+                    series_dir = potential_dir
+                    LOGGER.debug(f"Found series folder at: {series_dir}")
+                    break
+                
+                # Also check for author/series structure (for books with author folders)
+                try:
+                    for author_dir in root_path.iterdir():
+                        if author_dir.is_dir():
+                            potential_dir = author_dir / safe_title
+                            if potential_dir.exists():
+                                series_dir = potential_dir
+                                LOGGER.debug(f"Found series folder in author structure at: {series_dir}")
+                                break
+                except (PermissionError, OSError) as e:
+                    LOGGER.debug(f"Could not iterate root folder {root_path}: {e}")
+                    continue
+                
+                if series_dir:
+                    break
+            
+            if not series_dir:
+                LOGGER.warning(f"Series folder not found for {series['title']} (ID: {series_id}) - searched in {len(settings.root_folders)} root folders")
+                return False
         
         # Convert subjects string to list if needed
         # Subjects are stored as comma-separated string and used as both subjects and genres
