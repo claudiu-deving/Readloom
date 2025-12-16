@@ -319,6 +319,9 @@
             const libraryFilter = $('#bookLibraryFilter').val();
             const sortBy = $('#bookSortBy').val();
             
+            // Save sort preference
+            preferences.save('books_sort_by', sortBy);
+            
             $.ajax({
                 url: '/api/series/books/filtered',
                 method: 'GET',
@@ -378,6 +381,13 @@
                 grid.append(html);
             });
         }
+        
+        // Restore saved sort preference on page load
+        const savedBooksSort = preferences.load('books_sort_by', 'author');
+        $('#bookSortBy').val(savedBooksSort);
+        
+        // Apply the saved sort preference on page load
+        loadFilteredBooks();
         
         // Event listeners for filter and sort
         $('#bookFilterAuthorBtn').on('click', loadFilteredBooks);

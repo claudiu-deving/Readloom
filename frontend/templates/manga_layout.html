@@ -49,6 +49,7 @@
 
 {% block scripts %}
 {{ super() }}
+<script src="{{ url_for('static', filename='js/persistent-preferences.js') }}"></script>
 <script>
     $(document).ready(function() {
         // Create new collection

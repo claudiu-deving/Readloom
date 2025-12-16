@@ -261,6 +261,9 @@
             const filterName = $('#mangaFilterName').val();
             const sortBy = $('#mangaSortBy').val();
             
+            // Save sort preference
+            preferences.save('manga_sort_by', sortBy);
+            
             $.ajax({
                 url: '/api/series/manga/filtered',
                 method: 'GET',
@@ -317,6 +320,13 @@
                 grid.append(html);
             });
         }
+        
+        // Restore saved sort preference on page load
+        const savedMangaSort = preferences.load('manga_sort_by', 'name');
+        $('#mangaSortBy').val(savedMangaSort);
+        
+        // Apply the saved sort preference on page load
+        loadFilteredManga();
         
         // Event listeners for filter and sort
         $('#mangaFilterBtn').on('click', loadFilteredManga);

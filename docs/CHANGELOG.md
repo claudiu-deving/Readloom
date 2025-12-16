@@ -58,6 +58,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Users can now browse entire filesystem, not just home directory and subdirectories
   - Files: `frontend/api_folder_browser.py`, `frontend/static/js/folder-browser.js`
 
+- **Persistent Sorting Preferences for Manga and Books (#200)**:
+  - Sorting preferences now retained across page navigation using browser localStorage
+  - Created `PersistentPreferences` utility class for managing user preferences
+  - **Manga Library**: Sort preference (Name/Release Date) persists when navigating away and back
+  - **Books Library**: Sort preference (Author/Title/Release Date) persists across navigation
+  - Preferences stored with `readloom_prefs_` prefix in localStorage for namespace isolation
+  - Default sort options: Manga defaults to "name", Books defaults to "author"
+  - Graceful fallback to defaults if localStorage is unavailable
+  - Files: `frontend/static/js/persistent-preferences.js`, `frontend/templates/manga/home.html`, `frontend/templates/books/home.html`, `frontend/templates/manga_layout.html`, `frontend/templates/books_layout.html`
+
 - **Book Genres Display and Edit Modal Population**:
   - Fixed genres not displaying in book detail page by using `book.subjects` field directly
   - Updated edit modal to populate genres field with `book.subjects` instead of empty `book.genres`
