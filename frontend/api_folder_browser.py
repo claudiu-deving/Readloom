@@ -29,7 +29,9 @@ def browse_folders():
                 {"name": "folder1", "path": "/path/to/browse/folder1"},
                 {"name": "folder2", "path": "/path/to/browse/folder2"}
             ],
-            "drives": ["C:", "D:", ...]  # Windows only
+            "drives": ["C:", "D:", ...],  # Windows only
+            "can_go_up": True,  # Whether parent directory is accessible
+            "is_root": False  # Whether current path is filesystem root
         }
     """
     try:
@@ -60,19 +62,34 @@ def browse_folders():
                 "error": f"Path is not a directory: {current_path}"
             }), 400
         
-        # Get parent path
+        # Determine if we're at filesystem root
+        is_root = False
+        if os.name == 'nt':  # Windows
+            # On Windows, root is like "C:\" or "D:\"
+            is_root = len(current_path) == 3 and current_path[1:] == ':\\'
+        else:  # Unix/Linux/Mac
+            # On Unix systems, root is "/"
+            is_root = current_path == '/'
+        
+        # Get parent path (but don't go above filesystem root)
         parent_path = str(Path(current_path).parent)
+        # can_go_up is False only when we're at the filesystem root
+        can_go_up = not is_root
         
         # List folders in current directory
         folders = []
         try:
             for item in os.listdir(current_path):
                 item_path = os.path.join(current_path, item)
-                if os.path.isdir(item_path):
-                    folders.append({
-                        "name": item,
-                        "path": item_path
-                    })
+                try:
+                    if os.path.isdir(item_path):
+                        folders.append({
+                            "name": item,
+                            "path": item_path
+                        })
+                except (PermissionError, OSError):
+                    # Skip folders we can't access
+                    pass
         except PermissionError:
             LOGGER.warning(f"Permission denied reading directory: {current_path}")
             return jsonify({
@@ -91,6 +108,8 @@ def browse_folders():
                 drive_path = f"{drive}:\\"
                 if os.path.exists(drive_path):
                     drives.append(drive_path)
+        else:  # Unix/Linux/Mac - add root option
+            drives = ['/']
         
         return jsonify({
             "success": True,
@@ -98,6 +117,8 @@ def browse_folders():
             "parent_path": parent_path,
             "folders": folders,
             "drives": drives,
+            "can_go_up": can_go_up,
+            "is_root": is_root,
             "is_home": current_path == str(Path.home())
         })
     

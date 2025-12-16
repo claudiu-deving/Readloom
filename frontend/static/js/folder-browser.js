@@ -60,6 +60,10 @@ class FolderBrowser {
         .then(data => {
             if (data.success) {
                 this.currentPath = data.current_path;
+                // If we can't go up, disable the up button
+                if (!data.can_go_up) {
+                    data.can_go_up = false;
+                }
                 this.updateBrowserUI(data);
             } else {
                 alert('Error browsing folders: ' + data.error);
@@ -81,7 +85,7 @@ class FolderBrowser {
             currentPathInput.value = data.current_path;
         }
 
-        // Update drives list (Windows only)
+        // Update drives/root list
         const drivesContainer = document.getElementById('browser-drives');
         if (drivesContainer) {
             if (data.drives && data.drives.length > 0) {
@@ -91,7 +95,8 @@ class FolderBrowser {
                 data.drives.forEach(drive => {
                     const btn = document.createElement('button');
                     btn.className = 'btn btn-sm btn-outline-secondary';
-                    btn.textContent = drive;
+                    // Display drive letter or root symbol
+                    btn.textContent = drive === '/' ? 'Root (/)' : drive;
                     btn.addEventListener('click', (e) => {
                         e.preventDefault();
                         this.browseFolders(drive);
@@ -101,6 +106,12 @@ class FolderBrowser {
             } else {
                 drivesContainer.style.display = 'none';
             }
+        }
+
+        // Update up button state
+        const upBtn = document.getElementById('browser-up-btn');
+        if (upBtn) {
+            upBtn.disabled = !data.can_go_up;
         }
 
         // Update folders list

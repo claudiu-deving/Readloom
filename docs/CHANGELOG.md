@@ -48,6 +48,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Fixed API endpoint returning 400 when path parameter is null by defaulting to home directory
   - Files: `run_dev.py`, `frontend/api_folder_browser.py`
 
+- **Folder Browser Root Directory Access**:
+  - Extended folder picker to allow access to filesystem root directories
+  - **Linux/Unix/Mac**: Added "Root (/)" button to navigate to filesystem root and access `/mnt`, `/opt`, `/srv`, etc.
+  - **Windows**: Drive buttons (C:, D:, E:, etc.) now properly displayed and functional
+  - Added `can_go_up` flag to prevent navigation above filesystem root
+  - Added `is_root` flag to identify when at filesystem root
+  - Improved error handling to skip inaccessible folders instead of failing entire browse
+  - Users can now browse entire filesystem, not just home directory and subdirectories
+  - Files: `frontend/api_folder_browser.py`, `frontend/static/js/folder-browser.js`
+
 - **Book Genres Display and Edit Modal Population**:
   - Fixed genres not displaying in book detail page by using `book.subjects` field directly
   - Updated edit modal to populate genres field with `book.subjects` instead of empty `book.genres`
