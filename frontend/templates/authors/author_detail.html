@@ -156,7 +156,7 @@
                 .then(data => {
                     if (data.success) {
                         // Show success toast
-                        showToast('Success', 'Author deleted successfully', 'success');
+                        notificationManager.success('Author deleted successfully');
                         // Redirect to authors page after a short delay
                         setTimeout(() => {
                             window.location.href = '/authors';
@@ -165,7 +165,7 @@
                         // Reset button
                         $btn.disabled = false;
                         $btn.textContent = originalText;
-                        showToast('Error', data.error || 'Failed to delete author', 'danger');
+                        notificationManager.error(data.error || 'Failed to delete author');
                     }
                 })
                 .catch(error => {
@@ -173,7 +173,7 @@
                     // Reset button
                     $btn.disabled = false;
                     $btn.textContent = originalText;
-                    showToast('Error', 'Failed to delete author', 'danger');
+                    notificationManager.error('Failed to delete author');
                 });
         });
         

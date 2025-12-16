@@ -212,7 +212,7 @@
             },
             error: function(xhr) {
                 console.error('Error loading providers:', xhr.responseText);
-                showToast('error', 'Error', 'Failed to load metadata providers');
+                notificationManager.error('Failed to load metadata providers');
             }
         });
         
@@ -225,7 +225,7 @@
             const searchType = $('#searchType').val();
             
             if (!query) {
-                showToast('warning', 'Warning', 'Please enter a search term');
+                notificationManager.warning('Please enter a search term');
                 return;
             }
             
@@ -284,7 +284,7 @@
                 error: function(xhr) {
                     $('#loadingIndicator').addClass('d-none');
                     console.error('Search error:', xhr.responseText);
-                    showToast('error', 'Error', 'Search failed. Please try again.');
+                    notificationManager.error('Search failed. Please try again.');
                 }
             });
         });
@@ -556,7 +556,7 @@
                         const successModal = new bootstrap.Modal(document.getElementById('importSuccessModal'));
                         successModal.show();
                     } else {
-                        showToast('error', 'Error', data.message || 'Failed to add to collection');
+                        notificationManager.error(data.message || 'Failed to add to collection');
                     }
                 },
                 error: function(xhr) {
@@ -564,7 +564,7 @@
                     $btn.prop('disabled', false).html(originalText);
                     
                     console.error('Error importing e-book:', xhr.responseText);
-                    showToast('error', 'Error', 'Failed to add to collection');
+                    notificationManager.error('Failed to add to collection');
                 }
             });
         });

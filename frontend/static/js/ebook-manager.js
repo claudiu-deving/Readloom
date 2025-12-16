@@ -105,15 +105,15 @@ class EbookManager {
         .then(data => {
             if (data.error) {
                 console.error('Error updating format:', data.error);
-                showToast('Error updating format: ' + data.error, 'error');
+                notificationManager.error('Error updating format: ' + data.error);
             } else {
                 console.log('Format updated successfully');
-                showToast('Format updated successfully', 'success');
+                notificationManager.success('Format updated successfully');
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            showToast('Error updating format', 'error');
+            notificationManager.error('Error updating format');
         });
     }
 
@@ -141,15 +141,15 @@ class EbookManager {
         .then(data => {
             if (data.error) {
                 console.error('Error updating digital format:', data.error);
-                showToast('Error updating digital format: ' + data.error, 'error');
+                notificationManager.error('Error updating digital format: ' + data.error);
             } else {
                 console.log('Digital format updated successfully');
-                showToast('Digital format updated successfully', 'success');
+                notificationManager.success('Digital format updated successfully');
             }
         })
         .catch(error => {
             console.error('Error:', error);
-            showToast('Error updating digital format', 'error');
+            notificationManager.error('Error updating digital format');
         });
     }
 
@@ -217,10 +217,10 @@ class EbookManager {
         .then(data => {
             if (data.error) {
                 console.error('Error uploading file:', data.error);
-                showToast('Error uploading file: ' + data.error, 'error');
+                notificationManager.error('Error uploading file: ' + data.error);
             } else {
                 console.log('File uploaded successfully');
-                showToast('File uploaded successfully', 'success');
+                notificationManager.success('File uploaded successfully');
                 
                 // Update the UI to show the file is attached
                 this.updateFileAttachmentUI(volumeId, data.file);
@@ -228,7 +228,7 @@ class EbookManager {
         })
         .catch(error => {
             console.error('Error:', error);
-            showToast('Error uploading file', 'error');
+            notificationManager.error('Error uploading file');
         })
         .finally(() => {
             // Reset the file input and button
@@ -265,10 +265,10 @@ class EbookManager {
         .then(data => {
             if (data.error) {
                 console.error('Error deleting file:', data.error);
-                showToast('Error deleting file: ' + data.error, 'error');
+                notificationManager.error('Error deleting file: ' + data.error);
             } else {
                 console.log('File deleted successfully');
-                showToast('File deleted successfully', 'success');
+                notificationManager.success('File deleted successfully');
                 
                 // Update the UI to show the file is no longer attached
                 this.removeFileAttachmentUI(volumeId, fileId);
@@ -276,7 +276,7 @@ class EbookManager {
         })
         .catch(error => {
             console.error('Error:', error);
-            showToast('Error deleting file', 'error');
+            notificationManager.error('Error deleting file');
         })
         .finally(() => {
             // Reset the button

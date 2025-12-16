@@ -584,7 +584,7 @@
         $('#uploadEbookBtn').on('click', function() {
             const fileInput = $('#ebookFile')[0];
             if (!fileInput.files || fileInput.files.length === 0) {
-                showToast('warning', 'Warning', 'Please select a file to upload');
+                notificationManager.warning('Please select a file to upload');
                 return;
             }
             
@@ -623,19 +623,19 @@
                         bootstrap.Modal.getInstance(document.getElementById('uploadEbookModal')).hide();
                         
                         // Show success message
-                        showToast('success', 'Success', 'E-book file uploaded successfully');
+                        notificationManager.success('E-book file uploaded successfully');
                         
                         // Reload the page to show the new file
                         location.reload();
                     } else {
-                        showToast('error', 'Error', response.error || 'Failed to upload e-book file');
+                        notificationManager.error(response.error || 'Failed to upload e-book file');
                     }
                 },
                 error: function(xhr) {
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to upload e-book file');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to upload e-book file');
                 }
             });
         });
@@ -653,7 +653,7 @@
             const collectionId = $('#bookCollection').val();
             
             if (!title) {
-                showToast('warning', 'Warning', 'Book title is required');
+                notificationManager.warning('Book title is required');
                 return;
             }
             
@@ -708,7 +708,7 @@
                                     bootstrap.Modal.getInstance(document.getElementById('editBookModal')).hide();
                                     
                                     // Show partial success message
-                                    showToast('warning', 'Warning', 'Book updated but collection assignment failed');
+                                    notificationManager.warning('Book updated but collection assignment failed');
                                     
                                     // Reload the page to show the changes
                                     location.reload();
@@ -719,20 +719,20 @@
                             bootstrap.Modal.getInstance(document.getElementById('editBookModal')).hide();
                             
                             // Show success message
-                            showToast('success', 'Success', 'Book updated successfully');
+                            notificationManager.success('Book updated successfully');
                             
                             // Reload the page to show the changes
                             location.reload();
                         }
                     } else {
-                        showToast('error', 'Error', response.message || 'Failed to update book');
+                        notificationManager.error(response.message || 'Failed to update book');
                     }
                 },
                 error: function(xhr) {
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to update book');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to update book');
                 }
             });
         });
@@ -751,7 +751,7 @@
             const customPath = $('#seriesCustomPath').val();
             
             if (!title) {
-                showToast('warning', 'Warning', 'Series title is required');
+                notificationManager.warning('Series title is required');
                 return;
             }
             
@@ -792,14 +792,14 @@
                             location.reload();
                         }, 1500);
                     } else {
-                        showToast('error', 'Error', response.message || 'Failed to update series');
+                        notificationManager.error(response.message || 'Failed to update series');
                     }
                 },
                 error: function(xhr) {
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to update series');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to update series');
                 }
             });
         });
@@ -813,12 +813,12 @@
                     url: `/api/ebooks/${fileId}`,
                     method: 'DELETE',
                     success: function(response) {
-                        showToast('success', 'Success', 'Ebook file deleted successfully');
+                        notificationManager.success('Ebook file deleted successfully');
                         // Reload the page to show the changes
                         location.reload();
                     },
                     error: function(xhr) {
-                        showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to delete ebook file');
+                        notificationManager.error(xhr.responseJSON?.error || 'Failed to delete ebook file');
                     }
                 });
             }
@@ -841,18 +841,18 @@
                     $btn.prop('disabled', false).html(originalText);
                     
                     if (response.success) {
-                        showToast('success', 'Success', `Scan completed. Found ${response.stats.added} new files.`);
+                        notificationManager.success(`Scan completed. Found ${response.stats.added} new files.`);
                         // Reload the page after a short delay to show the new files
                         setTimeout(() => {
                             location.reload();
                         }, 1500);
                     } else {
-                        showToast('error', 'Error', response.error || 'Scan failed');
+                        notificationManager.error(response.error || 'Scan failed');
                     }
                 },
                 error: function(xhr) {
                     $btn.prop('disabled', false).html(originalText);
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to scan for ebooks');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to scan for ebooks');
                 }
             });
         });
@@ -1033,11 +1033,11 @@
                             $('#folderBrowserList').html('<div class="text-center text-muted">No folders found</div>');
                         }
                     } else {
-                        showToast('error', 'Error', response.error || 'Failed to load folders');
+                        notificationManager.error(response.error || 'Failed to load folders');
                     }
                 },
                 error: function(xhr) {
-                    showToast('error', 'Error', 'Failed to browse folders');
+                    notificationManager.error('Failed to browse folders');
                 }
             });
         }

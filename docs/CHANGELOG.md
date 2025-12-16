@@ -69,6 +69,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - README files now properly sync when genres, title, author, and other metadata are updated
   - Files: `backend/features/readme_sync.py`
 
+- **Notification System Migration to NotificationManager (#218)**:
+  - Migrated all Bootstrap toast notifications to NotificationManager across entire codebase
+  - Replaced 148 `showToast()` calls with `notificationManager` methods (success, error, warning, info)
+  - Provides consistent, elegant notification design throughout the application
+  - Improved user experience with better visual feedback for all operations
+  - Files modified: 17 files across templates and JavaScript
+    - Templates: `books/book.html`, `manga/series.html`, `books/authors.html`, `series_detail.html`, `books/search.html`, `manga/search.html`, `search.html`, `search_new.html`, `authors/author_detail.html`, `books/author.html`, `books_layout.html`, `manga_layout.html`, `authors/authors.html`
+    - JavaScript: `static/js/ebook-manager.js`, `static/js/authors.js`, `static/js/book-recommendations.js`
+
 - **User Data Persistence in README Files (#196)** - Task 4.1:
   - Star ratings (0-5) now stored in README files as `StarRating: {value}`
   - Reading progress (0-100%) stored as `ReadingProgress: {value}`

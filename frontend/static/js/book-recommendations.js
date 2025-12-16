@@ -466,14 +466,14 @@ function handleAddRecommendedToCollection() {
             // Close modal
             bootstrap.Modal.getInstance(document.getElementById('bookDetailsModal')).hide();
             
-            showToast('success', 'Success', 'Book added to collection!');
+            notificationManager.success('Book added to collection!');
         },
         error: function(xhr) {
             // Reset button
             $btn.prop('disabled', false).html(originalText);
             
             const error = xhr.responseJSON?.error || 'Failed to add book';
-            showToast('error', 'Error', error);
+            notificationManager.error(error);
         }
     });
 }

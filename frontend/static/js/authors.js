@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 } else {
                     // Show error
-                    showToast('error', 'Error', data.message || 'Failed to load authors');
+                    notificationManager.error(data.message || 'Failed to load authors');
                     noAuthors.classList.remove('d-none');
                 }
             })

@@ -223,11 +223,11 @@
                         const authorModal = new bootstrap.Modal(document.getElementById('authorModal'));
                         authorModal.show();
                     } else {
-                        showToast('error', 'Error', response.error || 'Failed to get author details');
+                        notificationManager.error(response.error || 'Failed to get author details');
                     }
                 },
                 error: function(xhr) {
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to get author details');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to get author details');
                 }
             });
         });
@@ -255,7 +255,7 @@
             const description = $('#authorDescription').val();
             
             if (!name) {
-                showToast('warning', 'Warning', 'Author name is required');
+                notificationManager.warning('Author name is required');
                 return;
             }
             
@@ -283,19 +283,19 @@
                             bootstrap.Modal.getInstance(document.getElementById('authorModal')).hide();
                             
                             // Show success message
-                            showToast('success', 'Success', 'Author updated successfully');
+                            notificationManager.success('Author updated successfully');
                             
                             // Reload the page to show the changes
                             location.reload();
                         } else {
-                            showToast('error', 'Error', response.error || 'Failed to update author');
+                            notificationManager.error(response.error || 'Failed to update author');
                         }
                     },
                     error: function(xhr) {
                         // Reset button
                         $btn.prop('disabled', false).html(originalText);
                         
-                        showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to update author');
+                        notificationManager.error(xhr.responseJSON?.error || 'Failed to update author');
                     }
                 });
             } else {
@@ -317,19 +317,19 @@
                             bootstrap.Modal.getInstance(document.getElementById('authorModal')).hide();
                             
                             // Show success message
-                            showToast('success', 'Success', 'Author created successfully');
+                            notificationManager.success('Author created successfully');
                             
                             // Reload the page to show the changes
                             location.reload();
                         } else {
-                            showToast('error', 'Error', response.error || 'Failed to create author');
+                            notificationManager.error(response.error || 'Failed to create author');
                         }
                     },
                     error: function(xhr) {
                         // Reset button
                         $btn.prop('disabled', false).html(originalText);
                         
-                        showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to create author');
+                        notificationManager.error(xhr.responseJSON?.error || 'Failed to create author');
                     }
                 });
             }
@@ -357,19 +357,19 @@
                         bootstrap.Modal.getInstance(document.getElementById('deleteAuthorModal')).hide();
                         
                         // Show success message
-                        showToast('success', 'Success', 'Author deleted successfully');
+                        notificationManager.success('Author deleted successfully');
                         
                         // Reload the page to show the changes
                         location.reload();
                     } else {
-                        showToast('error', 'Error', response.error || 'Failed to delete author');
+                        notificationManager.error(response.error || 'Failed to delete author');
                     }
                 },
                 error: function(xhr) {
                     // Reset button
                     $btn.prop('disabled', false).html(originalText);
                     
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to delete author');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to delete author');
                 }
             });
         });
@@ -408,11 +408,11 @@
                         const detailsModal = new bootstrap.Modal(document.getElementById('authorDetailsModal'));
                         detailsModal.show();
                     } else {
-                        showToast('error', 'Error', response.error || 'Failed to load author details');
+                        notificationManager.error(response.error || 'Failed to load author details');
                     }
                 },
                 error: function(xhr) {
-                    showToast('error', 'Error', xhr.responseJSON?.error || 'Failed to load author details');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to load author details');
                 }
             });
         });

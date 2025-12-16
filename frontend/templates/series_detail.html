@@ -506,7 +506,7 @@
                 const series = (typeof window !== 'undefined' && window.currentSeries) ? window.currentSeries : seriesData;
                 if (!series || !series.id) {
                     console.error('Series data not ready');
-                    if (typeof showToast === 'function') { showToast('Move', 'Series data not loaded yet', 'warning'); }
+                    if (typeof notificationManager !== 'undefined') { notificationManager.warning('Series data not loaded yet'); }
                     return;
                 }
 
@@ -620,16 +620,16 @@
                     .then(r => r.json())
                     .then(resp => {
                         if (resp.error) {
-                            showToast('Move failed', resp.error, 'danger');
+                            notificationManager.error(resp.error);
                             return;
                         }
-                        showToast('Move complete', 'Series has been moved successfully.', 'success');
+                        notificationManager.success('Series has been moved successfully.');
                         // Reload series data to reflect changes
                         loadSeriesData();
                         modal.hide();
                     })
                     .catch(err => {
-                        showToast('Move failed', String(err), 'danger');
+                        notificationManager.error(String(err));
                     });
                 });
 
@@ -640,14 +640,14 @@
                         $('#moveSeriesModal').modal('show');
                     } else {
                         console.error('No modal show method available');
-                        if (typeof showToast === 'function') {
-                            showToast('Move', 'Unable to open Move dialog', 'danger');
+                        if (typeof notificationManager !== 'undefined') {
+                            notificationManager.error('Unable to open Move dialog');
                         }
                     }
                 } catch (err) {
                     console.error('Error showing Move modal', err);
-                    if (typeof showToast === 'function') {
-                        showToast('Move', 'Error opening Move dialog', 'danger');
+                    if (typeof notificationManager !== 'undefined') {
+                        notificationManager.error('Error opening Move dialog');
                     }
                 }
             });
@@ -1410,11 +1410,11 @@
                             
                             // Show success message with scan results
                             if (scanData.error) {
-                                showToast('Series updated but file scan failed: ' + scanData.error, 'warning');
+                                notificationManager.warning('Series updated but file scan failed: ' + scanData.error);
                             } else {
                                 const stats = scanData.stats || {};
                                 const added = stats.added || 0;
-                                showToast(`Series updated and ${added} files imported successfully`, 'success');
+                                notificationManager.success(`Series updated and ${added} files imported successfully`);
                             }
                             
                             // Reset button
@@ -1431,7 +1431,7 @@
                             loadSeriesData();
                             
                             // Show mixed message
-                            showToast('Series updated but file scan failed', 'warning');
+                            notificationManager.warning('Series updated but file scan failed');
                             
                             // Reset button
                             button.prop('disabled', false).text(originalText);
@@ -1445,7 +1445,7 @@
                         loadSeriesData();
                         
                         // Show success message
-                        showToast('Series updated successfully', 'success');
+                        notificationManager.success('Series updated successfully');
                         
                         // Reset button
                         button.prop('disabled', false).text(originalText);

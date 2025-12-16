@@ -642,18 +642,18 @@
                     method: 'DELETE',
                     success: function(response) {
                         if (response.success) {
-                            showToast('Success', 'Series deleted successfully', 'success');
+                            notificationManager.success('Series deleted successfully');
                             // Redirect to manga library
                             setTimeout(() => {
                                 window.location.href = '/manga';
                             }, 1000);
                         } else {
-                            showToast('Error', response.error || 'Failed to delete series', 'danger');
+                            notificationManager.error(response.error || 'Failed to delete series');
                             $btn.prop('disabled', false).text(originalText);
                         }
                     },
                     error: function(xhr) {
-                        showToast('Error', xhr.responseJSON?.error || 'Failed to delete series', 'danger');
+                        notificationManager.error(xhr.responseJSON?.error || 'Failed to delete series');
                         $btn.prop('disabled', false).text(originalText);
                     }
                 });
@@ -1129,7 +1129,7 @@
                 processData: false,
                 contentType: false,
                 success: function(response) {
-                    showToast('Success', 'Ebook file uploaded successfully', 'success');
+                    notificationManager.success('Ebook file uploaded successfully');
                     
                     // Auto-set format to DIGITAL if not already set
                     updateVolumeFormat(volumeId, 'DIGITAL');
@@ -1143,7 +1143,7 @@
                     setTimeout(() => loadSeriesData(), 500);
                 },
                 error: function(xhr) {
-                    showToast('Error', xhr.responseJSON?.error || 'Failed to upload ebook file', 'danger');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to upload ebook file');
                 }
             });
         }
@@ -1154,12 +1154,12 @@
                 url: `/api/ebooks/${fileId}`,
                 method: 'DELETE',
                 success: function(response) {
-                    showToast('Success', 'Ebook file deleted successfully', 'success');
+                    notificationManager.success('Ebook file deleted successfully');
                     // Reload volumes to update the display
                     loadSeriesData();
                 },
                 error: function(xhr) {
-                    showToast('Error', xhr.responseJSON?.error || 'Failed to delete ebook file', 'danger');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to delete ebook file');
                 }
             });
         }
@@ -1171,17 +1171,17 @@
                 method: 'DELETE',
                 success: function(response) {
                     if (response.success) {
-                        showToast('Success', 'Volume deleted successfully', 'success');
+                        notificationManager.success('Volume deleted successfully');
                         // Remove from local data
                         volumesData = volumesData.filter(v => v.id != volumeId);
                         // Update display
                         displayVolumes();
                     } else {
-                        showToast('Error', response.error || 'Failed to delete volume', 'danger');
+                        notificationManager.error(response.error || 'Failed to delete volume');
                     }
                 },
                 error: function(xhr) {
-                    showToast('Error', xhr.responseJSON?.error || 'Failed to delete volume', 'danger');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to delete volume');
                 }
             });
         }
@@ -1193,17 +1193,17 @@
                 method: 'DELETE',
                 success: function(response) {
                     if (response.success) {
-                        showToast('Success', 'Chapter deleted successfully', 'success');
+                        notificationManager.success('Chapter deleted successfully');
                         // Remove from local data
                         chaptersData = chaptersData.filter(c => c.id != chapterId);
                         // Update display
                         displayChapters();
                     } else {
-                        showToast('Error', response.error || 'Failed to delete chapter', 'danger');
+                        notificationManager.error(response.error || 'Failed to delete chapter');
                     }
                 },
                 error: function(xhr) {
-                    showToast('Error', xhr.responseJSON?.error || 'Failed to delete chapter', 'danger');
+                    notificationManager.error(xhr.responseJSON?.error || 'Failed to delete chapter');
                 }
             });
         }
@@ -1224,7 +1224,7 @@
             
             // Validate required fields
             if (!updateData.title) {
-                showToast('Error', 'Title is required', 'danger');
+                notificationManager.error('Title is required');
                 return;
             }
             
@@ -1241,7 +1241,7 @@
                 contentType: 'application/json',
                 data: JSON.stringify(updateData),
                 success: function(response) {
-                    showToast('Success', 'Series updated successfully', 'success');
+                    notificationManager.success('Series updated successfully');
                     
                     // Update local series data
                     seriesData = response;
@@ -1261,7 +1261,7 @@
                 },
                 error: function(xhr) {
                     const errorMsg = xhr.responseJSON?.error || 'Failed to update series';
-                    showToast('Error', errorMsg, 'danger');
+                    notificationManager.error(errorMsg);
                     
                     // Reset button
                     $btn.html(originalText);
@@ -1310,26 +1310,26 @@
                 .then(data => {
                     console.log('Scan response:', data);
                     if (data.success) {
-                        showToast('Success', `Scan completed successfully. ${data.added || 0} files added, ${data.skipped || 0} skipped.`, 'success');
+                        notificationManager.success(`Scan completed successfully. ${data.added || 0} files added, ${data.skipped || 0} skipped.`);
                         // Reload page after a short delay to reflect changes
                         setTimeout(() => {
                             window.location.reload();
                         }, 1500);
                     } else {
-                        showToast('Error', data.error || 'Failed to scan for e-books', 'danger');
+                        notificationManager.error(data.error || 'Failed to scan for e-books');
                         $btn.html(originalText);
                         $btn.prop('disabled', false);
                     }
                 })
                 .catch(error => {
                     console.error('Error scanning for e-books:', error);
-                    showToast('Error', 'Failed to scan for e-books: ' + error.message, 'danger');
+                    notificationManager.error('Failed to scan for e-books: ' + error.message);
                     $btn.html(originalText);
                     $btn.prop('disabled', false);
                 });
             } catch (error) {
                 console.error('Exception in fetch operation:', error);
-                showToast('Error', 'Exception in scan operation: ' + error.message, 'danger');
+                notificationManager.error('Exception in scan operation: ' + error.message);
                 $btn.html(originalText);
                 $btn.prop('disabled', false);
             }

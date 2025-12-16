@@ -321,7 +321,7 @@ function showAuthorDetail(authorId) {
         success: function(data) {
             if (data.success === false) {
                 console.error('API returned error:', data);
-                showToast('Failed to load author details: ' + (data.error || 'Unknown error'), 'error');
+                notificationManager.error('Failed to load author details: ' + (data.error || 'Unknown error'));
                 return;
             }
             
