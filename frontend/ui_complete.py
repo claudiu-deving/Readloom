@@ -6,7 +6,7 @@ Complete UI routes for Readloom.
 Includes all routes from the original UI blueprint and the content-specific routes.
 """
 
-from flask import Blueprint, render_template, redirect, url_for, request, abort
+from flask import Blueprint, render_template, redirect, url_for, request, abort, jsonify
 
 from backend.base.logging import LOGGER
 from backend.features.content_service_factory import ContentType, get_content_service
@@ -659,6 +659,142 @@ def api_library_stats():
             'success': False,
             'error': str(e)
         }), 500
+
+
+@ui_bp.route('/api/collection/want-to-read', methods=['GET'])
+@setup_required
+def get_want_to_read_api():
+    """Get all want-to-read entries (series with want_to_read=1).
+    
+    Returns:
+        Response: The want-to-read entries.
+    """
+    try:
+        from flask import jsonify
+        
+        # Query want-to-read cache entries
+        items = execute_query("""
+            SELECT
+                wtc.id,
+                wtc.series_id,
+                wtc.title,
+                wtc.author,
+                wtc.cover_url,
+                COALESCE(wtc.content_type, 'MANGA') as content_type,
+                wtc.metadata_source,
+                wtc.metadata_id,
+                CASE WHEN s.id IS NOT NULL THEN 1 ELSE 0 END as in_library,
+                1 as want_to_read
+            FROM want_to_read_cache wtc
+            LEFT JOIN series s ON wtc.metadata_source = s.metadata_source AND wtc.metadata_id = s.metadata_id
+            ORDER BY wtc.title ASC
+        """)
+        
+        return jsonify({
+            "success": True,
+            "items": items if items else [],
+            "count": len(items) if items else 0
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting want-to-read entries: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@ui_bp.route('/api/want-to-read/<int:cache_id>/details', methods=['GET'])
+@setup_required
+def get_want_to_read_details(cache_id: int):
+    """Get details for a want-to-read cache item including metadata from provider.
+    
+    Args:
+        cache_id: The want-to-read cache ID
+        
+    Returns:
+        Response: Item details with metadata
+    """
+    try:
+        # Get item from want-to-read cache
+        cache_item = execute_query(
+            "SELECT * FROM want_to_read_cache WHERE id = ?",
+            (cache_id,)
+        )
+        
+        if not cache_item:
+            return jsonify({"error": "Item not found"}), 404
+        
+        item_data = cache_item[0]
+        
+        # Check if item already exists in series table
+        existing_series = execute_query(
+            "SELECT id, content_type FROM series WHERE metadata_source = ? AND metadata_id = ?",
+            (item_data['metadata_source'], item_data['metadata_id'])
+        )
+        
+        in_library = False
+        series_id = None
+        if existing_series:
+            in_library = True
+            series_id = existing_series[0]['id']
+        
+        # Try to fetch fresh metadata from provider
+        try:
+            from backend.features.metadata_service import get_manga_details
+            metadata = get_manga_details(item_data['metadata_id'], item_data['metadata_source'])
+            
+            # Merge with cache data
+            if metadata and "error" not in metadata:
+                item_data.update(metadata)
+        except Exception as e:
+            LOGGER.warning(f"Could not fetch fresh metadata: {e}")
+        
+        return jsonify({
+            "success": True,
+            "item": item_data,
+            "in_library": in_library,
+            "series_id": series_id
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting want-to-read details: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@ui_bp.route('/api/want-to-read/<int:cache_id>', methods=['DELETE'])
+@setup_required
+def remove_from_want_to_read(cache_id: int):
+    """Remove an item from want-to-read cache.
+    
+    Args:
+        cache_id: The want-to-read cache ID
+        
+    Returns:
+        Response: Success or error message
+    """
+    try:
+        from backend.features.want_to_read_cache import remove_from_cache
+        
+        result = remove_from_cache(cache_id)
+        
+        if result:
+            return jsonify({
+                "success": True,
+                "message": "Removed from Want to Read"
+            })
+        else:
+            return jsonify({
+                "success": False,
+                "message": "Failed to remove from Want to Read"
+            }), 400
+    except Exception as e:
+        LOGGER.error(f"Error removing from want to read: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@ui_bp.route('/want-to-read')
+@setup_required
+def want_to_read():
+    """Want to read collection page."""
+    return render_template('want_to_read.html')
 
 
 # Series detail route (backward compatibility)

@@ -249,3 +249,28 @@ def api_import_manga(provider, manga_id):
     except Exception as e:
         LOGGER.error(f"Error in import manga API: {e}")
         return jsonify({"error": str(e)}), 500
+
+
+@metadata_api_bp.route('/want-to-read/<provider>/<manga_id>', methods=['POST'])
+def api_add_to_want_to_read(provider, manga_id):
+    """Add a manga to the "Want to read" collection.
+    
+    Args:
+        provider: The provider name.
+        manga_id: The manga ID.
+        
+    Returns:
+        Response: The result with series_id and collection_id.
+    """
+    try:
+        from backend.features.metadata_service import add_to_want_to_read_collection
+        
+        result = add_to_want_to_read_collection(manga_id, provider)
+        
+        if not result.get("success", False):
+            return jsonify(result), 400
+        
+        return jsonify(result)
+    except Exception as e:
+        LOGGER.error(f"Error adding to want to read: {e}")
+        return jsonify({"error": str(e)}), 500

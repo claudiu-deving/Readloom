@@ -269,6 +269,83 @@ def update_provider(name: str, enabled: bool, settings: Dict[str, Any]) -> Dict[
         }
 
 
+def add_to_want_to_read_collection(
+    manga_id: str,
+    provider: str,
+    content_type: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Add a manga to the want-to-read cache (NOT to series table or collections).
+    
+    Args:
+        manga_id: The manga ID.
+        provider: The provider name.
+        content_type: The content type (MANGA, BOOK, etc.).
+        
+    Returns:
+        A dictionary containing the result.
+    """
+    try:
+        from backend.internals.db import execute_query
+        from backend.features.want_to_read_cache import add_to_cache, sync_cache_to_readme_files
+        
+        # Get manga details
+        manga_details = get_manga_details(manga_id, provider)
+        
+        if "error" in manga_details:
+            return manga_details
+        
+        # Check if the series already exists in the series table
+        existing_series = execute_query(
+            "SELECT id FROM series WHERE metadata_source = ? AND metadata_id = ?",
+            (provider, manga_id)
+        )
+        
+        series_id = None
+        if existing_series:
+            # If series exists, use its ID
+            series_id = existing_series[0]["id"]
+            LOGGER.info(f"Found existing series {series_id}")
+        
+        # Add to want-to-read cache (regardless of whether series exists)
+        try:
+            # Use series_id if it exists, otherwise use a placeholder
+            cache_series_id = series_id if series_id else 0
+            cache_content_type = content_type or "MANGA"
+            
+            LOGGER.info(f"Adding to cache: provider={provider}, manga_id={manga_id}, content_type={cache_content_type}")
+            
+            result = add_to_cache(
+                cache_series_id,
+                manga_details.get("title", "Unknown"),
+                manga_details.get("author", "Unknown"),
+                manga_details.get("cover_url", ""),
+                provider,
+                manga_id,
+                cache_content_type
+            )
+            
+            if result:
+                # Sync cache to README files based on content type
+                sync_cache_to_readme_files(cache_content_type)
+                LOGGER.info(f"Successfully added to want-to-read cache (series_id={cache_series_id}, content_type={cache_content_type})")
+            else:
+                LOGGER.warning(f"Failed to add to cache but continuing")
+        except Exception as e:
+            LOGGER.error(f"Error updating want-to-read cache: {e}", exc_info=True)
+        
+        return {
+            "success": True,
+            "message": "Added to 'Want to read' list",
+            "series_id": series_id
+        }
+    except Exception as e:
+        LOGGER.error(f"Error adding to want to read: {e}")
+        return {
+            "success": False,
+            "message": str(e)
+        }
+
+
 def import_manga_to_collection(
     manga_id: str,
     provider: str,

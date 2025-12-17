@@ -622,12 +622,13 @@ def get_collection_root_folders(collection_id: int) -> List[Dict[str, Any]]:
     return root_folders
 
 
-def add_series_to_collection(collection_id: int, series_id: int) -> bool:
+def add_series_to_collection(collection_id: int, series_id: int, set_in_library: bool = True) -> bool:
     """Add a series to a collection.
 
     Args:
         collection_id (int): The ID of the collection.
         series_id (int): The ID of the series.
+        set_in_library (bool): Whether to set in_library=1 (default: True). Set to False for want-to-read collections.
 
     Returns:
         bool: True if the series was added to the collection, False otherwise.
@@ -659,6 +660,14 @@ def add_series_to_collection(collection_id: int, series_id: int) -> bool:
         (collection_id, series_id),
         commit=True
     )
+    
+    # Set in_library flag to 1 when adding to a collection (unless it's want-to-read)
+    if set_in_library:
+        execute_query(
+            "UPDATE series SET in_library = 1 WHERE id = ?",
+            (series_id,),
+            commit=True
+        )
     
     LOGGER.info(f"Added series {series_id} to collection {collection_id}")
     return True

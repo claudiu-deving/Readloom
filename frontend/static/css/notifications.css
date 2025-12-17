@@ -81,10 +81,11 @@
 
 .notification-message {
     flex: 1;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 1.4;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.5;
     word-break: break-word;
+    letter-spacing: 0.3px;
 }
 
 .notification-close {
@@ -113,7 +114,7 @@
 
 .notification-success .notification-content {
     background-color: #f0f8f5;
-    color: #155724;
+    color: #0d3d1a;
 }
 
 .notification-success .notification-icon {
@@ -135,7 +136,7 @@
 
 .notification-error .notification-content {
     background-color: #fdf8f7;
-    color: #721c24;
+    color: #5a0f12;
 }
 
 .notification-error .notification-icon {
@@ -157,7 +158,7 @@
 
 .notification-warning .notification-content {
     background-color: #fffbf0;
-    color: #856404;
+    color: #664d03;
 }
 
 .notification-warning .notification-icon {
@@ -179,7 +180,7 @@
 
 .notification-info .notification-content {
     background-color: #f0f7fa;
-    color: #0c5460;
+    color: #003d4d;
 }
 
 .notification-info .notification-icon {

@@ -305,9 +305,9 @@
                         <i class="fas fa-user-edit"></i> <span>Authors</span>
                     </a>
                 </li>
-                <li {% if request.path == '/collection' %}class="active"{% endif %}>
-                    <a href="{{ url_for('ui.collection') }}">
-                        <i class="fas fa-bookmark"></i> <span>Library</span>
+                <li {% if request.path == '/want-to-read' %}class="active"{% endif %}>
+                    <a href="/want-to-read">
+                        <i class="fas fa-bookmark"></i> <span>Want to Read</span>
                     </a>
                 </li>
                 <li {% if request.path == '/library' %}class="active"{% endif %}>
@@ -358,7 +358,7 @@
             
             <div class="sidebar-footer">
                 <div class="version-info">
-                    <small>v0.2.8</small>
+                    <small>v0.3.0</small>
                 </div>
             </div>
         </nav>

@@ -191,7 +191,7 @@ def update_collection_item(
     """
     try:
         # Check if item exists
-        item = execute_query("SELECT id FROM collection_items WHERE id = ?", (item_id,))
+        item = execute_query("SELECT id, custom_tags FROM collection_items WHERE id = ?", (item_id,))
         
         if not item:
             return False
@@ -207,6 +207,14 @@ def update_collection_item(
         if read_status is not None:
             update_fields.append("read_status = ?")
             params.append(read_status)
+            
+            # If read_status is being set to READING or READ, remove "want_to_read" tag
+            if read_status.upper() in ["READING", "READ"]:
+                existing_tags = item[0].get("custom_tags", "") or ""
+                if "want_to_read" in existing_tags:
+                    tags_list = [t.strip() for t in existing_tags.split(",") if t.strip() and t.strip() != "want_to_read"]
+                    custom_tags = ", ".join(tags_list) if tags_list else None
+                    LOGGER.info(f"Removed 'want_to_read' tag from collection item {item_id}")
         
         if format is not None:
             update_fields.append("format = ?")

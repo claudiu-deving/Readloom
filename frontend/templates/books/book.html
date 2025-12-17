@@ -20,6 +20,9 @@
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="card-title mb-0">{{ book.title }}</h5>
                 <div class="d-flex gap-3">
+                    <button id="btnWantToReadDetail" class="btn btn-sm btn-warning rounded-circle" title="Remove from Want to Read">
+                        <i class="fa-solid fa-bookmark"></i>
+                    </button>
                     <button class="btn btn-sm btn-outline-primary rounded-circle" data-bs-toggle="modal" data-bs-target="#editSeriesModal" title="Edit Book">
                         <i class="fas fa-edit"></i>
                     </button>
@@ -1141,5 +1144,63 @@
 
 <!-- Book Recommendations -->
 <script src="{{ url_for('static', filename='js/book-recommendations.js') }}"></script>
+
+<!-- Want to Read Button Handler -->
+<script>
+    $(document).ready(function() {
+        $('#btnWantToReadDetail').on('click', function() {
+            const seriesId = {{ book.id }};
+            const provider = '{{ book.metadata_source or "unknown" }}';
+            const metadataId = '{{ book.metadata_id or "" }}';
+            const contentType = '{{ book.content_type or "BOOK" }}';
+            
+            // If no metadata source, show error
+            if (!provider || provider === 'unknown' || !metadataId) {
+                notificationManager.error('Cannot manage Want to read', 'This book does not have metadata source information');
+                return;
+            }
+            
+            const $btn = $(this);
+            const originalHtml = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
+            
+            // Check if already in want-to-read by checking button state
+            const isInWantToRead = $btn.hasClass('btn-warning');
+            const method = isInWantToRead ? 'DELETE' : 'POST';
+            
+            $.ajax({
+                url: `/api/metadata/want-to-read/${provider}/${metadataId}`,
+                method: method,
+                contentType: 'application/json',
+                data: method === 'POST' ? JSON.stringify({
+                    content_type: contentType
+                }) : undefined,
+                success: function(data) {
+                    $btn.prop('disabled', false).html(originalHtml);
+                    if (data.success) {
+                        if (method === 'POST') {
+                            notificationManager.success('Added to "Want to read"', data.message);
+                            // Update button to show remove state
+                            $btn.removeClass('btn-outline-warning').addClass('btn-warning');
+                            $btn.attr('title', 'Remove from Want to Read');
+                        } else {
+                            notificationManager.success('Removed from "Want to read"', data.message);
+                            // Update button to show add state
+                            $btn.removeClass('btn-warning').addClass('btn-outline-warning');
+                            $btn.attr('title', 'Add to Want to Read');
+                        }
+                    } else {
+                        notificationManager.error('Failed to manage want to read', data.message);
+                    }
+                },
+                error: function(xhr) {
+                    $btn.prop('disabled', false).html(originalHtml);
+                    console.error('Error managing want to read:', xhr);
+                    notificationManager.error('Failed to manage want to read');
+                }
+            });
+        });
+    });
+</script>
 
 {% endblock %}

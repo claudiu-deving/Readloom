@@ -261,6 +261,28 @@ def setup_db() -> None:
                     LOGGER.info("reading_progress column already exists; skipping add")
                 else:
                     raise
+        
+        # Add in_library if missing (0 = not in library, 1 = in library)
+        if 'in_library' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN in_library INTEGER DEFAULT 0", commit=True)
+                LOGGER.info("Added in_library column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("in_library column already exists; skipping add")
+                else:
+                    raise
+        
+        # Add want_to_read if missing (0 = not in want to read, 1 = in want to read)
+        if 'want_to_read' not in column_names:
+            try:
+                execute_query("ALTER TABLE series ADD COLUMN want_to_read INTEGER DEFAULT 0", commit=True)
+                LOGGER.info("Added want_to_read column to series table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("want_to_read column already exists; skipping add")
+                else:
+                    raise
     except Exception as e:
         LOGGER.error(f"Error checking/adding columns to series table: {e}")
         import traceback
@@ -437,6 +459,57 @@ def setup_db() -> None:
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """, commit=True)
+    
+    # Create want_to_read_cache table with correct structure
+    try:
+        # First check if table exists and has wrong structure
+        existing_table = execute_query("SELECT sql FROM sqlite_master WHERE type='table' AND name='want_to_read_cache'")
+        
+        if existing_table and 'UNIQUE(series_id)' in existing_table[0].get('sql', ''):
+            # Table exists with wrong structure, recreate it
+            LOGGER.info("Recreating want_to_read_cache table with correct structure")
+            try:
+                execute_query("DROP TABLE want_to_read_cache", commit=True)
+            except Exception as drop_err:
+                LOGGER.warning(f"Could not drop old table: {drop_err}")
+        
+        execute_query("""
+        CREATE TABLE IF NOT EXISTS want_to_read_cache (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            series_id INTEGER,
+            title TEXT NOT NULL,
+            author TEXT,
+            cover_url TEXT,
+            metadata_source TEXT NOT NULL,
+            metadata_id TEXT NOT NULL,
+            content_type TEXT DEFAULT 'MANGA',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(metadata_source, metadata_id)
+        )
+        """, commit=True)
+        LOGGER.info("want_to_read_cache table created or verified with correct structure")
+    except Exception as e:
+        LOGGER.warning(f"Error creating want_to_read_cache table: {e}")
+    
+    # Add content_type column to want_to_read_cache if it doesn't exist
+    try:
+        column_check = execute_query("PRAGMA table_info(want_to_read_cache)")
+        column_names = [col['name'] for col in column_check]
+        
+        if 'content_type' not in column_names:
+            try:
+                execute_query("ALTER TABLE want_to_read_cache ADD COLUMN content_type TEXT DEFAULT 'MANGA'", commit=True)
+                LOGGER.info("Added content_type column to want_to_read_cache table")
+            except Exception as add_err:
+                if 'duplicate column name' in str(add_err).lower():
+                    LOGGER.info("content_type column already exists; skipping add")
+                else:
+                    LOGGER.warning(f"Could not add content_type column: {add_err}")
+        else:
+            LOGGER.info("content_type column already exists in want_to_read_cache")
+    except Exception as e:
+        LOGGER.warning(f"Error checking want_to_read_cache columns: {e}")
     
     # Import here to avoid circular imports
     from backend.features.collection import setup_collection_tables

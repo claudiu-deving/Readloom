@@ -47,7 +47,10 @@ def get_library_items(content_type=None, ownership_status=None, format_type=None
         FROM series s
         LEFT JOIN volumes v ON s.id = v.series_id
         LEFT JOIN collection_items ci ON s.id = ci.series_id AND ci.item_type = 'VOLUME'
+        LEFT JOIN series_collections sc ON s.id = sc.series_id
+        LEFT JOIN collections c ON sc.collection_id = c.id
         WHERE 1=1
+        AND (c.name IS NOT NULL AND c.name != 'Want to read')
         """
         params = []
         
@@ -84,9 +87,12 @@ def get_library_stats():
         dict: Library statistics
     """
     try:
-        # Total series
+        # Total series (only items in collections that are not want-to-read)
         total_series = execute_query("""
-            SELECT COUNT(*) as count FROM series
+            SELECT COUNT(DISTINCT s.id) as count FROM series s
+            LEFT JOIN series_collections sc ON s.id = sc.series_id
+            LEFT JOIN collections c ON sc.collection_id = c.id
+            WHERE c.name IS NOT NULL AND c.name != 'Want to read'
         """)
         
         # Total volumes
@@ -94,16 +100,20 @@ def get_library_stats():
             SELECT COUNT(*) as count FROM volumes
         """)
         
-        # Books count
+        # Books count (only items in collections that are not want-to-read)
         books_count = execute_query("""
-            SELECT COUNT(*) as count FROM series 
-            WHERE UPPER(content_type) IN ('BOOK', 'NOVEL')
+            SELECT COUNT(DISTINCT s.id) as count FROM series s
+            LEFT JOIN series_collections sc ON s.id = sc.series_id
+            LEFT JOIN collections c ON sc.collection_id = c.id
+            WHERE UPPER(s.content_type) IN ('BOOK', 'NOVEL') AND c.name IS NOT NULL AND c.name != 'Want to read'
         """)
         
-        # Manga count
+        # Manga count (only items in collections that are not want-to-read)
         manga_count = execute_query("""
-            SELECT COUNT(*) as count FROM series 
-            WHERE UPPER(content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC')
+            SELECT COUNT(DISTINCT s.id) as count FROM series s
+            LEFT JOIN series_collections sc ON s.id = sc.series_id
+            LEFT JOIN collections c ON sc.collection_id = c.id
+            WHERE UPPER(s.content_type) IN ('MANGA', 'MANHWA', 'MANHUA', 'COMIC') AND c.name IS NOT NULL AND c.name != 'Want to read'
         """)
         
         # Owned volumes
@@ -199,3 +209,10 @@ def api_library_stats():
             'success': False,
             'error': str(e)
         }), 500
+
+
+@library_routes.route('/want-to-read')
+@setup_required
+def want_to_read():
+    """Want to read collection page."""
+    return render_template('want_to_read.html')

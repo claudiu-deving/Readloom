@@ -436,7 +436,8 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
                        author: str = None, publisher: str = None, isbn: str = None, 
                        genres: list = None, cover_url: str = None, published_date: str = None,
                        subjects: list = None, description: str = None, star_rating: float = None,
-                       reading_progress: int = None, user_description: str = None) -> bool:
+                       reading_progress: int = None, user_description: str = None,
+                       in_library: int = None, want_to_read: int = None) -> bool:
     """Ensure a README file exists in the series directory.
 
     Args:
@@ -457,6 +458,8 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
         star_rating (float, optional): User's star rating (0-5). Defaults to None.
         reading_progress (int, optional): Reading progress percentage (0-100). Defaults to None.
         user_description (str, optional): User's personal notes/comments. Defaults to None.
+        in_library (int, optional): Whether item is in library (0 or 1). Defaults to None.
+        want_to_read (int, optional): Whether item is in want-to-read (0 or 1). Defaults to None.
 
     Returns:
         bool: True if the README file exists or was created, False otherwise.
@@ -531,6 +534,12 @@ def ensure_readme_file(series_dir: Path, series_title: str, series_id: int, cont
                 f.write(f"ReadingProgress: {reading_progress}\n")
             if user_description:
                 f.write(f"UserNotes: {user_description}\n")
+            
+            # Library status flags
+            if in_library is not None:
+                f.write(f"InLibrary: {in_library}\n")
+            if want_to_read is not None:
+                f.write(f"WantToRead: {want_to_read}\n")
             
             # Timestamp
             f.write(f"Created: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")

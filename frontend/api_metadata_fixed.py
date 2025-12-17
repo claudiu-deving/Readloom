@@ -12,7 +12,7 @@ from frontend.middleware import setup_required
 from backend.features.metadata_service import (
     search_manga, get_manga_details, get_chapter_list, get_chapter_images,
     get_latest_releases, get_providers, update_provider, clear_cache,
-    import_manga_to_collection
+    import_manga_to_collection, add_to_want_to_read_collection
 )
 
 
@@ -412,4 +412,46 @@ def api_import_manga(provider, manga_id):
         return jsonify(result)
     except Exception as e:
         LOGGER.error(f"Error in import manga API: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
+@metadata_api_bp.route('/want-to-read/<provider>/<manga_id>', methods=['POST', 'DELETE'])
+@setup_required
+def api_add_to_want_to_read(provider, manga_id):
+    """Add or remove a manga/book from the "Want to read" collection.
+    
+    Args:
+        provider: The metadata provider (GoogleBooks, AniList, etc.)
+        manga_id: The manga/book ID from the provider
+        
+    Returns:
+        Response: Success or error message
+    """
+    try:
+        if request.method == 'POST':
+            content_type = request.json.get('content_type', 'MANGA') if request.json else 'MANGA'
+            
+            result = add_to_want_to_read_collection(manga_id, provider, content_type)
+            
+            if not result.get("success", False):
+                return jsonify(result), 400
+            
+            return jsonify(result)
+        
+        elif request.method == 'DELETE':
+            # Remove from want-to-read cache
+            from backend.internals.db import execute_query
+            
+            result = execute_query(
+                "DELETE FROM want_to_read_cache WHERE metadata_source = ? AND metadata_id = ?",
+                (provider, manga_id),
+                commit=True
+            )
+            
+            return jsonify({
+                "success": True,
+                "message": "Removed from Want to Read"
+            })
+    except Exception as e:
+        LOGGER.error(f"Error managing want to read: {e}")
         return jsonify({"error": str(e)}), 500

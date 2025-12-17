@@ -36,7 +36,7 @@ def sync_series_to_readme(series_id: int) -> bool:
             """SELECT 
                 id, title, description, author, publisher, cover_url, status, 
                 content_type, metadata_source, metadata_id, isbn, published_date, subjects,
-                star_rating, reading_progress, user_description, custom_path
+                star_rating, reading_progress, user_description, custom_path, in_library, want_to_read
             FROM series WHERE id = ?""",
             (series_id,)
         )
@@ -123,7 +123,9 @@ def sync_series_to_readme(series_id: int) -> bool:
             description=series.get('description'),
             star_rating=series.get('star_rating'),
             reading_progress=series.get('reading_progress'),
-            user_description=series.get('user_description')
+            user_description=series.get('user_description'),
+            in_library=series.get('in_library'),
+            want_to_read=series.get('want_to_read')
         )
         
         LOGGER.info(f"Synced README.txt for series {series_id}: {series['title']}")

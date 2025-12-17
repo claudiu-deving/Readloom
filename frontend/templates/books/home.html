@@ -359,8 +359,8 @@
             
             books.forEach(function(book) {
                 const coverHtml = book.cover_url 
-                    ? `<a href="/books/book/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><img src="${book.cover_url}" class="card-img-top book-cover" alt="${book.title}" style="cursor: pointer;"></a>`
-                    : `<a href="/books/book/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;"><i class="fas fa-book-open fa-3x text-muted"></i></div></a>`;
+                    ? `<a href="/books/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><img src="${book.cover_url}" class="card-img-top book-cover" alt="${book.title}" style="cursor: pointer;"></a>`
+                    : `<a href="/books/${book.id}" style="text-decoration: none; cursor: pointer; display: block;"><div class="card-img-top d-flex align-items-center justify-content-center bg-light" style="height: 200px; cursor: pointer;"><i class="fas fa-book-open fa-3x text-muted"></i></div></a>`;
                 
                 const html = `
                     <div class="col">
@@ -371,7 +371,7 @@
                                 <p class="card-text text-muted">${book.author || 'Unknown'}</p>
                             </div>
                             <div class="card-footer">
-                                <a href="/books/book/${book.id}" class="btn btn-primary btn-sm w-100">
+                                <a href="/books/${book.id}" class="btn btn-primary btn-sm w-100">
                                     <i class="fas fa-book-open me-1"></i> View Book
                                 </a>
                             </div>

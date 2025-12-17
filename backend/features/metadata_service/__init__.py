@@ -17,6 +17,7 @@ from .facade import (
     get_providers,
     update_provider,
     import_manga_to_collection,
+    add_to_want_to_read_collection,
 )
 
 __all__ = [
@@ -35,4 +36,5 @@ __all__ = [
     "get_providers",
     "update_provider",
     "import_manga_to_collection",
+    "add_to_want_to_read_collection",
 ]

@@ -1883,6 +1883,50 @@ def export_collection_api():
         return jsonify({"error": str(e)}), 500
 
 
+@api_bp.route('/collection/want-to-read', methods=['GET'])
+def get_want_to_read_api():
+    """Get all want-to-read entries (series/books with want_to_read tag).
+    
+    Returns:
+        Response: The want-to-read entries.
+    """
+    try:
+        # Query all collection items with want_to_read tag
+        items = execute_query("""
+            SELECT DISTINCT
+                ci.id as item_id,
+                ci.series_id,
+                ci.item_type,
+                ci.custom_tags,
+                s.id,
+                s.title,
+                s.author,
+                s.publisher,
+                s.cover_url,
+                s.content_type,
+                s.status,
+                s.description,
+                GROUP_CONCAT(DISTINCT c.name, ', ') as collection_names
+            FROM collection_items ci
+            JOIN series s ON ci.series_id = s.id
+            LEFT JOIN series_collections sc ON s.id = sc.series_id
+            LEFT JOIN collections c ON sc.collection_id = c.id
+            WHERE ci.custom_tags LIKE '%want_to_read%'
+            GROUP BY s.id
+            ORDER BY s.title ASC
+        """)
+        
+        return jsonify({
+            "success": True,
+            "items": items if items else [],
+            "count": len(items) if items else 0
+        })
+    
+    except Exception as e:
+        LOGGER.error(f"Error getting want-to-read entries: {e}")
+        return jsonify({"error": str(e)}), 500
+
+
 # Notifications endpoints
 @api_bp.route('/notifications', methods=['GET'])
 def get_notifications_api():

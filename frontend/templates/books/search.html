@@ -99,8 +99,11 @@
                                     <!-- Root folders will be populated dynamically -->
                                 </select>
                             </div>
-                            <button id="btnAddToCollection" class="btn btn-success w-100">
+                            <button id="btnAddToCollection" class="btn btn-success w-100 mb-2">
                                 <i class="fas fa-plus-circle me-2"></i> Add to Collection
+                            </button>
+                            <button id="btnWantToRead" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-bookmark me-2"></i> Want to Read
                             </button>
                         </div>
                     </div>
@@ -781,6 +784,10 @@
             $('#btnAddToCollection').data('book-id', bookId);
             $('#btnAddToCollection').data('provider', provider);
             
+            // Store book ID and provider for want to read button
+            $('#btnWantToRead').data('book-id', bookId);
+            $('#btnWantToRead').data('provider', provider);
+            
             // Ensure collections are loaded
             loadCollections();
             
@@ -969,6 +976,47 @@
                     
                     console.error('Error importing book:', xhr.responseText);
                     notificationManager.error('Failed to add to collection');
+                }
+            });
+        });
+        
+        // Want to read button click
+        $('#btnWantToRead').on('click', function() {
+            const bookId = $(this).data('book-id');
+            const provider = $(this).data('provider');
+            
+            // Disable button and show loading state
+            const $btn = $(this);
+            const originalText = $btn.html();
+            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Adding...');
+            
+            // Add to want to read collection
+            $.ajax({
+                url: `/api/metadata/want-to-read/${provider}/${bookId}`,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    content_type: 'BOOK',
+                }),
+                success: function(data) {
+                    // Reset button
+                    $btn.prop('disabled', false).html(originalText);
+                    
+                    // Close details modal
+                    bootstrap.Modal.getInstance(document.getElementById('bookDetailsModal')).hide();
+                    
+                    if (data.success) {
+                        notificationManager.success('Added to "Want to read"', data.message);
+                    } else {
+                        notificationManager.error(data.message || 'Failed to add to want to read');
+                    }
+                },
+                error: function(xhr) {
+                    // Reset button
+                    $btn.prop('disabled', false).html(originalText);
+                    
+                    console.error('Error adding to want to read:', xhr.responseText);
+                    notificationManager.error('Failed to add to want to read');
                 }
             });
         });

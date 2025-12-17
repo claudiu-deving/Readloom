@@ -5,6 +5,102 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2025-12-17
+
+### Added
+- **"Want to read" Collection Feature (#204)**:
+  - New "Want to read" button in search results (manga and books)
+  - Automatic creation of default "Want to read" collection per content type
+  - Series added to "Want to read" collection are tagged with "want_to_read" tag
+  - Automatic tag removal when reading progress is added (READING or READ status)
+  - Uses same root folder as active/default collection for folder structure
+  - Supports all content types: MANGA, MANHWA, MANHUA, COMIC, BOOK
+  - Files: `frontend/api_metadata.py`, `backend/features/metadata_service/facade.py`, `frontend/templates/manga/search.html`, `frontend/templates/search.html`, `backend/features/collection/mutations.py`
+
+- **Dynamic Want-to-Read Button with Toggle Functionality**:
+  - "Want to Read" button on book and manga detail pages now dynamically reflects current state
+  - Button shows filled bookmark icon (`fa-solid fa-bookmark`) when item is in want-to-read
+  - Button shows outline bookmark icon (`fa-regular fa-bookmark`) when item is not in want-to-read
+  - Button text changes to "Remove from Want to Read" when item is in cache
+  - Button text shows "Add to Want to Read" when item is not in cache
+  - Toggle functionality allows users to add/remove items directly from detail pages
+  - Consistent UI across manga series detail page and book detail page
+  - Files: `frontend/templates/manga/series.html`, `frontend/templates/books/book.html`, `frontend/api_metadata_fixed.py`
+
+- **Want-to-Read Modal Enhancements**:
+  - Modal now displays "Remove from Want to Read" button with filled bookmark icon for items in cache
+  - "Go to Book/Manga" button appears for items already in the library
+  - Modal backdrop properly cleans up when closed (fixes lingering gray overlay)
+  - Dynamic button state management based on library and cache status
+  - Files: `frontend/templates/want_to_read.html`, `frontend/ui_complete.py`
+
+- **NotificationManager Improvements**:
+  - All notifications now use consistent 5-second display duration
+  - Timer display hidden by default, showing only notification message
+  - Improved text clarity with increased font size (15px), font weight (600), and letter spacing
+  - Enhanced contrast for all notification types (success, error, warning, info)
+  - Better readability with improved line height (1.5)
+  - Files: `frontend/static/js/notifications.js`, `frontend/static/css/notifications.css`
+
+- **Persistent Notifications Across Page Navigation (#236)**:
+  - Notifications now persist across page reloads and navigation events
+  - Automatically stores active notifications before page unload
+  - Restores notifications after page navigation or refresh
+  - **Timer Continuation**: Notification timers continue from where they left off after refresh
+    - Captures remaining time before page unload
+    - Calculates elapsed time during page reload
+    - Resumes with accurate remaining duration
+    - Notifications expire if timer runs out during page transition
+  - **Animation Persistence**: Restored notifications appear immediately without replaying animations
+    - Slide-in animation skipped for restored notifications
+    - Notifications appear in their final state instantly
+    - Only new notifications trigger the slide-in animation
+  - Supports both traditional page navigation and SPA (Single Page Application) navigation
+  - Automatic detection of same-domain link clicks for notification persistence
+  - Manual persistence option via `persistent` parameter in notification methods
+  - Helper function `showPersistent()` for explicit persistent notifications
+  - Graceful error handling with localStorage fallback
+  - Notifications can be excluded from persistence with `data-no-persist` attribute on links
+  - Files: `frontend/static/js/notifications.js`
+
+### Fixed
+- **Want-to-Read Cache Database Structure**:
+  - Fixed incorrect `UNIQUE(series_id)` constraint that prevented multiple items from being added
+  - Changed to correct `UNIQUE(metadata_source, metadata_id)` constraint
+  - Added `content_type` column to track BOOK, MANGA, MANHWA, etc.
+  - Automatic migration for existing databases
+  - Files: `backend/internals/db.py`
+
+- **Want-to-Read from Search Results**:
+  - Fixed silent failures when adding items from search to want-to-read cache
+  - Root cause: Incorrect UNIQUE constraint on series_id
+  - Now properly stores items with metadata_source and metadata_id
+  - Works for both books and manga from search results
+  - Files: `backend/features/want_to_read_cache.py`, `backend/features/metadata_service/facade.py`
+
+- **Want-to-Read from Manga Library**:
+  - Fixed "Failed to load series data" error when adding manga from library to want-to-read
+  - Exposed `seriesId` globally in manga series detail page
+  - Properly passes series metadata to want-to-read endpoint
+  - Files: `frontend/templates/manga/series.html`
+
+- **Want-to-Read Removal Endpoint**:
+  - Added DELETE method support to `/api/metadata/want-to-read/<provider>/<metadata_id>` endpoint
+  - Allows removing items from want-to-read cache by metadata source and ID
+  - Consistent endpoint for both adding (POST) and removing (DELETE) items
+  - Files: `frontend/api_metadata_fixed.py`
+
+- **Modal Backdrop Cleanup**:
+  - Fixed lingering gray overlay that persisted after closing want-to-read item details modal
+  - Added event listener to remove backdrop elements on modal hide
+  - Restores body scroll when modal closes
+  - Files: `frontend/templates/want_to_read.html`
+
+- **Missing jsonify Import**:
+  - Added missing `jsonify` import to `ui_complete.py`
+  - Fixed `NameError: name 'jsonify' is not defined` when getting want-to-read details
+  - Files: `frontend/ui_complete.py`
+
 ## [0.2.9] - 2025-12-17
 
 ### Added
