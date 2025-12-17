@@ -68,6 +68,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Graceful fallback to defaults if localStorage is unavailable
   - Files: `frontend/static/js/persistent-preferences.js`, `frontend/templates/manga/home.html`, `frontend/templates/books/home.html`, `frontend/templates/manga_layout.html`, `frontend/templates/books_layout.html`
 
+- **Collection Manager Info Icons and Tooltips (#182)**:
+  - Replaced all info alert boxes with info icons and tooltips across the application
+  - **Collections Manager page**: Removed alert box, added info icon with tooltip to title
+  - **Collections page (Settings tab)**: Removed alert box, added info icon with tooltip to title
+  - **Setup Wizard**: Replaced description text with info icon and tooltip in Step 1 title
+  - **Data Sync tab (Settings)**: Added info icons with tooltips to all 3 sync operations:
+    - Author README Sync: Explains synchronization and merge mode behavior
+    - Book README Sync: Explains synchronization and merge mode behavior
+    - Manga README Sync: Explains synchronization and merge mode behavior
+  - Tooltips appear on hover with right placement for better UX
+  - Removed redundant alert boxes, keeping UI cleaner and more intuitive
+  - Implemented Bootstrap tooltip initialization in all affected templates
+  - Files: `frontend/templates/collections_manager.html`, `frontend/templates/collections.html`, `frontend/templates/settings.html`, `frontend/templates/setup_wizard.html`
+
 - **Book Genres Display and Edit Modal Population**:
   - Fixed genres not displaying in book detail page by using `book.subjects` field directly
   - Updated edit modal to populate genres field with `book.subjects` instead of empty `book.genres`
