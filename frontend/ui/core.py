@@ -64,3 +64,9 @@ def search():
 def notifications():
     """Notifications page."""
     return render_template('notifications.html')
+
+
+@core_routes.route('/offline')
+def offline():
+    """Offline fallback page."""
+    return render_template('offline.html')

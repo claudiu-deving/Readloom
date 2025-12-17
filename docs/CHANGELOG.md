@@ -5,6 +5,44 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.9] - 2025-12-17
+
+### Added
+- **Progressive Web App (PWA) Implementation**:
+  - Full PWA support for installation on desktop and mobile devices
+  - Service worker for offline functionality and caching
+  - Offline fallback page with helpful information
+  - Automatic cache management with intelligent caching strategies:
+    - **Cache First**: Static assets (CSS, JS, images, fonts)
+    - **Network First**: API calls and HTML pages with offline fallback
+  - Background sync for queued actions when connection is restored
+  - Push notification support with subscription management
+  - App manifest with metadata, icons, and shortcuts
+  - PWA initialization script with:
+    - Service worker registration and update detection
+    - Install prompt handling and custom install button
+    - Offline detection with user notifications
+    - Action queuing for offline operations
+    - Push notification subscription management
+  - Meta tags for mobile web app support (iOS, Android)
+  - Separate caches for static assets, dynamic content, and API responses
+  - Automatic update notifications when new version available
+  - Files: `frontend/static/manifest.json`, `frontend/static/js/service-worker.js`, `frontend/static/js/pwa-init.js`, `frontend/templates/offline.html`, `frontend/ui/core.py`, `docs/features/PWA.md`
+
+### Fixed
+- **Service Worker Static Asset Caching**:
+  - Modified service worker to gracefully handle missing static files
+  - Removed CDN-hosted assets from `STATIC_ASSETS` list to prevent 404 errors
+  - Added error handling to `cache.add()` operations to prevent installation failures
+  - Service worker now continues installation even if some assets cannot be cached
+  - Files: `frontend/static/js/service-worker.js`
+
+- **Dashboard JavaScript Errors**:
+  - Removed calls to non-existent functions (`loadAuthorsData()`, `loadBooksData()`, `loadMangaData()`)
+  - These functions were attempting to access DOM elements that don't exist in the dashboard template
+  - Fixes `TypeError: document.getElementById(...) is null` errors in browser console
+  - Files: `frontend/templates/dashboard.html`
+
 ## [0.2.8] - 2025-12-15
 
 ### Added

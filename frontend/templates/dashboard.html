@@ -6,30 +6,64 @@
 
 {% block styles %}
 <style>
+    :root {
+        --bs-body-text-align: left !important;
+    }
+    
+    * {
+        -webkit-text-size-adjust: 100% !important;
+    }
+    
+    div[style*="text-transform: uppercase"] {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        font-size: 0.9rem !important;
+        text-align: left !important;
+    }
+    
     .stats-card {
         transition: all 0.3s;
         border-radius: 10px;
-        overflow: hidden;
+        overflow: visible !important;
     }
     
     .stats-card:hover {
-        /* transform: translateY(-5px); */
+        transform: translateY(0);
+    }
+    
+    .stats-card .card-body {
+        overflow: visible !important;
+        display: block !important;
+        height: auto !important;
+        min-height: auto !important;
     }
     
     .stats-icon {
         font-size: 2.5rem;
         opacity: 0.8;
+        text-align: right;
+        margin-top: 1rem;
     }
     
     .stats-number {
         font-size: 2rem;
         font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: inline-block !important;
     }
     
     .stats-label {
         font-size: 0.9rem;
         text-transform: uppercase;
         letter-spacing: 1px;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        margin-bottom: 1rem;
+        color: currentColor !important;
+        font-weight: 500;
+        display: inline-block !important;
+        width: 100%;
     }
     
     .upcoming-release {
@@ -83,6 +117,104 @@
         position: relative;
         height: 250px;
     }
+    
+    @media (max-width: 768px) {
+        div[style*="text-transform: uppercase"] {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            font-size: 0.9rem !important;
+            color: white !important;
+            line-height: 1.2 !important;
+        }
+        
+        .stats-card {
+            min-height: auto !important;
+        }
+        
+        .stats-card .card-body {
+            padding: 1.5rem 1rem !important;
+            min-height: 120px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            overflow: visible !important;
+        }
+        
+        .stats-card .card-body > div:first-child {
+            display: block !important;
+        }
+        
+        .stats-icon {
+            font-size: 2rem !important;
+            margin-top: 0.5rem !important;
+        }
+        
+        .stats-number {
+            font-size: 1.5rem !important;
+            margin-bottom: 0.25rem !important;
+            display: block !important;
+        }
+        
+        .stats-label {
+            font-size: 0.75rem !important;
+            line-height: 1.2 !important;
+            margin-bottom: 0.5rem !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            color: white !important;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        div[style*="text-transform: uppercase"] {
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            font-size: 0.9rem !important;
+            color: white !important;
+            line-height: 1.1 !important;
+        }
+        
+        .stats-card {
+            min-height: auto !important;
+        }
+        
+        .stats-card .card-body {
+            padding: 1rem !important;
+            min-height: 100px !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            overflow: visible !important;
+        }
+        
+        .stats-card .card-body > div:first-child {
+            display: block !important;
+        }
+        
+        .stats-icon {
+            font-size: 1.75rem !important;
+            margin-top: 0.5rem !important;
+        }
+        
+        .stats-number {
+            font-size: 1.25rem !important;
+            margin-bottom: 0.25rem !important;
+            display: block !important;
+        }
+        
+        .stats-label {
+            font-size: 0.75rem !important;
+            line-height: 1.1 !important;
+            margin-bottom: 0.5rem !important;
+            display: block !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            color: white !important;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -101,17 +233,13 @@
             <!-- Stats Cards -->
             <div class="col-md-3 mb-4">
                 <a href="/manga" style="text-decoration: none; cursor: pointer;">
-                    <div class="card stats-card bg-primary text-white h-100" style="cursor: pointer;">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="stats-number" id="manga-series-count">0</div>
-                                    <div class="stats-label">Manga Series</div>
-                                </div>
-                                <div class="stats-icon">
-                                    <i class="fas fa-book"></i>
-                                </div>
-                            </div>
+                    <div style="background-color: #0d6efd; color: white; border-radius: 10px; padding: 1.5rem; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;">
+                        <div>
+                            <div id="manga-series-count" style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">0</div>
+                            <div style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; color: white;">Manga Series</div>
+                        </div>
+                        <div style="font-size: 2.5rem; text-align: right;">
+                            <i class="fas fa-book"></i>
                         </div>
                     </div>
                 </a>
@@ -120,17 +248,13 @@
             <!-- Books Card -->
             <div class="col-md-3 mb-4">
                 <a href="/books" style="text-decoration: none; cursor: pointer;">
-                    <div class="card stats-card bg-success text-white h-100" style="cursor: pointer;">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="stats-number" id="books-count">0</div>
-                                    <div class="stats-label">Books</div>
-                                </div>
-                                <div class="stats-icon">
-                                    <i class="fas fa-book-open"></i>
-                                </div>
-                            </div>
+                    <div style="background-color: #198754; color: white; border-radius: 10px; padding: 1.5rem; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;">
+                        <div>
+                            <div id="books-count" style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">0</div>
+                            <div style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; color: white;">Books</div>
+                        </div>
+                        <div style="font-size: 2.5rem; text-align: right;">
+                            <i class="fas fa-book-open"></i>
                         </div>
                     </div>
                 </a>
@@ -139,17 +263,13 @@
             <!-- Authors Card -->
             <div class="col-md-3 mb-4">
                 <a href="/authors" style="text-decoration: none; cursor: pointer;">
-                    <div class="card stats-card bg-info text-white h-100" style="cursor: pointer;">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div>
-                                    <div class="stats-number" id="authors-count">0</div>
-                                    <div class="stats-label">Authors</div>
-                                </div>
-                                <div class="stats-icon">
-                                    <i class="fas fa-user-edit"></i>
-                                </div>
-                            </div>
+                    <div style="background-color: #0dcaf0; color: white; border-radius: 10px; padding: 1.5rem; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;">
+                        <div>
+                            <div id="authors-count" style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">0</div>
+                            <div style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; color: white;">Authors</div>
+                        </div>
+                        <div style="font-size: 2.5rem; text-align: right;">
+                            <i class="fas fa-user-edit"></i>
                         </div>
                     </div>
                 </a>
@@ -191,15 +311,13 @@
     
     <div class="col-md-3 mb-4">
         <div class="card stats-card bg-warning text-white h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <div class="stats-number" id="releases-today">0</div>
-                        <div class="stats-label">Today's Releases</div>
-                    </div>
-                    <div class="stats-icon">
-                        <i class="fas fa-calendar-day"></i>
-                    </div>
+            <div class="card-body" style="display: flex; flex-direction: column; justify-content: space-between; overflow: visible;">
+                <div>
+                    <div class="stats-number" id="releases-today" style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">0</div>
+                    <div class="stats-label" style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; color: white;">Today's Releases</div>
+                </div>
+                <div class="stats-icon" style="font-size: 2.5rem; text-align: right;">
+                    <i class="fas fa-calendar-day"></i>
                 </div>
             </div>
         </div>
@@ -358,15 +476,6 @@
         
         // Load recent series
         loadRecentSeries();
-        
-        // Load authors data
-        loadAuthorsData();
-        
-        // Load books data
-        loadBooksData();
-        
-        // Load manga data
-        loadMangaData();
         
         // Note: Dashboard doesn't have content type tabs for recent series
         // Recent series always shows all content (books and manga)
