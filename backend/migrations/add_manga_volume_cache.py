@@ -22,7 +22,7 @@ def migrate():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             manga_title TEXT NOT NULL,
             manga_title_normalized TEXT NOT NULL,
-            anilist_id TEXT,
+            metadata_id TEXT,
             mal_id TEXT,
             chapter_count INTEGER NOT NULL DEFAULT 0,
             volume_count INTEGER NOT NULL DEFAULT 0,
@@ -37,8 +37,8 @@ def migrate():
     
     # Create indexes for better performance
     execute_query("""
-        CREATE INDEX IF NOT EXISTS idx_manga_cache_anilist 
-        ON manga_volume_cache(anilist_id)
+        CREATE INDEX IF NOT EXISTS idx_manga_cache_metadata 
+        ON manga_volume_cache(metadata_id)
     """, commit=True)
     
     execute_query("""

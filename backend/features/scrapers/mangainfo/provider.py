@@ -182,10 +182,10 @@ class MangaInfoProvider:
             Cached data dict or None if not found/stale
         """
         try:
-            # Try to find by AniList ID first (most accurate)
+            # Try to find by metadata_id first (most accurate)
             if anilist_id:
                 result = execute_query(
-                    "SELECT * FROM manga_volume_cache WHERE anilist_id = ? ORDER BY refreshed_at DESC LIMIT 1",
+                    "SELECT * FROM manga_volume_cache WHERE metadata_id = ? ORDER BY refreshed_at DESC LIMIT 1",
                     (anilist_id,)
                 )
                 if result:
@@ -355,7 +355,7 @@ class MangaInfoProvider:
                     """
                     UPDATE manga_volume_cache 
                     SET chapter_count = ?, volume_count = ?, source = ?, status = ?,
-                        refreshed_at = CURRENT_TIMESTAMP, refresh_count = ?, anilist_id = ?
+                        refreshed_at = CURRENT_TIMESTAMP, refresh_count = ?, metadata_id = ?
                     WHERE manga_title_normalized = ?
                     """,
                     (chapter_count, volume_count, source, status, refresh_count, anilist_id, normalized_title),
@@ -367,7 +367,7 @@ class MangaInfoProvider:
                 execute_query(
                     """
                     INSERT INTO manga_volume_cache 
-                    (manga_title, manga_title_normalized, anilist_id, chapter_count, volume_count, source, status)
+                    (manga_title, manga_title_normalized, metadata_id, chapter_count, volume_count, source, status)
                     VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
                     (manga_title, normalized_title, anilist_id, chapter_count, volume_count, source, status),

@@ -21,6 +21,9 @@ def add_to_collection(
     ownership_status: str = 'OWNED',
     read_status: str = 'UNREAD',
     format: str = 'PHYSICAL',
+    digital_format: str = 'NONE',
+    has_file: int = 0,
+    ebook_file_id: Optional[int] = None,
     condition: str = 'NONE',
     purchase_date: Optional[str] = None,
     purchase_price: Optional[float] = None,
@@ -72,6 +75,9 @@ def add_to_collection(
                 ownership_status = ?,
                 read_status = ?,
                 format = ?,
+                digital_format = ?,
+                has_file = ?,
+                ebook_file_id = ?,
                 condition = ?,
                 purchase_date = ?,
                 purchase_price = ?,
@@ -85,6 +91,9 @@ def add_to_collection(
                 ownership_status,
                 read_status,
                 format,
+                digital_format,
+                has_file,
+                ebook_file_id,
                 condition,
                 purchase_date,
                 purchase_price,
@@ -100,10 +109,10 @@ def add_to_collection(
             insert_query = """
             INSERT INTO collection_items (
                 series_id, volume_id, chapter_id, item_type,
-                ownership_status, read_status, format, condition,
-                purchase_date, purchase_price, purchase_location,
+                ownership_status, read_status, format, digital_format, has_file, ebook_file_id,
+                condition, purchase_date, purchase_price, purchase_location,
                 notes, custom_tags
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
             item_id = execute_query(insert_query, (
                 series_id,
@@ -113,6 +122,9 @@ def add_to_collection(
                 ownership_status,
                 read_status,
                 format,
+                digital_format,
+                has_file,
+                ebook_file_id,
                 condition,
                 purchase_date,
                 purchase_price,

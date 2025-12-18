@@ -148,7 +148,7 @@ def setup_db() -> None:
     """Set up the database schema."""
     LOGGER.info("Setting up database schema")
     
-    # Create series table
+    # Create series table with all columns
     execute_query("""
     CREATE TABLE IF NOT EXISTS series (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -162,131 +162,48 @@ def setup_db() -> None:
         metadata_source TEXT,
         metadata_id TEXT,
         custom_path TEXT,
+        isbn TEXT,
+        published_date TEXT,
+        subjects TEXT,
+        user_description TEXT,
+        star_rating REAL DEFAULT 0,
+        reading_progress INTEGER DEFAULT 0,
+        in_library INTEGER DEFAULT 0,
+        want_to_read INTEGER DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """, commit=True)
     
-    # Add content_type column to series table if it doesn't exist
+    # Check and add any missing columns for existing databases
     try:
-        # Check existing columns
         column_check = execute_query("PRAGMA table_info(series)")
         column_names = [col['name'] for col in column_check]
-
-        # Add content_type if missing
-        if 'content_type' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN content_type TEXT DEFAULT 'MANGA'", commit=True)
-                LOGGER.info("Added content_type column to series table")
-            except Exception as add_err:
-                # If another process already added it or SQLite reports duplicate, ignore
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("content_type column already exists; skipping add")
-                else:
-                    raise
-
-        # Add custom_path if missing
-        if 'custom_path' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN custom_path TEXT", commit=True)
-                LOGGER.info("Added custom_path column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("custom_path column already exists; skipping add")
-                else:
-                    raise
         
-        # Add isbn if missing
-        if 'isbn' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN isbn TEXT", commit=True)
-                LOGGER.info("Added isbn column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("isbn column already exists; skipping add")
-                else:
-                    raise
+        # List of columns that should exist with their definitions
+        required_columns = [
+            ('isbn', 'TEXT'),
+            ('published_date', 'TEXT'),
+            ('subjects', 'TEXT'),
+            ('user_description', 'TEXT'),
+            ('star_rating', 'REAL DEFAULT 0'),
+            ('reading_progress', 'INTEGER DEFAULT 0'),
+            ('in_library', 'INTEGER DEFAULT 0'),
+            ('want_to_read', 'INTEGER DEFAULT 0'),
+        ]
         
-        # Add published_date if missing
-        if 'published_date' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN published_date TEXT", commit=True)
-                LOGGER.info("Added published_date column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("published_date column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add subjects if missing
-        if 'subjects' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN subjects TEXT", commit=True)
-                LOGGER.info("Added subjects column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("subjects column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add user_description if missing
-        if 'user_description' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN user_description TEXT", commit=True)
-                LOGGER.info("Added user_description column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("user_description column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add star_rating if missing
-        if 'star_rating' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN star_rating REAL DEFAULT 0", commit=True)
-                LOGGER.info("Added star_rating column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("star_rating column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add reading_progress if missing
-        if 'reading_progress' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN reading_progress INTEGER DEFAULT 0", commit=True)
-                LOGGER.info("Added reading_progress column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("reading_progress column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add in_library if missing (0 = not in library, 1 = in library)
-        if 'in_library' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN in_library INTEGER DEFAULT 0", commit=True)
-                LOGGER.info("Added in_library column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("in_library column already exists; skipping add")
-                else:
-                    raise
-        
-        # Add want_to_read if missing (0 = not in want to read, 1 = in want to read)
-        if 'want_to_read' not in column_names:
-            try:
-                execute_query("ALTER TABLE series ADD COLUMN want_to_read INTEGER DEFAULT 0", commit=True)
-                LOGGER.info("Added want_to_read column to series table")
-            except Exception as add_err:
-                if 'duplicate column name' in str(add_err).lower():
-                    LOGGER.info("want_to_read column already exists; skipping add")
-                else:
-                    raise
+        for col_name, col_type in required_columns:
+            if col_name not in column_names:
+                try:
+                    execute_query(f"ALTER TABLE series ADD COLUMN {col_name} {col_type}", commit=True)
+                    LOGGER.info(f"Added {col_name} column to series table")
+                except Exception as add_err:
+                    if 'duplicate column name' in str(add_err).lower():
+                        LOGGER.debug(f"{col_name} column already exists; skipping add")
+                    else:
+                        LOGGER.warning(f"Could not add {col_name} column: {add_err}")
     except Exception as e:
-        LOGGER.error(f"Error checking/adding columns to series table: {e}")
-        import traceback
-        LOGGER.error(traceback.format_exc())
+        LOGGER.warning(f"Error checking/adding columns to series table: {e}")
     
     # Create volumes table
     execute_query("""
@@ -436,9 +353,15 @@ def setup_db() -> None:
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         manga_title TEXT NOT NULL,
         manga_title_normalized TEXT NOT NULL,
-        volumes_data TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        metadata_id TEXT,
+        mal_id TEXT,
+        chapter_count INTEGER NOT NULL DEFAULT 0,
+        volume_count INTEGER NOT NULL DEFAULT 0,
+        source TEXT NOT NULL,
+        status TEXT,
+        cached_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        refreshed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        refresh_count INTEGER DEFAULT 0,
         UNIQUE(manga_title_normalized)
     )
     """, commit=True)
@@ -517,6 +440,30 @@ def setup_db() -> None:
     
     # Set up collection tracking tables
     setup_collection_tables()
+    
+    # Add missing columns to collection_items table for existing databases
+    try:
+        column_check = execute_query("PRAGMA table_info(collection_items)")
+        column_names = [col['name'] for col in column_check]
+        
+        missing_columns = [
+            ('has_file', 'INTEGER DEFAULT 0'),
+            ('digital_format', "TEXT CHECK(digital_format IN ('PDF', 'EPUB', 'CBZ', 'CBR', 'MOBI', 'AZW', 'NONE'))"),
+            ('ebook_file_id', 'INTEGER'),
+        ]
+        
+        for col_name, col_type in missing_columns:
+            if col_name not in column_names:
+                try:
+                    execute_query(f"ALTER TABLE collection_items ADD COLUMN {col_name} {col_type}", commit=True)
+                    LOGGER.info(f"Added {col_name} column to collection_items table")
+                except Exception as add_err:
+                    if 'duplicate column name' in str(add_err).lower():
+                        LOGGER.debug(f"{col_name} column already exists; skipping add")
+                    else:
+                        LOGGER.warning(f"Could not add {col_name} column: {add_err}")
+    except Exception as e:
+        LOGGER.warning(f"Error checking/adding columns to collection_items table: {e}")
     
     # Set up notifications tables
     setup_notifications_tables()

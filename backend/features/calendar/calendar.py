@@ -180,7 +180,7 @@ def update_calendar(series_id: Optional[int] = None) -> None:
                     # Skip invalid dates
                     continue
         
-        # For AniList series, ensure volumes are included in the calendar
+        # For AniList series, ensure volumes AND chapters are included in the calendar
         # This helps ensure our volume date distribution logic takes effect
         if series_id is not None:
             # If we're updating a specific series, check if it's from AniList
@@ -201,7 +201,7 @@ def update_calendar(series_id: Optional[int] = None) -> None:
                 "SELECT id, title FROM series WHERE metadata_source = 'AniList'"
             )
         
-        # Process AniList volumes
+        # Process AniList volumes and chapters
         for series in anilist_series:
             series_id = series['id']
             series_title = series.get('title')
@@ -253,6 +253,51 @@ def update_calendar(series_id: Optional[int] = None) -> None:
                         LOGGER.info(f"Added AniList volume {volume['volume_number']} for {series_title} to calendar")
                 except (ValueError, TypeError) as e:
                     LOGGER.warning(f"Skipped AniList volume due to date error: {e}")
+            
+            # Also add all chapters for AniList series to the calendar
+            chapters = execute_query(
+                """
+                SELECT id, chapter_number, title, release_date
+                FROM chapters 
+                WHERE series_id = ? AND release_date IS NOT NULL
+                """,
+                (series_id,)
+            )
+            
+            for chapter in chapters:
+                try:
+                    release_date = datetime.fromisoformat(chapter["release_date"])
+                    
+                    # Check if this event already exists
+                    existing = execute_query(
+                        """
+                        SELECT id FROM calendar_events 
+                        WHERE series_id = ? AND chapter_id = ? AND event_date = ?
+                        """,
+                        (series_id, chapter["id"], chapter["release_date"])
+                    )
+                    
+                    if not existing:
+                        # Always include AniList chapters
+                        execute_query(
+                            """
+                            INSERT INTO calendar_events 
+                            (series_id, chapter_id, title, description, event_date, event_type) 
+                            VALUES (?, ?, ?, ?, ?, ?)
+                            """,
+                            (
+                                series_id,
+                                chapter["id"],
+                                f"Chapter {chapter['chapter_number']} - {series_title}",
+                                f"Release of chapter {chapter['chapter_number']}: {chapter['title']}",
+                                chapter["release_date"],
+                                "CHAPTER_RELEASE"
+                            ),
+                            commit=True
+                        )
+                        LOGGER.info(f"Added AniList chapter {chapter['chapter_number']} for {series_title} to calendar")
+                except (ValueError, TypeError) as e:
+                    LOGGER.warning(f"Skipped AniList chapter due to date error: {e}")
         
         # Comment out cleanup to keep all events for testing
         # execute_query(

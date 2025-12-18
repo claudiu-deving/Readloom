@@ -270,6 +270,19 @@ def import_book_with_author_folder(provider, book_id):
         result["author_folder_path"] = str(author_folder_path)
         result["book_folder_path"] = str(book_folder_path)
         
+        # Update the calendar to include the newly imported book's release dates
+        try:
+            from backend.features.calendar import update_calendar
+            if "series_id" in result:
+                LOGGER.info(f"Updating calendar for newly imported series (ID: {result.get('series_id')})")
+                update_calendar(series_id=result.get('series_id'))
+            else:
+                LOGGER.info("Updating calendar after book import")
+                update_calendar()
+        except Exception as e:
+            LOGGER.error(f"Error updating calendar after import: {e}")
+            # Continue anyway - we don't want to fail the import if calendar update fails
+        
         return jsonify(result)
         
     except Exception as e:

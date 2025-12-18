@@ -5,6 +5,40 @@ All notable changes to Readloom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2025-12-18
+
+### Fixed
+- **Calendar Entries for File System Imports**:
+  - Fixed missing calendar entries for volumes and chapters when importing series via file system
+  - File system imports now fetch actual chapter data with real release dates from metadata providers (MangaFire, etc.)
+  - Completed series now show correct historical release dates instead of placeholder future dates
+  - Unified architecture between search imports and file system imports for consistent release data
+  - Added `update_calendar()` call after series enrichment to ensure calendar events are created
+  - Files: `backend/features/metadata_service/facade.py`, `backend/features/ebook_files.py`, `backend/features/calendar/calendar.py`
+
+- **Database Schema Issues for Fresh Installations**:
+  - Fixed "no such column" errors for `metadata_id`, `refresh_count`, `has_file`, `digital_format`, and `ebook_file_id`
+  - Ensured all missing columns are properly created in `collection_items` and `manga_volume_cache` tables
+  - Fixed duplicate column errors in database initialization
+  - Files: `backend/internals/db.py`, `backend/migrations/0022_fix_manga_volume_cache_schema.py`
+
+- **Function Signature Mismatches**:
+  - Fixed `add_to_collection()` function signature to include `digital_format`, `has_file`, and `ebook_file_id` parameters
+  - Fixed `NOT NULL constraint failed: collection_items.ownership_status` error in `scan_folder_structure`
+  - Fixed `NOT NULL constraint failed: collection_items.read_status` error in folder-based volume creation
+  - Files: `backend/features/collection/mutations.py`, `backend/features/ebook_files.py`
+
+- **Chapter Data Handling**:
+  - Fixed `TypeError: 'int' object is not iterable` when AniList returns chapter count as integer
+  - `populate_volumes_and_chapters()` now properly handles both chapter lists and chapter counts
+  - Chapters are created with actual release dates from providers instead of placeholder dates
+  - Files: `backend/features/metadata_service/facade.py`
+
+- **Volume Release Dates**:
+  - Fixed volumes being created with past release dates, preventing them from appearing in calendar
+  - Default volumes now have future release dates (spaced 90 days apart starting from today)
+  - Files: `backend/features/metadata_service/facade.py`
+
 ## [0.3.0] - 2025-12-17
 
 ### Added

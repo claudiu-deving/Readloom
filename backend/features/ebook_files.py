@@ -444,6 +444,9 @@ def get_status_from_provider(metadata_source: str, metadata_id: str, content_typ
 def enrich_series_metadata(series_id: int, series_title: str, content_type: str = 'MANGA') -> bool:
     """Enrich series metadata from appropriate metadata provider based on content type.
     
+    This function now checks for existing metadata_id and metadata_source first,
+    then uses those to fetch complete data from the provider (same as search import).
+    
     Args:
         series_id (int): The series ID.
         series_title (str): The series title.
@@ -455,15 +458,67 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
     try:
         # Get current series data to preserve existing metadata from README
         current_series = execute_query(
-            "SELECT status, author, description, cover_url FROM series WHERE id = ?",
+            "SELECT status, author, description, cover_url, metadata_id, metadata_source FROM series WHERE id = ?",
             (series_id,)
         )
         current_status = current_series[0]['status'] if current_series else None
         current_author = current_series[0]['author'] if current_series else None
         current_description = current_series[0]['description'] if current_series else None
         current_cover_url = current_series[0]['cover_url'] if current_series else None
+        existing_metadata_id = current_series[0].get('metadata_id') if current_series else None
+        existing_metadata_source = current_series[0].get('metadata_source') if current_series else None
         
-        if content_type == 'MANGA':
+        # If we already have metadata_id and metadata_source, use them directly (faster path)
+        if existing_metadata_id and existing_metadata_source:
+            LOGGER.info(f"Using existing metadata_id={existing_metadata_id} from {existing_metadata_source} for series {series_id}")
+            metadata_id = existing_metadata_id
+            metadata_source = existing_metadata_source
+            manga_details = None
+            
+            # Fetch full details directly using the metadata_id
+            try:
+                if metadata_source == 'AniList' and content_type == 'MANGA':
+                    from backend.features.metadata_providers.anilist import AniListProvider
+                    provider_instance = AniListProvider()
+                    manga_details = provider_instance.get_manga_details(metadata_id)
+                    if manga_details:
+                        title = manga_details.get('title', series_title)
+                        description = manga_details.get('description', '')
+                        cover_url = manga_details.get('cover_url', '')
+                        author = manga_details.get('author', 'Unknown')
+                        provider_status = manga_details.get('status', 'Unknown')
+                        status = provider_status if (not current_status or current_status == 'Unknown') else current_status
+                    else:
+                        LOGGER.warning(f"Could not fetch details from AniList for metadata_id {metadata_id}")
+                        return False
+                        
+                elif metadata_source == 'OpenLibrary' and content_type == 'BOOK':
+                    from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
+                    provider_instance = OpenLibraryProvider()
+                    manga_details = provider_instance.get_manga_details(metadata_id)
+                    if manga_details:
+                        title = manga_details.get('title', series_title)
+                        description = manga_details.get('description', '')
+                        cover_url = manga_details.get('cover_url', '')
+                        author = manga_details.get('author', 'Unknown')
+                        provider_status = manga_details.get('status', 'Unknown')
+                        status = provider_status if (not current_status or current_status == 'Unknown') else current_status
+                    else:
+                        LOGGER.warning(f"Could not fetch details from OpenLibrary for metadata_id {metadata_id}")
+                        return False
+                else:
+                    LOGGER.warning(f"Unsupported metadata_source {metadata_source} for content_type {content_type}")
+                    return False
+                    
+            except Exception as e:
+                LOGGER.warning(f"Error fetching details using existing metadata_id: {e}")
+                return False
+        else:
+            # No existing metadata_id, search for it
+            LOGGER.info(f"No existing metadata_id found, searching provider for: {series_title}")
+            manga_details = None
+            
+        if content_type == 'MANGA' and not existing_metadata_id:
             from backend.features.metadata_providers.anilist import AniListProvider
             
             # Create AniList provider instance
@@ -479,16 +534,16 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             
             # Get the first result (best match)
             manga = results[0]
+            manga_details = provider.get_manga_details(manga.get('id', ''))
             
-            # Extract metadata (using correct key names from AniListProvider.search response)
-            title = manga.get('title', series_title)
-            description = manga.get('description', '')
-            cover_url = manga.get('cover_url', '')
-            author = manga.get('author', 'Unknown')
-            provider_status = manga.get('status', 'Unknown')
-            # Only use provider status if current status is None or 'Unknown'
+            # Extract metadata (using correct key names from AniListProvider response)
+            title = manga_details.get('title', series_title) if manga_details else manga.get('title', series_title)
+            description = manga_details.get('description', '') if manga_details else manga.get('description', '')
+            cover_url = manga_details.get('cover_url', '') if manga_details else manga.get('cover_url', '')
+            author = manga_details.get('author', 'Unknown') if manga_details else manga.get('author', 'Unknown')
+            provider_status = manga_details.get('status', 'Unknown') if manga_details else manga.get('status', 'Unknown')
             status = provider_status if (not current_status or current_status == 'Unknown') else current_status
-            metadata_id = manga.get('id', '')  # AniList ID
+            metadata_id = manga_details.get('id', '') if manga_details else manga.get('id', '')
             metadata_source = 'AniList'
             
             # Preserve README metadata if it exists (prioritize README over provider data)
@@ -499,7 +554,7 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             if current_cover_url and current_cover_url.strip():
                 cover_url = current_cover_url
             
-        elif content_type == 'BOOK':
+        elif content_type == 'BOOK' and not existing_metadata_id:
             from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
             
             # Create OpenLibrary provider instance
@@ -519,21 +574,20 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
             
             # Get full details including description
             if book_id:
-                book = provider.get_manga_details(book_id)
-                if not book:
-                    book = book_search  # Fall back to search result if details fetch fails
+                manga_details = provider.get_manga_details(book_id)
+                if not manga_details:
+                    manga_details = book_search
             else:
-                book = book_search
+                manga_details = book_search
             
             # Extract metadata (using correct key names from OpenLibraryProvider response)
-            title = book.get('title', series_title)
-            description = book.get('description', '')
-            cover_url = book.get('cover_url', '')
-            author = book.get('author', 'Unknown')
-            provider_status = book.get('status', 'Unknown')
-            # Only use provider status if current status is None or 'Unknown'
+            title = manga_details.get('title', series_title)
+            description = manga_details.get('description', '')
+            cover_url = manga_details.get('cover_url', '')
+            author = manga_details.get('author', 'Unknown')
+            provider_status = manga_details.get('status', 'Unknown')
             status = provider_status if (not current_status or current_status == 'Unknown') else current_status
-            metadata_id = book.get('id', '')  # OpenLibrary ID
+            metadata_id = manga_details.get('id', '')
             metadata_source = 'OpenLibrary'
             
             # Preserve README metadata if it exists (prioritize README over provider data)
@@ -543,7 +597,7 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
                 description = current_description
             if current_cover_url and current_cover_url.strip():
                 cover_url = current_cover_url
-        else:
+        elif not existing_metadata_id:
             LOGGER.warning(f"Unknown content type: {content_type}")
             return False
         
@@ -556,6 +610,43 @@ def enrich_series_metadata(series_id: int, series_title: str, content_type: str 
         )
         
         LOGGER.info(f"Updated metadata for series {series_id}: {title} with cover, author, status ({status}), and metadata_id={metadata_id}")
+        
+        # Now populate volumes and chapters with release dates (same logic as search import)
+        try:
+            LOGGER.info(f"Fetching detailed metadata for series {series_id} to populate volumes and chapters")
+            
+            # Get full manga details including volumes and chapters
+            if content_type == 'MANGA':
+                from backend.features.metadata_providers.anilist import AniListProvider
+                provider_instance = AniListProvider()
+                manga_details = provider_instance.get_manga_details(metadata_id)
+            elif content_type == 'BOOK':
+                from backend.features.metadata_providers.openlibrary import OpenLibraryProvider
+                provider_instance = OpenLibraryProvider()
+                manga_details = provider_instance.get_manga_details(metadata_id)
+            else:
+                manga_details = None
+            
+            if manga_details:
+                # Use the new helper function to populate volumes and chapters
+                from backend.features.metadata_service.facade import populate_volumes_and_chapters
+                chapters_added = populate_volumes_and_chapters(series_id, manga_details, metadata_source, metadata_id)
+                LOGGER.info(f"Populated {chapters_added} chapters for series {series_id} during enrichment")
+            else:
+                LOGGER.warning(f"Could not fetch detailed metadata for series {series_id} to populate volumes/chapters")
+        except Exception as e:
+            LOGGER.warning(f"Error populating volumes and chapters for series {series_id}: {e}")
+            # Continue anyway - we don't want to fail enrichment if volume population fails
+        
+        # Update calendar to include the newly populated volumes and chapters
+        try:
+            from backend.features.calendar import update_calendar
+            LOGGER.info(f"Updating calendar for enriched series {series_id}")
+            update_calendar(series_id=series_id)
+        except Exception as e:
+            LOGGER.warning(f"Error updating calendar after enrichment for series {series_id}: {e}")
+            # Continue anyway - we don't want to fail enrichment if calendar update fails
+        
         return True
         
     except Exception as e:
@@ -593,24 +684,41 @@ def _process_series_directory(series_dir: Path) -> int:
     # First, check by metadata_id if available (most reliable)
     if metadata_id and metadata_source:
         series_info = execute_query(
-            "SELECT id FROM series WHERE metadata_id = ? AND metadata_source = ?",
+            "SELECT id, content_type FROM series WHERE metadata_id = ? AND metadata_source = ?",
             (metadata_id, metadata_source)
         )
         if series_info:
             LOGGER.info(f"Series already exists with metadata_id {metadata_id}: {series_info[0]['id']}")
+            # Even though series exists, we still need to enrich it with volumes/chapters if not already done
+            existing_series_id = series_info[0]['id']
+            existing_content_type = series_info[0].get('content_type', 'MANGA')
+            
+            # Check if this series already has volumes
+            existing_volumes = execute_query(
+                "SELECT COUNT(*) as count FROM volumes WHERE series_id = ?",
+                (existing_series_id,)
+            )
+            volume_count = existing_volumes[0]['count'] if existing_volumes else 0
+            
+            if volume_count == 0:
+                LOGGER.info(f"Series {existing_series_id} has no volumes yet, enriching metadata to populate volumes/chapters")
+                enrich_series_metadata(existing_series_id, series_dir_name, existing_content_type)
+            else:
+                LOGGER.info(f"Series {existing_series_id} already has {volume_count} volumes, skipping enrichment")
+            
             return created_count
     
     # If not found by metadata, try by title (exact match)
     if not series_info:
         series_info = execute_query(
-            "SELECT id FROM series WHERE title = ?",
+            "SELECT id, content_type FROM series WHERE title = ?",
             (series_dir_name,)
         )
     
     # If not found, try case-insensitive match
     if not series_info:
         series_info = execute_query(
-            "SELECT id FROM series WHERE LOWER(title) = LOWER(?)",
+            "SELECT id, content_type FROM series WHERE LOWER(title) = LOWER(?)",
             (series_dir_name,)
         )
     
@@ -768,11 +876,28 @@ def discover_and_create_series(root_path: Path) -> int:
         # First, check by metadata_id if available (most reliable)
         if metadata_id and metadata_source:
             series_info = execute_query(
-                "SELECT id FROM series WHERE metadata_id = ? AND metadata_source = ?",
+                "SELECT id, content_type FROM series WHERE metadata_id = ? AND metadata_source = ?",
                 (metadata_id, metadata_source)
             )
             if series_info:
                 LOGGER.info(f"Series already exists with metadata_id {metadata_id}: {series_info[0]['id']}")
+                # Even though series exists, we still need to enrich it with volumes/chapters if not already done
+                existing_series_id = series_info[0]['id']
+                existing_content_type = series_info[0].get('content_type', 'MANGA')
+                
+                # Check if this series already has volumes
+                existing_volumes = execute_query(
+                    "SELECT COUNT(*) as count FROM volumes WHERE series_id = ?",
+                    (existing_series_id,)
+                )
+                volume_count = existing_volumes[0]['count'] if existing_volumes else 0
+                
+                if volume_count == 0:
+                    LOGGER.info(f"Series {existing_series_id} has no volumes yet, enriching metadata to populate volumes/chapters")
+                    enrich_series_metadata(existing_series_id, series_dir_name, existing_content_type)
+                else:
+                    LOGGER.info(f"Series {existing_series_id} already has {volume_count} volumes, skipping enrichment")
+                
                 continue
         
         # If not found by metadata, try by title (exact match)
@@ -1328,7 +1453,16 @@ def scan_for_ebooks(specific_series_id: Optional[int] = None, custom_path: Optio
         # Log the final stats
         LOGGER.info(f"Scan completed with stats: {stats}")
         
-# ... (rest of the code remains the same)
+        # Update the calendar to include any newly discovered series with release dates
+        try:
+            from backend.features.calendar import update_calendar
+            LOGGER.info("Updating calendar after e-book scan...")
+            update_calendar()
+            LOGGER.info("Calendar updated successfully after e-book scan")
+        except Exception as e:
+            LOGGER.error(f"Error updating calendar after e-book scan: {e}")
+            # Continue anyway - we don't want to fail the scan if calendar update fails
+        
         # Convert any None values to 0 to avoid 'undefined' in the UI
         for key in stats:
             if stats[key] is None:
@@ -1565,8 +1699,8 @@ def scan_folder_structure(series_id: int, series_dir: Path) -> Dict:
                 else:
                     # Create new collection item
                     execute_query("""
-                        INSERT INTO collection_items (series_id, volume_id, item_type, format, digital_format, has_file)
-                        VALUES (?, ?, 'VOLUME', 'DIGITAL', 'Individual Images', 1)
+                        INSERT INTO collection_items (series_id, volume_id, item_type, ownership_status, format, digital_format, has_file)
+                        VALUES (?, ?, 'VOLUME', 'OWNED', 'DIGITAL', 'Individual Images', 1)
                     """, (series_id, volume_id), commit=True)
                     LOGGER.info(f"Created collection item for volume {volume_id} with Digital/Individual Images format")
             

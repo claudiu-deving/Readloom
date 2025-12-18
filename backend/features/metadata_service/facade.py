@@ -6,7 +6,7 @@ Facade for metadata service.
 Exposes public API and delegates to cache and provider gateway.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional, Union
 
 from backend.base.logging import LOGGER
@@ -21,6 +21,205 @@ from .provider_gateway import (
     get_latest_releases_from_provider,
     get_latest_releases_from_all_providers,
 )
+
+
+def populate_volumes_and_chapters(series_id: int, manga_details: Dict[str, Any], provider: str, metadata_id: Optional[str] = None) -> int:
+    """Populate volumes and chapters with release dates for a series.
+    
+    This function replicates the logic from import_manga_to_collection to ensure
+    file system imports get the same volume/chapter data as search imports.
+    
+    Args:
+        series_id: The series ID to populate
+        manga_details: The manga details dict from metadata provider
+        provider: The provider name (e.g., 'AniList', 'MangaDex')
+        metadata_id: The metadata ID to fetch actual chapter data from provider
+        
+    Returns:
+        int: Number of chapters added
+    """
+    from backend.internals.db import execute_query, get_db_connection
+    
+    try:
+        # Get chapter list - first try from manga_details, then fetch from provider if available
+        chapter_list = manga_details.get("chapters", [])
+        
+        # If no chapters in manga_details and we have metadata_id, fetch actual chapters from provider
+        if (not chapter_list or not isinstance(chapter_list, list)) and metadata_id:
+            LOGGER.info(f"Fetching actual chapter list from {provider} for metadata_id {metadata_id}")
+            try:
+                chapter_list_result = get_chapter_list(metadata_id, provider)
+                
+                # Handle different return types (for backward compatibility)
+                if isinstance(chapter_list_result, dict):
+                    if "error" in chapter_list_result:
+                        LOGGER.warning(f"Error getting chapters from provider: {chapter_list_result.get('error')}")
+                        chapter_list = []
+                    else:
+                        chapter_list = chapter_list_result.get("chapters", [])
+                elif isinstance(chapter_list_result, list):
+                    chapter_list = chapter_list_result
+                else:
+                    LOGGER.warning(f"Unexpected chapter list result type: {type(chapter_list_result)}")
+                    chapter_list = []
+                    
+                if chapter_list:
+                    LOGGER.info(f"Fetched {len(chapter_list)} actual chapters from {provider}")
+            except Exception as e:
+                LOGGER.warning(f"Error fetching chapter list from provider: {e}")
+                chapter_list = []
+        
+        # If still no chapters, create placeholder chapters with future dates
+        if not chapter_list or not isinstance(chapter_list, list):
+            LOGGER.info(f"No actual chapters found, creating placeholder chapters for series {series_id}")
+            chapter_list = []
+        
+        # Insert volumes - ensure we create them even if provider doesn't give them
+        volumes = {}
+        create_volumes = True
+        volume_count = 4  # Default minimum volume count
+        
+        if "volumes" in manga_details and isinstance(manga_details["volumes"], list) and manga_details["volumes"]:
+            LOGGER.info(f"Importing {len(manga_details['volumes'])} volumes from {provider}")
+            for volume in manga_details["volumes"]:
+                create_volumes = False  # We're creating them from the provider data
+                try:
+                    conn = get_db_connection()
+                    cursor = conn.cursor()
+                    cursor.execute(
+                        """
+                        INSERT INTO volumes (
+                            series_id, volume_number, title, description, cover_url, release_date
+                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            series_id,
+                            volume.get("number", "0"),
+                            volume.get("title", f"Volume {volume.get('number', '0')}"),
+                            volume.get("description", ""),
+                            volume.get("cover_url", ""),
+                            volume.get("release_date", "") or volume.get("date", "")
+                        )
+                    )
+                    conn.commit()
+                    volume_id = cursor.lastrowid
+                    
+                    if volume_id:
+                        volumes[volume.get("number", "0")] = volume_id
+                except Exception as e:
+                    LOGGER.error(f"Error inserting volume: {e}")
+        
+        # Create default volumes if none provided by the API
+        if create_volumes:
+            LOGGER.info(f"Creating {volume_count} default volumes since none provided by {provider}")
+            start_date = datetime.now()  # Start from today, not the past
+            
+            for i in range(1, volume_count + 1):
+                volume_date = start_date + timedelta(days=i * 90)
+                release_date_str = volume_date.strftime("%Y-%m-%d")
+                
+                try:
+                    conn = get_db_connection()
+                    cursor = conn.cursor()
+                    cursor.execute(
+                        """
+                        INSERT INTO volumes (
+                            series_id, volume_number, title, description, cover_url, release_date
+                        ) VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (
+                            series_id,
+                            str(i),
+                            f"Volume {i}",
+                            "",
+                            "",
+                            release_date_str
+                        )
+                    )
+                    conn.commit()
+                    volume_id = cursor.lastrowid
+                    
+                    if volume_id:
+                        volumes[str(i)] = volume_id
+                        LOGGER.info(f"Created default volume {i} with date {release_date_str}")
+                except Exception as e:
+                    LOGGER.error(f"Error creating default volume {i}: {e}")
+        
+        # Insert chapters
+        chapters_added = 0
+        # Ensure chapter_list is actually a list (fix for when it's an int from AniList)
+        # AniList returns chapter COUNT as an integer, not actual chapter data
+        if not isinstance(chapter_list, list):
+            LOGGER.debug(f"chapter_list is not a list (got {type(chapter_list)}: {chapter_list}), creating placeholder chapters")
+            # Create placeholder chapters with future dates (same as search import does)
+            chapter_list = [
+                {"number": "1", "title": "Chapter 1", "date": datetime.now().strftime("%Y-%m-%d")},
+                {"number": "2", "title": "Chapter 2", "date": (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")},
+                {"number": "3", "title": "Chapter 3", "date": (datetime.now() + timedelta(days=2)).strftime("%Y-%m-%d")}
+            ]
+            LOGGER.info("Created 3 placeholder chapters since provider returned chapter count instead of data")
+        
+        for chapter in chapter_list:
+            # Try to determine volume number from chapter number
+            volume_number = "0"
+            if "number" in chapter:
+                try:
+                    chapter_num = float(chapter["number"])
+                    volume_number = str(max(1, int(chapter_num / 10)))
+                except (ValueError, TypeError):
+                    volume_number = "0"
+            
+            # Get volume ID if available
+            volume_id = volumes.get(volume_number, None)
+            
+            # If no matching volume, try to use volume 1
+            if volume_id is None and "1" in volumes:
+                volume_id = volumes.get("1", None)
+            
+            # Get release date - prioritize standardized format
+            chapter_date = chapter.get("date", "") or chapter.get("release_date", "")
+            
+            # Log chapter data for debugging
+            LOGGER.info(f"Importing chapter: {chapter.get('number', 'Unknown')} with date {chapter_date}")
+            
+            # Validate the date format
+            if chapter_date:
+                try:
+                    # Try to parse the date to verify format
+                    test_date = datetime.fromisoformat(chapter_date)
+                    # It's valid, keep it
+                except (ValueError, TypeError):
+                    # Invalid format, log warning but continue with the date
+                    LOGGER.warning(f"Potentially invalid date format: {chapter_date} for chapter {chapter.get('number', 'Unknown')}")
+            
+            execute_query(
+                """
+                INSERT INTO chapters (
+                    series_id, volume_id, chapter_number, title, description, release_date, status, read_status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    series_id,
+                    volume_id,
+                    chapter.get("number", "0") or "0",  # Ensure chapter_number is never null
+                    chapter.get("title", f"Chapter {chapter.get('number', '0') or '0'}"),
+                    "",
+                    chapter_date,  # Use our validated date
+                    "ANNOUNCED",
+                    "UNREAD"
+                )
+            )
+            
+            chapters_added += 1
+        
+        LOGGER.info(f"Populated {chapters_added} chapters for series {series_id}")
+        return chapters_added
+        
+    except Exception as e:
+        LOGGER.error(f"Error populating volumes and chapters for series {series_id}: {e}")
+        import traceback
+        LOGGER.error(traceback.format_exc())
+        return 0
 
 
 def init_metadata_service() -> None:
@@ -576,7 +775,7 @@ def import_manga_to_collection(
         # Create default volumes if none provided by the API
         if create_volumes:
             LOGGER.info(f"Creating {volume_count} default volumes since none provided by {provider}")
-            start_date = datetime.now() - timedelta(days=volume_count * 90)
+            start_date = datetime.now()  # Start from today, not the past
             
             for i in range(1, volume_count + 1):
                 volume_date = start_date + timedelta(days=i * 90)
@@ -611,6 +810,12 @@ def import_manga_to_collection(
         
         # Insert chapters
         chapters_added = 0
+        # Ensure chapter_list is actually a list (fix for when it's an int from AniList)
+        # AniList returns chapter COUNT as an integer, not actual chapter data
+        if not isinstance(chapter_list, list):
+            LOGGER.debug(f"chapter_list is not a list (got {type(chapter_list)}: {chapter_list}), skipping chapter creation")
+            chapter_list = []
+        
         for chapter in chapter_list:
             # Try to determine volume number from chapter number
             volume_number = "0"
@@ -825,6 +1030,15 @@ Return ONLY the description, no other text."""
                         LOGGER.info(f"Added AI-generated description for series {series_id}")
             except Exception as e:
                 LOGGER.debug(f"Could not fetch description from AI: {e}")
+        
+        # Update the calendar to include the newly imported series with release dates
+        try:
+            from backend.features.calendar import update_calendar
+            LOGGER.info(f"Updating calendar for newly imported series (ID: {series_id})")
+            update_calendar(series_id=series_id)
+        except Exception as e:
+            LOGGER.error(f"Error updating calendar after import: {e}")
+            # Continue anyway - we don't want to fail the import if calendar update fails
         
         return {
             "success": True,
