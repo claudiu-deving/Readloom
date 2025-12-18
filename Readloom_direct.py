@@ -78,7 +78,7 @@ def main(
     
     # Create Flask app with correct static folder path
     from flask import Flask
-    app = Flask(__name__, static_folder='frontend/static', static_url_path='/static')
+    app = Flask(__name__, static_folder='frontend/static', static_url_path='/static', template_folder='frontend/templates')
     app.config["SECRET_KEY"] = os.urandom(24)
     app.config["JSON_SORT_KEYS"] = False
     
@@ -86,21 +86,64 @@ def main(
     SERVER.app = app
     
     # Register blueprints
-    from frontend.api import api_bp
+    # Try new modular API structure first (Phase 2 refactoring)
+    try:
+        from frontend.api import api_modules_bp
+        LOGGER.info("Loaded new modular API structure")
+        api_bp = None
+    except ImportError:
+        LOGGER.debug("Modular API structure not available, trying legacy API")
+        try:
+            from frontend.api import api_bp
+            api_modules_bp = None
+        except ImportError:
+            LOGGER.error("Could not load either modular or legacy API")
+            api_bp = None
+            api_modules_bp = None
+    
     from frontend.api_metadata_fixed import metadata_api_bp
+    from frontend.api_author_metadata import author_metadata_api_bp
+    from frontend.api_author_search import author_search_api_bp
+    from frontend.api_author_import import author_import_api_bp
+    from frontend.api_enhanced_book_import import enhanced_book_import_api_bp
     from frontend.api_ebooks import ebooks_api_bp
-    from frontend.api_collections import collections_api
-    from frontend.api_folders import folders_api
     from frontend.api_rootfolders import rootfolders_api_bp
-    from frontend.ui import ui_bp
+    from frontend.api_collections import collections_api
+    from frontend.api_collection import collection_api
+    from frontend.api_folders import folders_api
+    from frontend.api_folder_browser import folder_browser_api_bp
+    from frontend.api_authors import authors_api_bp
+    from frontend.api_notifications import notifications_api_bp
+    from frontend.api_series import api_series_bp
+    from frontend.api_ai_providers import ai_providers_api_bp
+    from frontend.api_author_enrichment import author_enrichment_api_bp
+    from frontend.ui_complete import ui_bp
     from frontend.image_proxy import image_proxy_bp
     
-    app.register_blueprint(api_bp)
+    if api_bp is not None:
+        app.register_blueprint(api_bp)
+        LOGGER.info("Registered legacy API blueprint")
+    
+    if api_modules_bp is not None:
+        app.register_blueprint(api_modules_bp)
+        LOGGER.info("Registered new modular API structure")
+    
     app.register_blueprint(metadata_api_bp, url_prefix='/api/metadata')
+    app.register_blueprint(author_metadata_api_bp)
+    app.register_blueprint(author_search_api_bp)
+    app.register_blueprint(author_import_api_bp)
+    app.register_blueprint(enhanced_book_import_api_bp)
     app.register_blueprint(ebooks_api_bp)
-    app.register_blueprint(collections_api)
-    app.register_blueprint(folders_api)
     app.register_blueprint(rootfolders_api_bp)
+    app.register_blueprint(collections_api)
+    app.register_blueprint(collection_api)
+    app.register_blueprint(folders_api)
+    app.register_blueprint(folder_browser_api_bp)
+    app.register_blueprint(authors_api_bp)
+    app.register_blueprint(notifications_api_bp)
+    app.register_blueprint(api_series_bp)
+    app.register_blueprint(ai_providers_api_bp, url_prefix='/api')
+    app.register_blueprint(author_enrichment_api_bp)
     app.register_blueprint(ui_bp)
     app.register_blueprint(image_proxy_bp)
     
